@@ -176,6 +176,16 @@ public class InputManager : MonoBehaviour
 
 	private void CancelSelectedUnitsCommands()
 	{
+		// 타 방 이동을 승인받아 목적 방에 집계되던 유닛은 명령을 취소하면 현재 방에 다시 포함돼야 한다 — 그 방이 다른 유입으로 찼으면 취소를 거절하고 기존 이동을 유지한다(배치모드 1-5 표2).
+		var staying = new List<(Unit unit, Room dest)>();
+		foreach (var u in selectedUnits)
+			if (u != null && u.HasActivePlayerCommand() && RoomPopulation.IsCountedElsewhere(_gameSession, u)) staying.Add((u, null));
+		if (staying.Count > 0 && !RoomPopulation.CanAdmit(_gameSession, staying, out Room overflow))
+		{
+			NoticeCenter.Instance?.PushMomentary($"방 정원이 부족합니다. 명령 취소를 거절하고 기존 이동을 유지합니다. ({overflow.RoomName} {RoomPopulation.Total(overflow)}/{overflow.MaxPopulation})", NoticeCenter.WarningColor);
+			return;
+		}
+
 		int count = 0;
 		foreach (var u in selectedUnits)
 		{
@@ -185,6 +195,7 @@ public class InputManager : MonoBehaviour
 			u.ClearPlayerCommand();
 			count++;
 		}
+		RoomPopulation.Invalidate();
 
 		LogHelper.Log(LogHelper.GAME, $"명령 취소: 선택된 유닛 중 {count}기의 이동/공격 명령을 취소했습니다.");
 		NoticeCenter.Instance?.PushMomentary($"선택한 유닛의 명령을 취소했습니다. ({count}기)", NoticeCenter.InfoColor);
@@ -471,42 +482,24 @@ public class InputManager : MonoBehaviour
 		Vector2 mousePos = GameInputScheme.PointerScreenPos;
 		Vector3Int gridPos = ScreenGridUtil.ScreenToGridPos(mousePos, floorOffset, currentFloor);
 
-		// 목적지 방의 잔여 인구수를 먼저 확인, 초과하면 선택된 유닛 전체의 이동 명령을 취소한다
-		// (일부만 자동 이동시키는 기능은 없음). 인구수는 플레이어 진영 몬스터만 포함.
+		// 방 정원(방 내부 + 이동 중 + 진화로 늘어날 인원)을 먼저 확인하고, 이번 명령 묶음을 함께 반영해 한 방이라도 모자라면 선택된 유닛 전체의 이동 명령을 취소한다(일부만 자동 분배하지 않음).
+		// 타 방 이동을 승인하면 출발 방에서 즉시 빠지므로, 맞교환·이동 취소·원래 방 복귀도 이 한 번의 검사로 판정된다(RoomPopulation).
 		_gameSession.roomGrid.TryGetValue(new Vector3Int(gridPos.x, gridPos.y, currentFloor), out Room destRoom);
-		int incomingPopulation = 0;
 		if (destRoom != null)
 		{
-			var selectedSet = new HashSet<Unit>(selectedUnits);
+			var admit = new List<(Unit unit, Room dest)>(selectedUnits.Count);
 			foreach (var u in selectedUnits)
-				if (u != null && u.Health.hp > 0 && u.IsPlayerMonsterFaction && u.currentRoom != destRoom)
-					incomingPopulation += u.populationCost;
+				if (u != null && u.Health.hp > 0 && u.IsPlayerMonsterFaction) admit.Add((u, destRoom));
 
-			// Room.CurrentPopulation은 "이미 도착한" 유닛만 세므로, 빠르게 연달아 이동시키면 도착 전
-			// 다음 명령이 정원 검사를 통과할 수 있다 — 이동 중인 다른 유닛의 인구수도 미리 반영한다.
-			foreach (var u in _gameSession.units)
+			if (!RoomPopulation.CanAdmit(_gameSession, admit, out Room overflow))
 			{
-				if (u == null || selectedSet.Contains(u) || u.Health.hp <= 0 || !u.IsPlayerMonsterFaction) continue;
-				if (u.currentRoom == destRoom || !u.isManualMoveCommand || !u.playerMoveTarget.HasValue) continue;
-				Vector2Int pendingTarget = u.playerMoveTarget.Value;
-				if (_gameSession.roomGrid.TryGetValue(new Vector3Int(pendingTarget.x, pendingTarget.y, u.currentFloor), out Room pendingRoom)
-					&& pendingRoom == destRoom)
-				{
-					incomingPopulation += u.populationCost;
-				}
+				LogHelper.Warning(LogHelper.GAME,
+					$"방 정원 부족으로 이동 명령을 취소합니다. ({overflow.RoomName} {RoomPopulation.Total(overflow)}/{overflow.MaxPopulation})");
+				NoticeCenter.Instance?.PushMomentary(
+					$"방 정원이 부족합니다. 이동 명령을 취소합니다. ({overflow.RoomName} {RoomPopulation.Total(overflow)}/{overflow.MaxPopulation})",
+					NoticeCenter.WarningColor);
+				return;
 			}
-		}
-		bool populationOk = destRoom == null || destRoom.CurrentPopulation + incomingPopulation <= destRoom.MaxPopulation;
-
-		if (!populationOk)
-		{
-			LogHelper.Warning(LogHelper.GAME,
-				$"목적지 방({destRoom.RoomName}) 인구수 초과로 이동 명령을 취소합니다. " +
-				$"(현재 {destRoom.CurrentPopulation} + 이동 {incomingPopulation} > 최대 {destRoom.MaxPopulation})");
-			NoticeCenter.Instance?.PushMomentary(
-				$"{destRoom.RoomName} 인구수 초과로 이동 명령을 취소합니다. ({destRoom.CurrentPopulation}+{incomingPopulation}/{destRoom.MaxPopulation})",
-				NoticeCenter.WarningColor);
-			return;
 		}
 
 		int issuedCount = 0;
@@ -537,6 +530,7 @@ public class InputManager : MonoBehaviour
 			issuedCount++;
 		}
 
+		RoomPopulation.Invalidate();
 		string commandLabel = markHaltOnArrival ? "집결 및 정지" : markStandGroundOnArrival ? "제자리 공격" : "일반 이동";
 		LogHelper.Log(LogHelper.GAME, $"{commandLabel} 명령: {issuedCount}기 -> ({gridPos.x}, {gridPos.y})");
 	}
@@ -816,6 +810,7 @@ public class InputManager : MonoBehaviour
 	{
 		_placementMode?.UI.Draw(); // 비활성이면 아무것도 그리지 않는다
 		_buildPlacement?.DrawOverlay(); // 시설 정면 방향 선택 버튼·방향 안내
+		DrawRoomPopulationTooltip();
 		if (_dragBoxActive)
 		{
 			Rect r = GetGUIRect(_dragStartScreenPos, _dragCurrentScreenPos);
@@ -829,6 +824,29 @@ public class InputManager : MonoBehaviour
 
 			GUI.color = prevColor;
 		}
+	}
+
+	// 방 정원 라벨 '방 정원 (3/5)'에 마우스를 올리면 '방 내부 1 · 이동 중 2' 상세를 커서 옆에 보여 준다(배치모드 1-5; 클릭하면 방 정보 패널에도 나온다). 배치모드에서는 그쪽 UI가 방 패널 위에 따로 그린다.
+	private GUIStyle _roomTooltipStyle;
+
+	private void DrawRoomPopulationTooltip()
+	{
+		if (Event.current.type != EventType.Repaint || _gameSession == null || IsPlacementModeActive) return;
+		if (GUIMouseUtil.IsPointerOverAnyPanel()) return;
+
+		Vector2 screenPos = GameInputScheme.PointerScreenPos;
+		if (!_gameSession.TryGetRoomLabelAt(ScreenGridUtil.ScreenToWorldPoint(screenPos), 1, out Room room)) return; // 일반 화면 입력은 floor=1 고정(Update)
+
+		if (_roomTooltipStyle == null)
+		{
+			_roomTooltipStyle = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.MiddleLeft };
+			_roomTooltipStyle.normal.textColor = Color.white;
+			GUIMenuStyleUtil.LockStateColors(_roomTooltipStyle);
+		}
+		string text = RoomStatusText.PopulationDetail(room);
+		var rect = new Rect(screenPos.x + 14f, Screen.height - screenPos.y + 14f, 200f, 22f);
+		GUIMenuStyleUtil.DrawPanelBox(rect);
+		GUIMenuStyleUtil.DrawClippedLabel(new Rect(rect.x + 6f, rect.y + 2f, rect.width - 12f, rect.height - 4f), text, _roomTooltipStyle);
 	}
 
 	// Mouse.current.position은 좌하단 원점, OnGUI는 좌상단 원점이라 Y를 뒤집어야 한다.

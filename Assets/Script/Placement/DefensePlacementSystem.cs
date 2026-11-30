@@ -26,10 +26,8 @@ public sealed partial class DefensePlacementSystem
 
 	// 방 라벨·UI가 방마다 조회하므로 프레임당 한 번만 모은다.
 	readonly Dictionary<(int floor, int roomId), int> _planned = new Dictionary<(int, int), int>();
-	readonly Dictionary<Room, int> _incoming = new Dictionary<Room, int>();
 	int _plannedFrame = -1;
 	bool _plannedDirty = true;
-	int _incomingFrame = -1;
 
 	[Inject]
 	public void Construct(IObjectResolver resolver)
@@ -112,59 +110,12 @@ public sealed partial class DefensePlacementSystem
 		return false;
 	}
 
-	// 이 방으로 이동 중인 인구 — 생산 정원 검사(BuildingManager.CountConfirmedIncomingPlayerPop)와 같은 기준이다.
-	public int IncomingPopulation(Room room)
+	// 건설에 막혀 대신 설 빈 위치도 없는 이동 — 이동 명령은 접고 기다리지만 목적 방의 '이동 중' 인원에는 계속 포함한다(RoomPopulation.ApprovedDestination이 읽는다).
+	public bool TryGetWaitingRoom(Unit unit, out Room room)
 	{
-		if (room == null) return 0;
-		if (_incomingFrame != Time.frameCount)
-		{
-			_incoming.Clear();
-			CollectIncoming(_incoming, null);
-			_incomingFrame = Time.frameCount;
-		}
-		return _incoming.TryGetValue(room, out int n) ? n : 0;
+		room = null;
+		return unit != null && _moves.TryGetValue(unit, out var move) && move.WaitingForSpace && TryGetRoom(move.Floor, move.Tile, out room);
 	}
-
-	int CountIncoming(Room room, HashSet<Unit> excluding)
-	{
-		var scratch = new Dictionary<Room, int>();
-		CollectIncoming(scratch, excluding);
-		return scratch.TryGetValue(room, out int n) ? n : 0;
-	}
-
-	void CollectIncoming(Dictionary<Room, int> into, HashSet<Unit> excluding)
-	{
-		var session = Session;
-		if (session?.units == null) return;
-		foreach (var u in session.units)
-		{
-			if (!IsManageable(u) || (excluding != null && excluding.Contains(u))) continue;
-			if (!u.isManualMoveCommand || !u.playerMoveTarget.HasValue) continue;
-			Vector2Int target = u.playerMoveTarget.Value;
-			if (!session.roomGrid.TryGetValue(new Vector3Int(target.x, target.y, u.currentFloor), out Room dest) || dest == null) continue;
-			if (dest.Floor != u.currentFloor) continue;
-			if (!DefensePlacementMath.CountsAsIncoming(u.currentRoom != null ? u.currentRoom.RoomId : -1, dest.RoomId)) continue;
-			into.TryGetValue(dest, out int n);
-			into[dest] = n + Mathf.Max(0, u.populationCost);
-		}
-	}
-
-	// 이 방에서 진화 연출 중인 유닛이 확보한 추가 인구(1-5 "실제 유입 = 생존 소속 + 다른 유입 확정분 + 진화 추가 확보분").
-	int EvolutionReservedExtra(Room room)
-	{
-		var session = Session;
-		if (room == null || session?.units == null) return 0;
-		int extra = 0;
-		foreach (var u in session.units)
-		{
-			if (u == null || u.hp <= 0f || !u.IsInEvolutionPresentation || u.currentRoom != room) continue;
-			extra += DefensePlacementMath.EvolutionExtraPopulation(u.activeEvolutionSession.Definition.PostEvolutionPopulationCost, Mathf.Max(0, u.populationCost));
-		}
-		return extra;
-	}
-
-	// 실제 유입 검사에 쓰는 "이미 확정된 몫" — 이동 중인 유입과 진화 확보분.
-	int CommittedInflow(Room room, HashSet<Unit> excluding) => CountIncoming(room, excluding) + EvolutionReservedExtra(room);
 
 	bool TryGetRoom(int floor, Vector2Int tile, out Room room)
 	{
@@ -248,12 +199,15 @@ public sealed partial class DefensePlacementSystem
 		return true;
 	}
 
-	// 저장 위치·방향과 자동 복귀만 해제한다. 이미 발행한 직접 이동과 현재 작업·전투는 그대로다.
+	// 저장 위치·방향과 향후 자동 복귀를 해제한다. 이미 발행한 직접 이동과 현재 작업·전투는 그대로다.
+	// 진행 중인 자동 복귀를 중단하려면 유닛이 현재 방에 다시 포함돼야 하므로 현재 방 정원을 먼저 검사한다 — 부족하면 기존 복귀 이동을 유지한다(배치모드 1-2 표1).
 	public void Unplace(Unit unit)
 	{
 		if (unit == null) return;
 		if (_records.Remove(unit)) _plannedDirty = true;
-		if (_moves.TryGetValue(unit, out var move) && move.Source == DefenseMoveSource.AutoReturn)
-			CancelMove(unit, abortCommand: true);
+		if (!_moves.TryGetValue(unit, out var move) || move.Source != DefenseMoveSource.AutoReturn) return;
+
+		if (RoomPopulation.CanAdmit(Session, unit, null, out Room overflow)) CancelMove(unit, abortCommand: true);
+		else LogHelper.Log(LogHelper.GAME, $"[배치] {unit.unitType?.typeName}의 자동 복귀를 미배치로 돌렸지만 현재 방({overflow?.RoomName}) 정원이 부족해 이미 걷던 복귀 이동은 유지합니다");
 	}
 }

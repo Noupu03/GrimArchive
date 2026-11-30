@@ -48,14 +48,49 @@ namespace GrimArchive.Wave
         {
             if (string.IsNullOrEmpty(deathEventId) || !_countedKillIds.Add(deathEventId)) return;
             CommonMonsterKillCount += PartyGoalMath.MonsterKillWeight(speciesTypeName);
+            if (!string.IsNullOrEmpty(speciesTypeName)) _killsBySpecies[speciesTypeName] = (_killsBySpecies.TryGetValue(speciesTypeName, out float n) ? n : 0f) + 1f;
         }
 
-        // 추적 중인 웨이브 데이터
-        public Party activeParty;
+        // 특정 몬스터 소탕(파티 구성 v0.9 3-3)은 그 종류의 처치만 센다 — 웨이브 시작에 초기화한다.
+        private readonly Dictionary<string, float> _killsBySpecies = new Dictionary<string, float>();
+        public float SpeciesKillCount(string speciesTypeName) => _killsBySpecies.TryGetValue(speciesTypeName ?? string.Empty, out float n) ? n : 0f;
+
+        // 이번 웨이브에서 추적 중인 원정 파티들 — 정규 침공은 파티 1~8개가 함께 출발한다(파티 구성 v0.9 2-5). 퇴각·문 찾기처럼 파티마다 흐르는 상태는 WaveRun이 따로 든다.
+        private readonly List<WaveRun> _runs = new List<WaveRun>();
+        public IReadOnlyList<WaveRun> Runs => _runs;
+
+        private WaveRun FindRun(Party party)
+        {
+            foreach (var r in _runs) if (r.Party == party) return r;
+            return null;
+        }
+
+        // 파티의 진행 상태를 처음 만들 때 계획·잔해 기준선을 채운다 — 사전 스폰 파티는 입구 시퀀스가 끝나거나 웨이브가 시작되는 쪽이 먼저 부른다(재호출은 무해).
+        private WaveRun GetOrCreateRun(Party party, PartyPlan plan = null)
+        {
+            if (party == null) return null;
+            var run = FindRun(party);
+            if (run != null) return run;
+            run = new WaveRun
+            {
+                Party = party, Plan = plan,
+                SalvageExportsAtStart = GameSession.Instance?.Core != null ? GameSession.Instance.Core.Salvage.ExportWaves.Count : 0,
+            };
+            _runs.Add(run);
+            return run;
+        }
 
         // 이번(또는 다음) 웨이브의 편성 계획 — 사이클마다 한 번 만들어 게이지·사전 스폰·폴백 스폰이 같은 구성을 읽는다. null이면 WaveData.parties 수동 목록.
         public WavePlan NextPlan { get; private set; }
         private bool _planBuiltThisCycle;
+
+        // 튜토리얼(1층 첫 인류 ~ 첫 점령 파티)은 기획자가 정한 회차별 편성표를 따르고, 표가 끝난 뒤 첫 정규 침공부터 위험도 기반 편성을 쓴다(파티 구성 v0.9 1-1·2-8).
+        private int _tutorialIndex;
+        private bool _tutorialAdvanceOnDeparture = true;
+        public bool TutorialComplete { get; private set; }
+        // 실제 출발한 정규 침공 횟수(튜토리얼·특수 습격 제외) — 외부 충원 주기(2회마다)와 컨셉 출발 기록의 기준이다.
+        public int RegularInvasionCount { get; private set; }
+        private readonly ConceptHistory _conceptHistory = new ConceptHistory();
 
         private WavePlan NextPlanOrBuild()
         {
@@ -73,33 +108,59 @@ namespace GrimArchive.Wave
             if (!waveData.useCompositionPlanner) { _planBuiltThisCycle = true; return; }
             if (session.allRooms == null || session.allRooms.Count == 0) return;
 
-            float danger = _knowledge != null ? _knowledge.GetDungeonDanger() : 0f;
-            PlannerContext ctx = PartyPlanContextBuilder.Build(session, WaveNumber + 1, waveData.targetFloor, danger, retreatedSurvivors);
-            PartyType? forced = waveData.useForcedMission ? waveData.forcedMission : (PartyType?)null;
-            NextPlan = PartyPlanner.BuildPlan(ctx, forced, () => UnityEngine.Random.value);
+            PlannerContext ctx = PartyPlanContextBuilder.Build(session, _knowledge, WaveNumber + 1, waveData.targetFloor, retreatedSurvivors, RegularInvasionCount);
+            if (!TutorialComplete && _tutorialIndex >= PartyCompositionTable.Tutorial.Count) TutorialComplete = true; // 편성표를 다 썼거나 표가 없다
+
+            if (!TutorialComplete)
+            {
+                NextPlan = PartyPlanner.BuildTutorialPlan(_tutorialIndex, ctx, out _tutorialAdvanceOnDeparture);
+            }
+            else
+            {
+                PartyType? forced = waveData.useForcedMission ? waveData.forcedMission : (PartyType?)null;
+                NextPlan = PartyPlanner.BuildRegularPlan(ctx, _conceptHistory, forced, () => UnityEngine.Random.value);
+            }
             _planBuiltThisCycle = true;
 
             if (NextPlan == null)
             {
-                LogHelper.Warning(LogHelper.GAME, "[HumanWaveManager] 편성 계획을 만들지 못해(party_composition.json의 컨셉·임무 확인) WaveData.parties 수동 목록으로 폴백합니다.");
+                LogHelper.Warning(LogHelper.GAME, "[HumanWaveManager] 편성 계획을 만들지 못해(party_composition.json의 튜토리얼·컨셉·임무 확인) WaveData.parties 수동 목록으로 폴백합니다.");
                 return;
             }
-            var primary = NextPlan.Primary;
-            LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 웨이브 {NextPlan.WaveNumber} 편성 계획 — {primary} / 임무 {primary.Mission.ToKorean()}{(primary.IsIndependent ? "(독립 유닛, 리더 없음)" : string.Empty)}, 충원 부족분 {primary.ReinforcementCount}명(표시만) / 생존자 합류 대기 {retreatedSurvivors.Count}명");
+
+            var sb = new System.Text.StringBuilder();
+            foreach (var p in NextPlan.Parties)
+                sb.Append("\n    · ").Append(p).Append(" / 임무 ").Append(p.Mission.ToKorean()).Append(p.IsIndependent ? "(리더 없는 초기 인류)" : string.Empty)
+                  .Append(p.StrongTotal > 0 ? $", 강한 유닛 {p.StrongTotal}명" : string.Empty)
+                  .Append(p.Reinforcements.Count > 0 ? $", 외부 충원 {p.ReinforcementCount}인구" : string.Empty)
+                  .Append(p.HasSuperiorCommander ? ", 상위 지휘관 포함" : string.Empty);
+            LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 웨이브 {NextPlan.WaveNumber} {(NextPlan.IsTutorial ? "튜토리얼" : "정규 침공")} 편성 계획 — 파티 {NextPlan.Parties.Count}개(총 {NextPlan.MemberTotal}명) / 위험도 {ctx.Danger:F0}, 생존자 합류 대기 {retreatedSurvivors.Count}명{sb}");
         }
 
-        // 웨이브 승리 조건: 목표 방(보스방) 코어를 파괴하고 잔해를 던전 밖으로 반출한다. 잔해 운반자가 있거나 반출에 성공했으면 _retreating이 true가 되어 퇴각 로직(출구 이동)이 돈다(UpdateSalvageObjective).
+        // 웨이브가 실제로 출발하는 순간 계획의 출발 기록을 남긴다 — 튜토리얼은 회차를 올리고(첫 점령 파티가 출발하면 튜토리얼 종료), 정규 침공은 파티 컨셉을 순서대로 한 번씩 기록한다(2-6-1 ⑥).
+        private void RecordPlanDeparture()
+        {
+            var plan = NextPlan;
+            if (plan == null) return;
+
+            if (plan.IsTutorial)
+            {
+                if (!_tutorialAdvanceOnDeparture) return;
+                var table = PartyCompositionTable.Tutorial;
+                if (_tutorialIndex < table.Count && table[_tutorialIndex].EndsTutorial) TutorialComplete = true;
+                _tutorialIndex++;
+                if (_tutorialIndex >= table.Count) TutorialComplete = true;
+                return;
+            }
+
+            RegularInvasionCount++;
+            foreach (var party in plan.Parties) _conceptHistory.RecordDeparture(party.Concept, party.ConceptWasForced);
+        }
+
+        // 웨이브 승리 조건: 목표 방(보스방) 코어를 파괴하고 잔해를 던전 밖으로 반출한다. 잔해 운반자가 있거나 반출에 성공했으면 파티의 Retreating이 true가 되어 퇴각 로직(출구 이동)이 돈다(UpdateSalvageObjective).
+        // 목표 방은 웨이브 전체가 공유하고, 퇴각·문 찾기 같은 진행 상태는 파티마다 따로다(WaveRun).
         private Room _targetRoom;
-        private bool _retreating;
-        // 웨이브 시작 시점까지 반출된 잔해 수 — 이보다 늘었으면 이번 웨이브에서 반출에 성공한 것이다.
-        private int _salvageExportsAtWaveStart;
-        // 방 이동 결정 로그 폭주 방지 — "다음 문을 모름"은 상태가 바뀔 때 한 번만, 코어 경로의 반복 발행은 일정 간격으로만 남긴다.
-        private bool _doorSearchLogged;
-        // 리더가 방 안에서 다음 이동 문을 못 찾기 시작한 시각(음수 = 찾는 중 아님) — LeaderRoomExploreGiveUpSeconds가 지나면 리더의 개인 탐색 방 제한을 푼다(Party.LeaderMayExploreBeyondRoom).
-        private float _doorSearchSince = -1f;
-        private const float LeaderRoomExploreGiveUpSeconds = 10f;
-        private float _nextCoreAdvanceLogTime;
-        private float _nextDoorApproachCheckTime;
+        private const float LeaderRoomExploreGiveUpSeconds = 10f; // 리더가 이 시간 동안 다음 문을 못 찾으면 개인 탐색의 방 제한을 푼다
 
         // 탈출 지점 영역 (임시: 던전 입구/StartRoom 기준 위치)
         public Vector2Int exitAreaPos;
@@ -112,7 +173,10 @@ namespace GrimArchive.Wave
         // 둔다(WaveGaugePanel 게이지 점멸이 구독).
         private bool monstersSummonedThisCycle = false;
         public bool IsMonstersSummonedThisCycle => monstersSummonedThisCycle;
-        private Party preSpawnedParty;
+        // 0층에 사전 스폰된 파티들(웨이브 시작 전 대기 연출). 입구 시퀀스는 한 번에 한 파티씩 진행한다(_entranceQueue).
+        private readonly List<Party> _preSpawnedParties = new List<Party>();
+        private readonly Queue<Party> _entranceQueue = new Queue<Party>();
+        private readonly Dictionary<Party, PartyPlan> _prespawnPlans = new Dictionary<Party, PartyPlan>();
 
         // 소집 시점은 "진입 준비" 문구가 뜨는 시점(PreSpawnLeadSeconds, 위 주석 참고)과 일치시킨다.
         private bool monsterMusterTriggered = false;
@@ -201,12 +265,13 @@ namespace GrimArchive.Wave
                 // 넘어간 뒤에도 인간 파티는 입구를 걸어들어올 수 있음). Time.deltaTime을 그대로 써서 게임이
                 // 멈추면 파티도 같이 멈춘다(notice 자체는 NoticeCenter가 unscaled 처리).
                 _dungeonEntrance.Update(GameSession.Instance, Time.deltaTime, cooldownTimer, OnDungeonEntranceArrivedAtStairs);
+                if (!_dungeonEntrance.IsActive && _entranceQueue.Count > 0) BeginNextEntrance(); // 앞 파티가 계단으로 떠나면 다음 파티가 입구로 나선다
 
                 await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken: cts);
             }
         }
 
-        // 인류 파티를 0층 숨은 스폰 청크에 미리 스폰한다 — 목표는 안 심고(NavigationFSMState가 배회), 이후 진입 시퀀스는 DungeonEntranceSystem에 넘긴다.
+        // 인류 파티를 0층 숨은 스폰 청크에 미리 스폰한다 — 목표는 안 심고(NavigationFSMState가 배회), 이후 진입 시퀀스는 DungeonEntranceSystem에 넘긴다. 파티가 여럿이면 입구 시퀀스는 한 파티씩 차례로 진행한다.
         private void PreSpawnWaveUnits()
         {
             if (targetSpawner == null || targetSpawner.waveData == null || targetSpawner.waveData.parties == null) return;
@@ -218,80 +283,113 @@ namespace GrimArchive.Wave
 
             int rowY = floor0StairPos.y;
 
-            // 계획이 있으면 생존자가 같은 종류 슬롯부터 채우고 모자란 만큼만 새로 스폰한다(파티가 웨이브마다 불어나지 않게). 없으면 WaveData의 인류 그룹.
+            // 계획이 있으면 생존자가 같은 종류 슬롯부터 파티들의 빈자리를 채우고 모자란 만큼만 새로 스폰한다(파티가 웨이브마다 불어나지 않게). 없으면 WaveData의 인류 그룹을 한 파티로.
             EnsureNextPlan();
-            PartyPlan plan = NextPlan?.Primary;
-            var spawnGroups = new List<UnitCount>();
-            if (plan != null)
+            WavePlan plan = NextPlan;
+            var spawnLists = new List<List<UnitCount>>();
+            var plans = new List<PartyPlan>();
+            var survivorTypes = new List<string>();
+            var livingSurvivors = new List<Human>();
+            foreach (var s in retreatedSurvivors)
             {
-                var survivorTypes = new List<string>();
-                foreach (var s in retreatedSurvivors)
-                    if (s != null && s.hp > 0 && s.unitType != null) survivorTypes.Add(s.unitType.typeName);
-                spawnGroups = PartyCompositionMath.ApplySurvivors(plan.Members, survivorTypes, out _);
+                if (s == null || s.hp <= 0 || s.unitType == null) continue;
+                survivorTypes.Add(s.unitType.typeName);
+                livingSurvivors.Add(s);
+            }
+
+            List<int>[] survivorsByParty;
+            if (plan != null && plan.Parties.Count > 0)
+            {
+                var split = PartyCompositionMath.DistributeSurvivors(plan.Parties, survivorTypes);
+                survivorsByParty = split.SurvivorsByParty;
+                for (int i = 0; i < plan.Parties.Count; i++) { plans.Add(plan.Parties[i]); spawnLists.Add(split.Spawn[i]); }
             }
             else
             {
+                var manual = new List<UnitCount>();
                 foreach (var config in targetSpawner.waveData.parties)
                 {
                     if (config == null || config.faction != PartyFaction.Human || config.units == null) continue;
                     foreach (var group in config.units)
-                        if (!string.IsNullOrEmpty(group.unitTypeName)) spawnGroups.Add(new UnitCount(group.unitTypeName, group.count));
+                        if (!string.IsNullOrEmpty(group.unitTypeName)) manual.Add(new UnitCount(group.unitTypeName, group.count));
                 }
+                plans.Add(null);
+                spawnLists.Add(manual);
+                survivorsByParty = new[] { new List<int>() };
+                for (int i = 0; i < livingSurvivors.Count; i++) survivorsByParty[0].Add(i);
             }
 
-            var members = new List<Human>();
-            foreach (var group in spawnGroups)
+            int totalNew = 0, totalSurvivors = 0;
+            for (int p = 0; p < plans.Count; p++)
             {
-                for (int i = 0; i < group.Count; i++)
+                var members = new List<Human>();
+                foreach (var group in spawnLists[p])
                 {
-                    Vector2Int spawnPos = FindSpawnPosInHiddenChunk(rowY);
-                    Human human = targetSpawner.InstantiatePreSpawnHumanAt(group.UnitType, spawnPos, 0);
-                    if (human == null) continue;
+                    for (int i = 0; i < group.Count; i++)
+                    {
+                        Vector2Int spawnPos = FindSpawnPosInHiddenChunk(rowY);
+                        Human human = targetSpawner.InstantiatePreSpawnHumanAt(group.UnitType, spawnPos, 0);
+                        if (human == null) continue;
 
-                    members.Add(human);
-                }
-            }
-
-            // 이전 웨이브 생존자는 새로 스폰하지 않고 그대로 이번 파티에 합류시킨다(대형 시작 위치
-            // 통일을 위해 숨은 스폰 청크로 다시 위치시킴 — 어차피 플레이어 시야 밖).
-            int survivorCount = 0;
-            foreach (var survivor in retreatedSurvivors)
-            {
-                if (survivor == null || survivor.hp <= 0) continue;
-
-                RetreatSystem.RecoverOutsideDungeon(survivor); // 던전 밖에서 쉰 만큼 회복(문서 미정 — 거점 휴식 완료 기준까지)
-                Vector2Int pos = FindSpawnPosInHiddenChunk(rowY);
-                Vector2Int survivorOldPos = survivor.position;
-                GameSession.Instance.UnregisterUnitPos(survivor, survivorOldPos);
-                survivor.currentFloor = 0;
-                survivor.position = pos;
-                // 유닛끼리는 겹치면 안 되므로, 이미 다른 유닛이 그 칸에 있으면(극히 드문 스폰 혼잡)
-                // 등록을 취소하고 원래 자리로 되돌린다.
-                if (!GameSession.Instance.RegisterUnitPos(survivor, survivor.position))
-                {
-                    survivor.position = survivorOldPos;
-                    GameSession.Instance.RegisterUnitPos(survivor, survivorOldPos);
+                        members.Add(human);
+                        totalNew++;
+                    }
                 }
 
-                members.Add(survivor);
-                survivorCount++;
+                // 이전 웨이브 생존자는 새로 스폰하지 않고 그대로 이번 파티에 합류시킨다(대형 시작 위치
+                // 통일을 위해 숨은 스폰 청크로 다시 위치시킴 — 어차피 플레이어 시야 밖).
+                foreach (int index in survivorsByParty[p])
+                {
+                    var survivor = livingSurvivors[index];
+                    RetreatSystem.RecoverOutsideDungeon(survivor); // 던전 밖에서 쉰 만큼 회복(문서 미정 — 거점 휴식 완료 기준까지)
+                    Vector2Int pos = FindSpawnPosInHiddenChunk(rowY);
+                    Vector2Int survivorOldPos = survivor.position;
+                    GameSession.Instance.UnregisterUnitPos(survivor, survivorOldPos);
+                    survivor.currentFloor = 0;
+                    survivor.position = pos;
+                    // 유닛끼리는 겹치면 안 되므로, 이미 다른 유닛이 그 칸에 있으면(극히 드문 스폰 혼잡)
+                    // 등록을 취소하고 원래 자리로 되돌린다.
+                    if (!GameSession.Instance.RegisterUnitPos(survivor, survivor.position))
+                    {
+                        survivor.position = survivorOldPos;
+                        GameSession.Instance.RegisterUnitPos(survivor, survivorOldPos);
+                    }
+
+                    members.Add(survivor);
+                    totalSurvivors++;
+                }
+
+                if (members.Count == 0) continue;
+
+                Party party = plans[p] != null
+                    ? GameSession.Instance.CreateParty(plans[p], members)
+                    : GameSession.Instance.CreateParty("PreSpawnParty", members);
+                // 차례를 기다리는 파티도 입구 시퀀스 중으로 둔다 — 아직 입구로 나서지 않았어도 집결·방 이동 같은 던전 안 판단이 시작되지 않게 한다(DungeonEntranceSystem.Begin이 같은 표식을 켠다).
+                foreach (var m in members) if (m != null) m.isInDungeonEntranceSequence = true;
+                _preSpawnedParties.Add(party);
+                _prespawnPlans[party] = plans[p];
+                _entranceQueue.Enqueue(party);
+                LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 0층에 웨이브 파티 {members.Count}명 사전 스폰(배회 대기){(plans[p] != null ? $" — 계획 {plans[p].Name}(계획 규모 {plans[p].TargetSize}명, 임무 {plans[p].Mission.ToKorean()})" : " — 수동 편성")}.");
             }
             retreatedSurvivors.Clear();
 
-            if (members.Count == 0) return;
-
-            preSpawnedParty = plan != null
-                ? GameSession.Instance.CreateParty(plan, members)
-                : GameSession.Instance.CreateParty("PreSpawnParty", members);
+            if (_preSpawnedParties.Count == 0) return;
             preSpawnSucceeded = true;
-            LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 0층에 웨이브 파티 {members.Count}명 사전 스폰(배회 대기) — 신규 {members.Count - survivorCount}명, 이전 웨이브 생존자 {survivorCount}명 합류{(plan != null ? $", 계획 {plan.Name}(계획 규모 {plan.TargetSize}명, 임무 {plan.Mission.ToKorean()})" : ", 수동 편성")}.");
+            LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 사전 스폰 합계 — 파티 {_preSpawnedParties.Count}개, 신규 {totalNew}명, 이전 웨이브 생존자 {totalSurvivors}명 합류.");
 
-            // 몬스터 소집 호출은 WaveLoop()의 cooldownTimer <= PreSpawnLeadSeconds 체크로 옮겨져 있다 —
-            // 여기서는 그 체크가 참조할 preSpawnedParty만 준비해둔다.
+            // 스폰 직후 곧바로 첫 파티의 입구 진입 시퀀스(숨은 청크→입구 이동→대기→계단 이동)를 시작한다. 나머지는 앞 파티가 계단으로 떠난 뒤 차례로 나선다.
+            BeginNextEntrance();
+        }
 
-            // 스폰 직후 곧바로 입구 진입 시퀀스(숨은 청크→입구 이동→대기→계단 이동)를 시작한다
-            // (floor0StairPos는 ResolveStairPositions가 계단 옆 실제로 밟을 수 있는 타일로 구해둔 값).
-            _dungeonEntrance.Begin(GameSession.Instance, preSpawnedParty, rowY, DungeonEntranceRoomEntryX, floor0StairPos.x);
+        private void BeginNextEntrance()
+        {
+            while (_entranceQueue.Count > 0)
+            {
+                Party party = _entranceQueue.Dequeue();
+                if (party == null || party.Members.Count == 0) continue;
+                _dungeonEntrance.Begin(GameSession.Instance, party, floor0StairPos.y, DungeonEntranceRoomEntryX, floor0StairPos.x);
+                return;
+            }
         }
 
         // "웨이브 진행 바 100% = 1층 진입 시작"이 되려면 입구까지 이동(WalkingIn)이 Waiting 시간 전에 끝나야
@@ -360,19 +458,22 @@ namespace GrimArchive.Wave
             if (targetSpawner?.waveData == null) return;
 
             int targetFloor = targetSpawner.waveData.targetFloor;
-            stagingUnits.Clear();
+            Party arrivedParty = null;
             foreach (var member in members)
             {
                 if (member == null) continue;
                 member.pendingStairTargetFloor = targetFloor;
                 stagingUnits.Add(member);
+                if (arrivedParty == null) arrivedParty = member.party;
             }
 
-            // 입구 시퀀스가 cooldownTimer보다 먼저 끝나면 activeParty가 비어 MonitorWave()가 '전멸'로 오판하므로 StartWave()와 같이 여기서도 세팅한다(재대입은 무해).
-            activeParty = preSpawnedParty;
+            // 입구 시퀀스가 cooldownTimer보다 먼저 끝나면 파티 진행 상태가 비어 MonitorWave()가 '전멸'로 오판하므로 StartWave()와 같이 여기서도 만든다(재호출은 무해).
+            if (arrivedParty != null)
+            {
+                _prespawnPlans.TryGetValue(arrivedParty, out PartyPlan arrivedPlan);
+                GetOrCreateRun(arrivedParty, arrivedPlan);
+            }
             exitAreaPos = floor1StairPos;
-
-            preSpawnedParty = null;
         }
 
         // WaveState.Running 동안 매 프레임 호출 — 계단 이동은 개인 FSM+BT가 전담하고, 여기서는 목표 층 도착 파티원을 stagingUnits에서 빼는 것과 시간 초과 강제 이동만 담당한다.
@@ -486,22 +587,28 @@ namespace GrimArchive.Wave
         {
             object source;
             int count = 0;
-            if (preSpawnedParty != null && preSpawnedParty.Members.Count > 0) { source = preSpawnedParty; count = preSpawnedParty.Members.Count; }
-            else if (NextPlanOrBuild()?.Primary != null) source = NextPlan.Primary;
+            if (_preSpawnedParties.Count > 0)
+            {
+                source = _preSpawnedParties;
+                foreach (var p in _preSpawnedParties) count += p.Members.Count;
+            }
+            else if (NextPlanOrBuild()?.Primary != null) { source = NextPlan; count = NextPlan.MemberTotal; }
             else source = targetSpawner != null ? targetSpawner.waveData : null;
 
             if (_gaugeSourceCount == count && _gaugeMax == max && ReferenceEquals(_gaugeSource, source)) return _gaugeNames;
 
             var allNames = new List<string>();
-            if (source is Party party)
+            if (source is List<Party> parties)
             {
-                foreach (var member in party.Members)
-                    if (member != null && member.unitType != null) allNames.Add(member.unitType.typeName);
+                foreach (var party in parties)
+                    foreach (var member in party.Members)
+                        if (member != null && member.unitType != null) allNames.Add(member.unitType.typeName);
             }
-            else if (source is PartyPlan plan)
+            else if (source is WavePlan plan)
             {
-                foreach (var m in plan.Members)
-                    for (int i = 0; i < m.Count; i++) allNames.Add(m.UnitType);
+                foreach (var partyPlan in plan.Parties)
+                    foreach (var m in partyPlan.Members)
+                        for (int i = 0; i < m.Count; i++) allNames.Add(m.UnitType);
             }
             else if (source is WaveData waveData && waveData.parties != null)
             {
@@ -562,37 +669,39 @@ namespace GrimArchive.Wave
             // 01번 문서 2장: 몬스터 처치 임무 수량은 웨이브 발급 시 고정·초기화한다.
             CommonMonsterKillCount = 0f;
             _countedKillIds.Clear();
+            _killsBySpecies.Clear();
 
             // 문은 항상 기본적으로 닫혀있고 진영·근접 여부로 매 프레임 스스로 개폐하므로(DoorSystem.
             // UpdateProcess) 웨이브 시작 시점에 별도로 잠글 필요가 없다.
             runningStateTimer = 0f;
 
-            if (preSpawnedParty != null && preSpawnedParty.Members.Count > 0)
+            if (_preSpawnedParties.Count > 0)
             {
-                // 0층에 대기시켜 둔 파티를 그대로 쓴다 — pendingStairTargetFloor는 OnDungeonEntranceArrivedAtStairs가 세팅해야 개인 계단이동이 그 전에 끼어들지 않는다.
-                activeParty = preSpawnedParty;
-                SpeechSystem.Say(activeParty.Leader, SpeechId.WaveStart); // 연출 — 사전 스폰된 파티가 침공을 개시한다
+                // 0층에 대기시켜 둔 파티들을 그대로 쓴다 — pendingStairTargetFloor는 OnDungeonEntranceArrivedAtStairs가 세팅해야 개인 계단이동이 그 전에 끼어들지 않는다.
+                foreach (var party in _preSpawnedParties)
+                {
+                    _prespawnPlans.TryGetValue(party, out PartyPlan prespawnPlan);
+                    GetOrCreateRun(party, prespawnPlan);
+                }
+                SpeechSystem.Say(_preSpawnedParties[0].Leader, SpeechId.WaveStart); // 연출 — 사전 스폰된 파티가 침공을 개시한다
                 exitAreaPos = floor1StairPos; // 목표 층 진입 지점을 그대로 탈출 지점으로도 사용
             }
             else if (monstersSummonedThisCycle)
             {
-                // 입구 시퀀스가 먼저 끝나 OnDungeonEntranceArrivedAtStairs가 activeParty를 이미 세팅했으면 새 파티를 만들지 않는다(안 하면 activeParty가 null이 돼 웨이브가 '전멸'로 즉시 끝난다).
+                // 입구 시퀀스가 먼저 끝나 OnDungeonEntranceArrivedAtStairs가 파티 진행 상태를 이미 만들었으면 새 파티를 만들지 않는다(안 하면 진행 상태가 비어 웨이브가 '전멸'로 즉시 끝난다).
             }
             else
             {
                 // 사전 스폰 자체가 안 됐으면(0층 계단 위치를 못 찾는 등) 즉시 스폰하는 폴백 —
                 // 던전 입구 연출 없이 계단 바로 옆에 즉시 등장한다.
-                int beforePartyCount = GameSession.Instance.parties.Count;
                 EnsureNextPlan();
-                targetSpawner.SpawnWave(NextPlan?.Primary);
+                List<Party> spawned = targetSpawner.SpawnWave(NextPlan?.Parties);
 
-                if (GameSession.Instance.parties.Count > beforePartyCount)
+                if (spawned.Count > 0)
                 {
-                    activeParty = GameSession.Instance.parties.Last();
-                    if (activeParty.Members.Count > 0)
-                    {
-                        exitAreaPos = activeParty.Members[0].position;
-                    }
+                    for (int i = 0; i < spawned.Count; i++)
+                        GetOrCreateRun(spawned[i], NextPlan != null && i < NextPlan.Parties.Count ? NextPlan.Parties[i] : null);
+                    if (spawned[0].Members.Count > 0) exitAreaPos = spawned[0].Members[0].position;
 
                     // WaveGaugePanel이 이 플래그를 참조하므로 유지한다.
                     monstersSummonedThisCycle = true;
@@ -605,10 +714,13 @@ namespace GrimArchive.Wave
                 }
             }
 
+            RecordPlanDeparture();
+            DispatchReinforcements();
+
             // 목표 방(targetFloor의 보스방)의 Room을 미리 찾아 둔다(코어 위치는 GameSession.SpawnBossCores가 채운 room.CorePosition 사용).
-            _retreating = false;
             _targetRoom = null;
-            _salvageExportsAtWaveStart = GameSession.Instance?.Core != null ? GameSession.Instance.Core.Salvage.ExportWaves.Count : 0;
+            int salvageBaseline = GameSession.Instance?.Core != null ? GameSession.Instance.Core.Salvage.ExportWaves.Count : 0;
+            foreach (var run in _runs) { run.Retreating = false; run.SalvageExportsAtStart = salvageBaseline; }
             int targetFloor = targetSpawner.waveData.targetFloor;
             if (GameSession.Instance?.unitGenerate != null)
             {
@@ -619,22 +731,57 @@ namespace GrimArchive.Wave
                 LogHelper.Warning(LogHelper.GAME, "[HumanWaveManager] 목표 방의 코어를 찾지 못했습니다 — 이번 웨이브는 목표 없이 진행됩니다.");
         }
 
+        // 정규 침공 파티가 함께 데려온 외부 충원병을 던전 입구에 세운다 — 점령 병력의 현재 전방 거점으로 걸어가 도착한 순서대로 편입한다(파티 구성 v0.9 4-5).
+        private void DispatchReinforcements()
+        {
+            if (NextPlan == null || GameSession.Instance == null) return;
+            int floor = targetSpawner.waveData.targetFloor;
+            foreach (var party in NextPlan.Parties)
+                if (party.Reinforcements.Count > 0) ReinforcementSystem.Dispatch(GameSession.Instance, targetSpawner, party.Reinforcements, floor);
+        }
+
+        // 파티마다 전멸·귀환·코어 파괴 뒤 퇴각을 따로 지켜보고, 모든 파티가 끝나면 웨이브를 정리한다.
         private void MonitorWave()
         {
-            if (TryHandOffToOccupation()) return;
-            UpdateSalvageObjective();
+            if (_runs.Count == 0)
+            {
+                LogHelper.Log(LogHelper.GAME, "[HumanWaveManager] 추적 중인 파티가 없습니다. 웨이브 실패.");
+                EndWave(false);
+                return;
+            }
+
+            for (int i = _runs.Count - 1; i >= 0; i--)
+            {
+                var run = _runs[i];
+                if (!run.Ended) MonitorRun(run);
+            }
+
+            bool allEnded = true, anySuccess = false;
+            foreach (var run in _runs)
+            {
+                if (!run.Ended) allEnded = false;
+                if (run.Succeeded) anySuccess = true;
+            }
+            if (allEnded) EndWave(anySuccess);
+        }
+
+        private void MonitorRun(WaveRun run)
+        {
+            var activeParty = run.Party;
+            if (TryHandOffToOccupation(run)) return;
+            UpdateSalvageObjective(run);
 
             if (activeParty == null || activeParty.IsWiped)
             {
-                if (_retreating)
+                if (run.Retreating)
                 {
-                    LogHelper.Log(LogHelper.GAME, "[HumanWaveManager] 파티가 전멸했지만 코어는 이미 파괴되어 웨이브 성공.");
-                    EndWave(true);
+                    LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 파티({activeParty?.Name})가 전멸했지만 코어는 이미 파괴되어 파티 성공.");
+                    FinishRun(run, true);
                 }
                 else
                 {
-                    LogHelper.Log(LogHelper.GAME, "[HumanWaveManager] 파티가 전멸했습니다. 웨이브 실패.");
-                    EndWave(false);
+                    LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 파티({activeParty?.Name})가 전멸했습니다. 파티 실패.");
+                    FinishRun(run, false);
                 }
                 return;
             }
@@ -643,25 +790,25 @@ namespace GrimArchive.Wave
             if (activeParty.ExitedCount > 0 && activeParty.GetSurvivors().Count == 0)
             {
                 bool anyDead = activeParty.Members.Exists(m => m == null || m.hp <= 0f); // 이탈자는 Members에서 빠지므로 남은 죽은 유닛이 곧 사망자
-                LogHelper.Log(LogHelper.GAME, _retreating
-                    ? "[HumanWaveManager] 코어 파괴 후 던전 안에 남은 파티원이 없어 웨이브가 성공적으로 종료됩니다."
+                LogHelper.Log(LogHelper.GAME, run.Retreating
+                    ? $"[HumanWaveManager] 파티({activeParty.Name}): 코어 파괴 후 던전 안에 남은 파티원이 없어 성공적으로 종료됩니다."
                     : activeParty.NormalReturning
-                        ? "[HumanWaveManager] 정상 귀환으로 던전 안에 남은 파티원이 없어 웨이브가 종료됩니다(코어 미파괴 — 실제 달성한 수량까지만 기록)."
+                        ? $"[HumanWaveManager] 파티({activeParty.Name}): 정상 귀환으로 던전 안에 남은 파티원이 없어 종료됩니다(코어 미파괴 — 실제 달성한 수량까지만 기록)."
                     : anyDead
-                        ? "[HumanWaveManager] 일부는 던전 밖으로 후퇴·도주하고 나머지는 사망해 웨이브가 종료됩니다(목표 미달성)."
-                        : "[HumanWaveManager] 전원이 던전 밖으로 후퇴·도주해 웨이브가 종료됩니다(목표 미달성).");
-                EndWave(_retreating);
+                        ? $"[HumanWaveManager] 파티({activeParty.Name}): 일부는 던전 밖으로 후퇴·도주하고 나머지는 사망해 종료됩니다(목표 미달성)."
+                        : $"[HumanWaveManager] 파티({activeParty.Name}): 전원이 던전 밖으로 후퇴·도주해 종료됩니다(목표 미달성).");
+                FinishRun(run, run.Retreating);
                 return;
             }
 
             int targetFloor = targetSpawner.waveData.targetFloor;
 
-            // 퇴각 전환(_retreating)은 위 UpdateSalvageObjective가 이미 정했다 — 실제 코어 공격과 잔해 줍기는 TacticalFSMState/UnitFunction.OnUpdate가 담당하고, 여기선 목적지 지정과 성공 판정만 한다.
+            // 퇴각 전환(Retreating)은 위 UpdateSalvageObjective가 이미 정했다 — 실제 코어 공격과 잔해 줍기는 TacticalFSMState/UnitFunction.OnUpdate가 담당하고, 여기선 목적지 지정과 성공 판정만 한다.
             // 목표가 이미 정해진 뒤에도 매 틱 다시 적용한다 — 계단을 막 넘어온 유닛처럼 처음엔
             // 건너뛰어졌던 유닛도 자동으로 따라잡는다(같은 값 재적용이라 매 틱 불러도 무해).
-            UpdatePartyDestination();
+            UpdatePartyDestination(run);
 
-            if (!_retreating && !activeParty.NormalReturning) return; // 아직 코어를 파괴하지 못했고 귀환도 아님 — 유닛은 자유롭게(GOAP) 방으로 접근·공격
+            if (!run.Retreating && !activeParty.NormalReturning) return; // 아직 코어를 파괴하지 못했고 귀환도 아님 — 유닛은 자유롭게(GOAP) 방으로 접근·공격
 
             // 탈출 지점 체크 (퇴각 중 또는 정상 귀환 중)
             // [TODO: 향후에는 주변 유닛이 부상병을 호위하는 편대 AI 시스템을 추가해야 함]
@@ -681,20 +828,45 @@ namespace GrimArchive.Wave
                 }
             }
 
-            // 모든 파티원이 탈출했거나 사망했다면 웨이브 종료
+            // 모든 파티원이 탈출했거나 사망했다면 파티 종료
             if (activeParty.GetSurvivors().Count == 0)
             {
-                LogHelper.Log(LogHelper.GAME, _retreating
-                    ? "[HumanWaveManager] 코어 파괴 후 모든 파티원이 탈출(또는 사망)하여 웨이브가 성공적으로 종료됩니다."
-                    : "[HumanWaveManager] 정상 귀환으로 모든 파티원이 탈출(또는 사망)하여 웨이브가 종료됩니다(코어 미파괴).");
-                EndWave(_retreating);
+                LogHelper.Log(LogHelper.GAME, run.Retreating
+                    ? $"[HumanWaveManager] 파티({activeParty.Name}): 코어 파괴 후 모든 파티원이 탈출(또는 사망)하여 성공적으로 종료됩니다."
+                    : $"[HumanWaveManager] 파티({activeParty.Name}): 정상 귀환으로 모든 파티원이 탈출(또는 사망)하여 종료됩니다(코어 미파괴).");
+                FinishRun(run, run.Retreating);
+            }
+        }
+
+        // 파티 하나의 끝 처리 — 웨이브 종료 표시와 코어 파괴 뒤 남은 생존자의 귀환을 마친다. 웨이브 경계(번호·전멸 흔적 수명·생존자 기록)는 모든 파티가 끝난 뒤 EndWave가 한 번 처리한다.
+        private void FinishRun(WaveRun run, bool success, bool handedOff = false)
+        {
+            if (run.Ended) return;
+            run.Ended = true;
+            run.Succeeded = success;
+            run.HandedOff = handedOff;
+            if (run.Party == null || handedOff) return; // 인수인계한 점령 파티는 던전에 그대로 남으므로 생존자 기록 반영·0층 귀환·전멸 종료 표시를 하지 않는다
+
+            var survivors = run.Party.GetSurvivors();
+            // v0.6 5-6·9-9장: 웨이브 종료 시 유지 중이던 조사·해제 진행도 제거 — 성공/실패 모두 해당한다.
+            foreach (var survivor in survivors)
+                if (survivor is Human survivorHuman) survivorHuman.ClearInteractionProgress();
+            run.Party.WaveEnded = true; // 인수인계한 점령 파티는 계속 던전에 있어 전멸 판정(GameSession.CheckPartyWaveState)이 살아 있어야 한다
+            _endedSurvivors.AddRange(survivors);
+
+            if (success)
+            {
+                // 개별 탈출 루프를 거치지 않고 곧장 성공 처리된 경우, 남은 생존자도 0층으로 돌려보낸다.
+                foreach (var survivor in survivors)
+                    if (survivor is Human survivorHuman) RetreatMemberToFloor0(survivorHuman);
             }
         }
 
         // 점령 파티는 웨이브와 따로 던전에 상주한다 — 전원이 목표 층에 도착하면 OccupationSystem에 넘기고 이 웨이브는 끝낸다(다음 웨이브는 일반 사이클대로).
 
-        private bool TryHandOffToOccupation()
+        private bool TryHandOffToOccupation(WaveRun run)
         {
+            var activeParty = run.Party;
             if (activeParty == null || activeParty.Type != PartyType.Occupy || stagingUnits.Count > 0) return false;
             OccupationSystem occupation = GameSession.Instance?.Occupation;
             if (occupation == null) return false;
@@ -711,7 +883,7 @@ namespace GrimArchive.Wave
 
             LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 점령 파티 {activeParty.Name}가 {targetFloor}층에 도착 — OccupationSystem에 인수인계하고 이번 웨이브를 마칩니다.");
             occupation.Adopt(activeParty);
-            EndWave(true, handedOff: true);
+            FinishRun(run, true, handedOff: true);
             return true;
         }
 
@@ -749,17 +921,18 @@ namespace GrimArchive.Wave
         }
 
         // 웨이브 목표 진행 — 잔해 운반자가 있거나 이번 웨이브에서 이미 반출했으면 퇴각 단계다. 운반자가 죽어 잔해가 다시 떨어지면 퇴각을 풀고(퇴각 대기도 걷어) 파티가 다시 줍는다.
-        private void UpdateSalvageObjective()
+        private void UpdateSalvageObjective(WaveRun run)
         {
+            var activeParty = run.Party;
             if (activeParty == null) return;
             CoreSystem core = GameSession.Instance?.Core;
             if (core == null) return;
 
-            bool exportedThisWave = core.Salvage.ExportWaves.Count > _salvageExportsAtWaveStart;
+            bool exportedThisWave = core.Salvage.ExportWaves.Count > run.SalvageExportsAtStart;
             bool objectiveMet = exportedThisWave || CoreSalvage.PartyHasCarrier(activeParty);
-            if (objectiveMet == _retreating) return;
+            if (objectiveMet == run.Retreating) return;
 
-            _retreating = objectiveMet;
+            run.Retreating = objectiveMet;
             if (objectiveMet)
             {
                 LogHelper.Log(LogHelper.GAME, "[HumanWaveManager] 코어 잔해 획득! 생존 파티원 퇴각 시작.");
@@ -771,14 +944,15 @@ namespace GrimArchive.Wave
                 if (member != null && member.currentWait != null && member.currentWait.Reason == WaitReason.Retreating) member.currentWait = null;
         }
 
-        // 코어 파괴 전에는 전원을 코어 좌표로 강제 이동시키지 않고 개인 탐색/조사와 리더의 집결 판단에 맡긴다. 목적지는 집결이 막 끝난 순간(ReadyToAdvance)이나 리더가 미처리 코어를 확인한 순간(03번 3장)에만 지정하며, 코어 파괴 후 퇴각(_retreating)은 매 틱 강제 이동한다.
-        private void UpdatePartyDestination()
+        // 코어 파괴 전에는 전원을 코어 좌표로 강제 이동시키지 않고 개인 탐색/조사와 리더의 집결 판단에 맡긴다. 목적지는 집결이 막 끝난 순간(ReadyToAdvance)이나 리더가 미처리 코어를 확인한 순간(03번 3장)에만 지정하며, 코어 파괴 후 퇴각(run.Retreating)은 매 틱 강제 이동한다.
+        private void UpdatePartyDestination(WaveRun run)
         {
-            if (_retreating)
+            var activeParty = run.Party;
+            if (run.Retreating)
             {
                 PartyAdvanceSystem.Abort(activeParty, "퇴각 전환", retry: false);
                 PartyRetreatSystem.ForceLeaving(activeParty); // 파티 후퇴 중이었다면(거점 이동·휴식) 승리 퇴각이 우선 — 곧바로 출구로 간다
-                OrderRetreat();
+                OrderRetreat(run);
                 return;
             }
 
@@ -788,7 +962,7 @@ namespace GrimArchive.Wave
             // 정상 귀환(행동경로 01번 8장) — 한 번 정하면 취소하지 않고, 집결·방 이동 없이 퇴각과 같은 대기(WaitReason.Retreating)로 출구를 향한다. 전투가 나면 평소 우선순위로 싸우고 10초 경계 뒤 귀환을 이어 간다.
             if (activeParty.NormalReturning)
             {
-                OrderRetreat();
+                OrderRetreat(run);
                 return;
             }
 
@@ -798,13 +972,13 @@ namespace GrimArchive.Wave
             PartyAdvanceSystem.Tick(activeParty); // 문 앞 진형 → 문 파괴 → 입장 단계 전이(계획이 없으면 즉시 반환)
             // 리더가 없으면(지휘 상실 뒤 후임 선정 전, 또는 후임 없음) 집결·공동 이동 지시를 새로 내리지 않는다 — 파티원은 소속·임무를 유지한 채 개인 행동을 한다(리더 명령 1-4·17장).
             if (activeParty.Leader == null || activeParty.Leader.hp <= 0f) return;
-            TryAssignLeaderDoorApproach();
+            TryAssignLeaderDoorApproach(run);
 
             // 코어 처리 우선은 '가만히 있기'가 아니라 코어를 향해 이동한다는 뜻이다(03번 3장) — OnLeaderLearnsCore가 ReadyToAdvance를 꺼 버리므로 LeaderKnownCorePosition이 있어도 같은 '다음 문 찾기' 경로를 타 이동 공백을 막는다.
             bool hasPendingCore = activeParty.LeaderKnownCorePosition.HasValue;
             if (_targetRoom == null || !(activeParty.ReadyToAdvance || hasPendingCore))
             {
-                ResetDoorSearch();
+                ResetDoorSearch(run);
                 return;
             }
 
@@ -817,42 +991,44 @@ namespace GrimArchive.Wave
             // 다음으로 진행할 일반 방이 없고 알려진 보스방(보스가 살아 있어 인류가 못 들어가는 방)만 남았다 — 리더가 정상 귀환을 고른다(01번 8장). 집결이 끝나 방 이동을 정하는 시점에만 고르고, 미처리 코어가 있으면 코어 처리가 먼저다(03번 3항).
             if (nextDoor == LeaderRoutePlanner.NextDoorResult.OnlyBossRoomLeft && decidedByRally && !hasPendingCore)
             {
-                BeginNormalReturn();
+                BeginNormalReturn(run);
                 return;
             }
 
             if (nextDoor != LeaderRoutePlanner.NextDoorResult.Found)
             {
-                if (!_doorSearchLogged)
+                if (!run.DoorSearchLogged)
                 {
-                    _doorSearchLogged = true;
+                    run.DoorSearchLogged = true;
                     LogHelper.Log(LogHelper.GAME, $"{PartyDiagnostics.TagOf(activeParty)} 방 이동 결정({reason})했으나 다음 문을 아직 모름 — 리더 {activeParty.Leader?.name}은(는) 탐색, 파티원은 리더 주변 유지");
                 }
                 // 다음 문을 모르면 진형을 유지하며 찾는다(05번 1장) — 리더는 자유 탐색, 나머지는 아는 리더 위치 주변을 따른다(PartyDoorSearchSystem). ReadyToAdvance는 유지해 문이 알려지면 곧바로 이동 명령이 나간다.
                 // 방 안에서 문을 오래 못 찾으면 리더에 한해 개인 탐색의 방 제한을 풀어 방 밖까지 찾게 한다(영구 정지 방지).
-                if (_doorSearchSince < 0f) _doorSearchSince = Time.time;
-                activeParty.LeaderMayExploreBeyondRoom = Time.time - _doorSearchSince >= LeaderRoomExploreGiveUpSeconds;
-                AssignDoorSearchFollowers();
+                if (run.DoorSearchSince < 0f) run.DoorSearchSince = Time.time;
+                activeParty.LeaderMayExploreBeyondRoom = Time.time - run.DoorSearchSince >= LeaderRoomExploreGiveUpSeconds;
+                AssignDoorSearchFollowers(run);
                 return;
             }
-            ResetDoorSearch();
+            ResetDoorSearch(run);
 
             // 집결 완료로 정한 방 이동은 문 앞 진형 → 리더 지시 문 파괴 → 랭크 순 입장(PartyAdvanceSystem)으로 진행한다. 코어 처리 경로·계획 불가·partyAdvanceFormationEnabled=false면 공동 이동으로 폴백한다.
-            if (decidedByRally && TryBeginFormationAdvance(doorPos, doorFloor)) return;
-            IssueCoMovementAdvance(doorPos, doorFloor, decidedByRally, reason);
+            if (decidedByRally && TryBeginFormationAdvance(run, doorPos, doorFloor)) return;
+            IssueCoMovementAdvance(run, doorPos, doorFloor, decidedByRally, reason);
         }
 
         // "다음 문 찾기" 추적 상태 초기화 — 로그 중복 방지 표식·찾기 시작 시각·리더의 방 제한 해제를 함께 되돌린다.
-        private void ResetDoorSearch()
+        private void ResetDoorSearch(WaveRun run)
         {
-            _doorSearchLogged = false;
-            _doorSearchSince = -1f;
+            var activeParty = run.Party;
+            run.DoorSearchLogged = false;
+            run.DoorSearchSince = -1f;
             activeParty.LeaderMayExploreBeyondRoom = false;
         }
 
         // 코어 파괴 뒤 퇴각 — WaitState 기반으로 이동한다(WaitReason.Retreating 참고. playerMoveTarget 경로는 실제로 이동을 발생시키지 않는 죽은 경로였음).
-        private void OrderRetreat()
+        private void OrderRetreat(WaveRun run)
         {
+            var activeParty = run.Party;
             Vector2Int exitDest = exitAreaPos;
             int exitFloor = targetSpawner.waveData.targetFloor;
             foreach (var member in activeParty.Members)
@@ -868,8 +1044,9 @@ namespace GrimArchive.Wave
         }
 
         // 문 앞 진형 방 이동 계획을 시작한다(kill-switch 꺼짐·계획을 못 만들면 false → 호출부가 공동 이동으로 폴백).
-        private bool TryBeginFormationAdvance(Vector2Int doorPos, int doorFloor)
+        private bool TryBeginFormationAdvance(WaveRun run, Vector2Int doorPos, int doorFloor)
         {
+            var activeParty = run.Party;
             if (!(AIConfigLoader.Behavior?.partyAdvanceFormationEnabled ?? true)) return false;
             if (!PartyAdvanceSystem.Begin(activeParty, doorPos, doorFloor, stagingUnits)) return false;
             activeParty.ReadyToAdvance = false; // 명령은 1회만 발행 — 이후 진행은 AdvancePlan이 맡는다.
@@ -878,8 +1055,9 @@ namespace GrimArchive.Wave
 
         // 공동 이동 명령 발행(예전 방식) — 진형 계획을 못 쓸 때의 폴백. playerMoveTarget(PlayerCommandFSMState 전용, 전투 중에도 걷는다) 대신 currentWait(AdvancingToNextRoom)을 써서 Tactical(50)이 Combat(100)에 밀리게 한다(00번 4장).
         // 전원이 문 타일로 몰리면 통과 구간을 막으므로 파티원마다 문 주변의 다른 대기 자리를 배정한다(05번 3장, FindDoorWaitSlot).
-        private void IssueCoMovementAdvance(Vector2Int doorPos, int doorFloor, bool decidedByRally, string reason)
+        private void IssueCoMovementAdvance(WaveRun run, Vector2Int doorPos, int doorFloor, bool decidedByRally, string reason)
         {
+            var activeParty = run.Party;
             var claimedDoorSlots = new HashSet<Vector2Int>();
             int assigned = 0;
             foreach (var member in activeParty.Members)
@@ -900,9 +1078,9 @@ namespace GrimArchive.Wave
             }
 
             // 집결 완료로 결정된 경우는 매번, 코어 경로의 반복 발행은 2초 간격으로만 로그를 남긴다.
-            if (decidedByRally || (assigned > 0 && Time.time >= _nextCoreAdvanceLogTime))
+            if (decidedByRally || (assigned > 0 && Time.time >= run.NextCoreAdvanceLogTime))
             {
-                if (!decidedByRally) _nextCoreAdvanceLogTime = Time.time + 2f;
+                if (!decidedByRally) run.NextCoreAdvanceLogTime = Time.time + 2f;
                 LogHelper.Log(LogHelper.GAME, $"{PartyDiagnostics.TagOf(activeParty)} 방 이동 명령 발행 — 사유: {reason}, 목표 문 ({doorPos.x},{doorPos.y}) [{DescribeDoor(doorPos, doorFloor)}], 이동 대상 {assigned}명"
                     + (assigned == 0 ? " ⚠ 명령을 받을 파티원이 없음(이미 다른 대기 중)" : ""));
             }
@@ -911,8 +1089,9 @@ namespace GrimArchive.Wave
         }
 
         // 소탕 파티(01번 7-1장): 집결 전에 리더가 다음 이동 문 앞까지 이동하며 확인하고, 도착하면 Party.MarkLeaderReachedNextDoor가 집결 판단 자격을 만든다. 문을 모르면 리더의 자유 탐색이 찾고 다른 파티원은 이동시키지 않는다. objectGrid 순회가 있어 0.5초 간격으로만 확인한다.
-        private void TryAssignLeaderDoorApproach()
+        private void TryAssignLeaderDoorApproach(WaveRun run)
         {
+            var activeParty = run.Party;
             var party = activeParty;
             if (party.Type != PartyType.MopUp || _targetRoom == null) return;
             if (party.ReadyToAdvance || party.IsRallyActive || party.AdvanceFromRoom != null || party.LeaderKnownCorePosition.HasValue) return;
@@ -924,10 +1103,10 @@ namespace GrimArchive.Wave
             if (leader.isInDungeonEntranceSequence || leader.pendingStairTargetFloor.HasValue) return;
             if (leader.isManualMoveCommand && leader.playerMoveTarget.HasValue) return;
             if (leader.playerAttackTarget != null) return;
-            if (Time.time < _nextDoorApproachCheckTime) return;
-            _nextDoorApproachCheckTime = Time.time + 0.5f;
+            if (Time.time < run.NextDoorApproachCheckTime) return;
+            run.NextDoorApproachCheckTime = Time.time + 0.5f;
 
-            if (!TryFindNextDoorTowardTargetRoom(out Vector2Int doorPos, out int doorFloor) || doorFloor != leader.currentFloor) return;
+            if (!TryFindNextDoorTowardTargetRoom(run, out Vector2Int doorPos, out int doorFloor) || doorFloor != leader.currentFloor) return;
             Vector2Int slot = AIMovementHelper.FindDoorWaitSlot(leader, doorPos, new HashSet<Vector2Int>());
             leader.currentWait = new WaitState { Reason = WaitReason.ApproachingNextDoor, WaitPosition = slot };
             LogHelper.Log(LogHelper.GAME, $"[파티] {party.Name}({party.Type.ToKorean()}) 리더 {leader.name}: 다음 이동 문 ({doorPos.x},{doorPos.y}) 앞으로 이동하며 확인 시작");
@@ -944,8 +1123,9 @@ namespace GrimArchive.Wave
         }
 
         // 리더 외 적격 파티원에게 공동 탐색 추종을 배정한다(이동 명령과 같은 자격 조건 + 이미 다른 대기가 없고 쿨다운이 지남).
-        private void AssignDoorSearchFollowers()
+        private void AssignDoorSearchFollowers(WaveRun run)
         {
+            var activeParty = run.Party;
             var leader = activeParty.Leader;
             if (leader == null) return;
             float now = Time.time;
@@ -961,12 +1141,13 @@ namespace GrimArchive.Wave
         }
 
         // '알려진 문'으로만 진행한다(05번 1장) — 리더가 아는 방 그래프로 먼저 고르고(LeaderRoutePlanner), 고를 게 없으면 현재 방의 아는 문 중 목표 방에 가장 가까운 것을 좌표 거리로 근사해 고른다(리더·명령 문서가 생기면 교체).
-        private bool TryFindNextDoorTowardTargetRoom(out Vector2Int doorPos, out int doorFloor)
-            => LeaderRoutePlanner.FindNextDoor(activeParty.Leader, _targetRoom, out doorPos, out doorFloor) == LeaderRoutePlanner.NextDoorResult.Found;
+        private bool TryFindNextDoorTowardTargetRoom(WaveRun run, out Vector2Int doorPos, out int doorFloor)
+            => LeaderRoutePlanner.FindNextDoor(run.Party.Leader, _targetRoom, out doorPos, out doorFloor) == LeaderRoutePlanner.NextDoorResult.Found;
 
         // 정상 귀환을 시작한다(행동경로 01번 8장) — 집결·방 이동 계획을 해제하고, 집결로 남겨 둔 일반 비전투 대상은 다시 수행하러 가지 않는다. 이미 시작한 상호작용·전투·도주·후퇴는 기존 규칙대로 둔다. 실제 이동은 매 틱 OrderRetreat가 내린다.
-        private void BeginNormalReturn()
+        private void BeginNormalReturn(WaveRun run)
         {
+            var activeParty = run.Party;
             var party = activeParty;
             if (party == null || party.NormalReturning) return;
 
@@ -987,49 +1168,28 @@ namespace GrimArchive.Wave
 
             LogHelper.Log(LogHelper.GAME, $"{PartyDiagnostics.TagOf(party)} 정상 귀환 시작 — 리더 {party.Leader?.name}: 다음으로 진행할 일반 방이 없고 보스가 살아 있는 보스방만 남음. 실제 달성 수량으로 종료({PartyDiagnostics.DescribeQuota(party)})");
             SpeechSystem.Say(party.Leader, SpeechId.NormalReturn);
-            OrderRetreat();
+            OrderRetreat(run);
         }
 
         // 웨이브 목표 방(보스방) 중심 — 보고 이동이 "알려진 다음 이동 문"을 고를 때 쓴다. 웨이브가 없거나 목표 방이 보스가 살아 있어 인류가 못 들어가는 방이면 null(그 방 쪽 문을 고르지 않게).
         public Vector2? TargetRoomCenter => _targetRoom != null && !BossRoomAccess.IsClosedToHumans(GameSession.Instance, _targetRoom) ? _targetRoom.Bounds.center : (Vector2?)null;
 
-        // handedOff: 점령 파티를 OccupationSystem에 넘기고 끝내는 경우 — 파티원은 던전에 그대로 남으므로 생존자 기록 반영·0층 귀환·전멸 종료 표시를 하지 않는다(웨이브 번호·흔적 수명만 올린다).
-        private void EndWave(bool isSuccess, bool handedOff = false)
+        // 모든 파티가 끝난 뒤 웨이브 경계를 한 번 처리한다 — 던전 안에 남은 생존자의 기록을 반영하고 웨이브 번호·전멸 흔적 수명을 올린다. 파티별 끝 처리는 FinishRun이 이미 했다.
+        private readonly List<Unit> _endedSurvivors = new List<Unit>();
+
+        private void EndWave(bool isSuccess)
         {
             currentState = WaveState.Ended;
 
-            var survivors = activeParty != null && !handedOff ? activeParty.GetSurvivors() : new List<Unit>();
-            // v0.6 5-6·9-9장: 웨이브 종료 시 유지 중이던 조사·해제 진행도 제거 — 성공/실패 모두 해당한다.
-            foreach (var survivor in survivors)
-            {
-                if (survivor is Human survivorHuman) survivorHuman.ClearInteractionProgress();
-            }
-            if (activeParty != null)
-            {
-                if (!handedOff) activeParty.WaveEnded = true; // 인수인계한 점령 파티는 계속 던전에 있어 전멸 판정(GameSession.CheckPartyWaveState)이 살아 있어야 한다
-                // 던전 안에 남은 생존자의 기록을 반영하고 웨이브 경계를 처리한다 — 이미 밖으로 나간 인원은 이탈 때 전달했다(후퇴도주 문서 10장). 생존자가 없어도(전원 이탈·전멸) 웨이브 번호·전멸 흔적 수명은 올라가야 하므로 항상 부른다.
-                var knowledgeBase = _knowledge ?? (survivors.Count > 0 ? survivors[0].Knowledge : null);
-                knowledgeBase?.OnWaveEnd(survivors);
-            }
+            // 이미 밖으로 나간 인원은 이탈 때 기록을 전달했다(후퇴도주 문서 10장). 생존자가 없어도(전원 이탈·전멸) 웨이브 번호·전멸 흔적 수명은 올라가야 하므로 항상 부른다.
+            var knowledgeBase = _knowledge ?? (_endedSurvivors.Count > 0 ? _endedSurvivors[0].Knowledge : null);
+            knowledgeBase?.OnWaveEnd(new List<Unit>(_endedSurvivors));
+            _endedSurvivors.Clear();
 
-            if (isSuccess && activeParty != null)
-            {
-                // 개별 탈출 루프를 거치지 않고 곧장 성공 처리된 경우, 남은 생존자도 0층으로 돌려보낸다.
-                foreach (var survivor in survivors)
-                {
-                    if (survivor is Human survivorHuman)
-                    {
-                        RetreatMemberToFloor0(survivorHuman);
-                    }
-                }
-            }
+            LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 웨이브 정리 완료({(isSuccess ? "성공" : "실패")}). 다음 웨이브까지 {waveCooldown}초 대기.");
 
-            LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 웨이브 정리 완료. 다음 웨이브까지 {waveCooldown}초 대기.");
-
-            activeParty = null;
+            _runs.Clear();
             _targetRoom = null;
-            _retreating = false;
-            _doorSearchLogged = false;
             // 다음 계획은 새 사이클에서 다시 만든다.
             NextPlan = null;
             _planBuiltThisCycle = false;
@@ -1041,7 +1201,9 @@ namespace GrimArchive.Wave
             monsterMusterTriggered = false;
             preSpawnSucceeded = false;
             monstersSummonedThisCycle = false;
-            preSpawnedParty = null;
+            _preSpawnedParties.Clear();
+            _entranceQueue.Clear();
+            _prespawnPlans.Clear();
             stagingUnits.Clear();
         }
     }

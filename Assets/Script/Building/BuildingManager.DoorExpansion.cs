@@ -42,6 +42,13 @@ public partial class BuildingManager
 		return null;
 	}
 
+	// 문 확장 작업이 시작돼(첫 실제 작업에서 선점액을 차감하고 문이 열린 뒤) 진행 중이다 — 이 동안은 문을 닫을 수 없다(배치모드 1-11 표1). 문 수리·체력 강화 작업은 아직 개념이 없다.
+	public bool IsDoorUnderWork(InteractableObject door)
+	{
+		DoorExpansionTask task = GetDoorExpansionOf(door);
+		return task != null && task.ReservedCost <= 0;
+	}
+
 	// ── 등록 ──
 
 	// null이면 이 문의 확장을 등록할 수 있다.
@@ -147,6 +154,7 @@ public partial class BuildingManager
 			return reason == null;
 		}
 
+		if (!RoomAllowsWorkCommand(worker, new Vector2Int(task.Door.Position.x, task.Door.Position.y))) return false;
 		NotifyWorkerCommandChanged(worker); // 기존 배정·운반은 새로 선택한 작업자만 정리한다
 		worker.assignedDoorExpansion = task;
 		worker.doorExpansionEnd = ChooseDoorEnd(task, worker);

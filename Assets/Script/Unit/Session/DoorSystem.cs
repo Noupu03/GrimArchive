@@ -375,7 +375,8 @@ public partial class DoorSystem
         if (door == null || door.Tags == null || !door.Tags.Contains(DoorTag) || door.IsCollected) return DoorControlBlock.NotPlayerDoor;
         bool coreActive = Session.Core == null || Session.Core.AreFunctionsActive(door.Position.z);
         bool anyUnit = !wantOpen && AnyUnitInDoorClearance(door);
-        return DoorControlRules.Check(door.DoorOwnerFaction, actor, coreActive, wantOpen, door.DoorManualOpen, anyUnit);
+        bool underWork = !wantOpen && (BuildingManager.Instance?.IsDoorUnderWork(door) ?? false);
+        return DoorControlRules.Check(door.DoorOwnerFaction, actor, coreActive, wantOpen, door.DoorManualOpen, anyUnit, underWork);
     }
 
     // 문 앞·뒤 비움 구역(문 줄 + 통로 방향 앞뒤 2칸)에 살아 있는 유닛이 한 명이라도 있는가 — 아군·적군·야생·표시되지 않은 은신 유닛 모두 센다(unitGrid는 모든 유닛을 담는다).
@@ -434,7 +435,7 @@ public partial class DoorSystem
         {
             if (order.Key == null || order.Key.IsCollected) continue;
             DoorControlBlock block = TrySetManualOpen(order.Key, order.Value);
-            if (block == DoorControlBlock.UnitsNearby && !warnedNearby)
+            if ((block == DoorControlBlock.UnitsNearby || block == DoorControlBlock.UnderWork) && !warnedNearby)
             {
                 warnedNearby = true;
                 NoticeCenter.Instance?.PushMomentary(DoorControlRules.Describe(block), NoticeCenter.WarningColor);

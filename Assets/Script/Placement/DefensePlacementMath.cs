@@ -64,41 +64,6 @@ public static class DefensePlacementMath
 	public static bool CanSaveWithinCapacity(int plannedOthers, int ownCost, int maxPopulation)
 		=> plannedOthers + Mathf.Max(0, ownCost) <= maxPopulation;
 
-	// 경유·같은 방 안 재배치·저장만 한 유닛은 유입이 아니다.
-	public static bool CountsAsIncoming(int currentRoomId, int destRoomId) => destRoomId >= 0 && currentRoomId != destRoomId;
-
-	public static int RemainingCapacity(int maxPopulation, int livingPopulation, int confirmedIncoming)
-		=> maxPopulation - livingPopulation - confirmedIncoming;
-
-	public readonly struct Candidate
-	{
-		public readonly int Id;
-		public readonly int Cost;
-		public readonly float EtaSeconds;
-		public Candidate(int id, int cost, float etaSeconds) { Id = id; Cost = cost; EtaSeconds = etaSeconds; }
-	}
-
-	// 남은 정원보다 후보가 많으면 예상 이동 시간이 짧은 순으로 들어가는 후보만 수용한다(1-5 표1). 동률은 입력 순서.
-	public static List<int> AcceptWithinRemaining(IReadOnlyList<Candidate> candidates, int remaining)
-	{
-		var indexed = new List<(Candidate c, int i)>(candidates.Count);
-		for (int i = 0; i < candidates.Count; i++) indexed.Add((candidates[i], i));
-		indexed.Sort((a, b) =>
-		{
-			int byEta = a.c.EtaSeconds.CompareTo(b.c.EtaSeconds);
-			return byEta != 0 ? byEta : a.i.CompareTo(b.i);
-		});
-
-		var accepted = new List<int>();
-		foreach (var (c, _) in indexed)
-		{
-			if (c.Cost > remaining) continue;
-			remaining -= c.Cost;
-			accepted.Add(c.Id);
-		}
-		return accepted;
-	}
-
 	// 진화 연출 중인 유닛이 시작 순간 확보해 둔 추가 인구 — 완료 전까지 방 정원에서 비워 둬야 한다(명세 1-5 "진화 추가 확보분", 1-8).
 	// 유닛의 인구수는 완료 때 바뀌므로(UnitFunction) 연출 중에는 진화 후 인구수와 현재 인구수의 차이가 곧 확보분이다. 줄어드는 진화는 0.
 	public static int EvolutionExtraPopulation(int postEvolutionCost, int currentCost) => Mathf.Max(0, postEvolutionCost - currentCost);

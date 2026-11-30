@@ -74,46 +74,14 @@ public class DefensePlacementTests
 		Assert.AreEqual(6, DefensePlacementMath.PlannedOthers(6, false, 1));
 	}
 
-	[TestCase(1, 2, true)]
-	[TestCase(2, 2, false)]  // 같은 방 안 재배치·저장만 한 유닛은 유입이 아니다
-	[TestCase(-1, 3, true)]  // 방 밖(통로)에서 들어오는 유닛은 유입
-	[TestCase(1, -1, false)]
-	public void CountsAsIncoming_OnlyWhenDestinationRoomDiffers(int currentRoom, int destRoom, bool expected)
-		=> Assert.AreEqual(expected, DefensePlacementMath.CountsAsIncoming(currentRoom, destRoom));
+	// ── 방 정원 표시 문구(1-5, 부록 A 2-1) — 계산은 RoomPopulationTests ──
 
 	[Test]
-	public void RemainingCapacity_SubtractsLivingAndConfirmedIncoming()
-		=> Assert.AreEqual(1, DefensePlacementMath.RemainingCapacity(6, 4, 1)); // 현 인원 4/6 (이동 중 1) → 남은 1
-
-	// 사례 3: 방 잔여 인구수보다 배치 후보 합계가 큼 — 새 후보는 짧은 예상 이동 시간 순으로 가능한 인원만
-	[Test]
-	public void AcceptWithinRemaining_ShorterEtaFirst_SkipsThoseThatDoNotFit()
+	public void PopulationDetail_ListsInsideIncomingAndEvolution()
 	{
-		var candidates = new List<DefensePlacementMath.Candidate>
-		{
-			new DefensePlacementMath.Candidate(id: 0, cost: 2, etaSeconds: 9f),
-			new DefensePlacementMath.Candidate(id: 1, cost: 1, etaSeconds: 3f),
-			new DefensePlacementMath.Candidate(id: 2, cost: 1, etaSeconds: 5f),
-		};
-		var accepted = DefensePlacementMath.AcceptWithinRemaining(candidates, remaining: 2);
-		Assert.AreEqual(new[] { 1, 2 }, accepted.ToArray(), "남은 정원 2 — ETA 3초·5초 후보가 먼저 들어가고 ETA 9초(인구 2)는 못 들어간다");
+		Assert.AreEqual("방 내부 1 · 이동 중 2 · 진화 1", RoomStatusText.PopulationDetail(new RoomPopulationBreakdown(inside: 1, incoming: 2, evolutionExtra: 1)));
+		Assert.AreEqual("방 내부 1 · 이동 중 2", RoomStatusText.PopulationDetail(new RoomPopulationBreakdown(1, 2, 0)));
 	}
-
-	[Test]
-	public void AcceptWithinRemaining_BigCandidateIsSkippedButLaterSmallOneStillFits()
-	{
-		var candidates = new List<DefensePlacementMath.Candidate>
-		{
-			new DefensePlacementMath.Candidate(0, cost: 3, etaSeconds: 1f),
-			new DefensePlacementMath.Candidate(1, cost: 1, etaSeconds: 2f),
-		};
-		var accepted = DefensePlacementMath.AcceptWithinRemaining(candidates, remaining: 1);
-		Assert.AreEqual(new[] { 1 }, accepted.ToArray(), "예상 시간이 짧아도 정원에 안 들어가면 건너뛰고 다음 후보를 본다(사례 15: 두 명 중 한 명만 들어갈 수 있음)");
-	}
-
-	[Test]
-	public void AcceptWithinRemaining_NothingFitsWhenNoRoom()
-		=> Assert.IsEmpty(DefensePlacementMath.AcceptWithinRemaining(new[] { new DefensePlacementMath.Candidate(0, 1, 1f) }, 0));
 
 	// ── 몸체(1-2·1-9장) ────────────────────────────────────────────────
 
@@ -336,15 +304,6 @@ public class DefensePlacementTests
 		Assert.AreEqual(2, DefensePlacementMath.EvolutionExtraPopulation(3, 1), "인구 1 → 3으로 커지는 진화는 2를 미리 확보한다");
 		Assert.AreEqual(0, DefensePlacementMath.EvolutionExtraPopulation(2, 2), "인구가 같으면 추가 확보 없음");
 		Assert.AreEqual(0, DefensePlacementMath.EvolutionExtraPopulation(1, 3), "작아지는 진화는 완료 전까지 기존 공간을 유지할 뿐 추가 확보가 아니다");
-	}
-
-	[Test]
-	public void EvolutionExtra_ReducesTheRoomRemainingCapacity()
-	{
-		// 방 정원 6, 현재 인원 4, 이동 중 유입 0, 진화 추가 확보 2 → 남은 정원은 0이라 인구 1 유닛이 들어갈 수 없다.
-		int remaining = DefensePlacementMath.RemainingCapacity(6, 4, 0 + DefensePlacementMath.EvolutionExtraPopulation(3, 1));
-		Assert.AreEqual(0, remaining);
-		Assert.IsEmpty(DefensePlacementMath.AcceptWithinRemaining(new[] { new DefensePlacementMath.Candidate(0, 1, 1f) }, remaining), "확보분 때문에 새 후보를 받지 않는다");
 	}
 
 	[Test]

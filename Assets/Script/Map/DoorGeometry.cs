@@ -144,17 +144,20 @@ public enum DoorControlBlock
 	CoreDestroyed,   // 담당 코어가 파괴돼 문 제어 불가
 	AlreadyInState,  // 이미 그 상태
 	UnitsNearby,     // 닫기 — 문 앞·뒤에 유닛이 있다
+	UnderWork,       // 닫기 — 문 확장(수리·체력 강화) 작업이 진행 중이다
 }
 
 public static class DoorControlRules
 {
 	public const int ClearanceDepth = 2;
 
-	public static DoorControlBlock Check(FactionType owner, FactionType actor, bool coreFunctionsActive, bool wantOpen, bool currentlyOpen, bool anyUnitInClearance)
+	// 닫기는 문 앞·뒤 2줄에 어느 진영이든 유닛 몸체가 걸치거나, 수리·확장·체력 강화 작업이 진행 중이면 할 수 없다(배치모드 1-11 표1).
+	public static DoorControlBlock Check(FactionType owner, FactionType actor, bool coreFunctionsActive, bool wantOpen, bool currentlyOpen, bool anyUnitInClearance, bool underWork = false)
 	{
 		if (owner != actor) return DoorControlBlock.NotPlayerDoor;
 		if (!coreFunctionsActive) return DoorControlBlock.CoreDestroyed;
 		if (wantOpen == currentlyOpen) return DoorControlBlock.AlreadyInState;
+		if (!wantOpen && underWork) return DoorControlBlock.UnderWork;
 		if (!wantOpen && anyUnitInClearance) return DoorControlBlock.UnitsNearby;
 		return DoorControlBlock.None;
 	}
@@ -165,6 +168,7 @@ public static class DoorControlRules
 		DoorControlBlock.NotPlayerDoor => "플레이어가 제어할 수 없는 문입니다.",
 		DoorControlBlock.CoreDestroyed => "코어가 파괴되어 문을 제어할 수 없습니다.",
 		DoorControlBlock.AlreadyInState => "",
+		DoorControlBlock.UnderWork => "문 공사 중이라 현재 문을 닫을 수 없습니다.",
 		_ => "문 근처에 유닛이 있어 현재 문을 닫을 수 없습니다.",
 	};
 }

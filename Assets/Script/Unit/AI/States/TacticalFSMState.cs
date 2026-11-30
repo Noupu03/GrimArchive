@@ -988,6 +988,11 @@ public class TacticalFSMState : IFSMState
 			if (PartyDoorSearchSystem.StepFollow(human, wait) == ReportStep.Ended)
 				return BTStatus.Success;
 		}
+		else if (wait.Reason == WaitReason.JoiningGarrison)
+		{
+			// 외부 충원병 — 점령 병력의 전방 거점으로 걸어가 도착하면 점령 파티에 편입한다(파티 구성 v0.9 4-5). 전투·경계가 우선한 틱엔 이 리프가 안 돈다.
+			return ReinforcementSystem.Step(human);
+		}
 		else if (wait.Reason == WaitReason.ConstructingBase)
 		{
 			// 점령 파티의 기초 시설 건설 — 현장 자리에서 일한다(코어 점령 v0.2 12장). 진행도·완료 판정은 OccupationSystem이 한다.

@@ -1,17 +1,16 @@
 // 방 상태 문구 — 방 라벨에는 플레이어 인원 제한(N/M)만 두고, 소유 진영·클리어 진행(남은 적)·인류 거점 단계와 공사 진행·코어 상태는 방 라벨을 클릭하면 뜨는 방 정보 패널(BuildingControlPanel)에서 조회한다(코어 점령 v0.2 19장).
 public static class RoomStatusText
 {
-	// "현 인원 4/6 (이 방으로 이동 중: 인구 2)" — 유입이 0이면 괄호를 숨긴다.
-	public static string Population(Room room, int incoming = 0)
-		=> incoming > 0
-			? $"현 인원 {room.CurrentPopulation}/{room.MaxPopulation} (이 방으로 이동 중: 인구 {incoming})"
-			: $"현 인원 {room.CurrentPopulation}/{room.MaxPopulation}";
+	// "방 정원 (3/5)" — 방 내부 + 이동 중 + 진화로 늘어날 인원의 합계/최대(배치모드 v0.2 1-5). 상세는 PopulationDetail.
+	public static string Population(Room room) => $"방 정원 ({RoomPopulation.Total(room)}/{room.MaxPopulation})";
 
-	// 좁은 칸(배치모드 방 위 패널)용 - 이동 중 인원이 있어도 한 줄에 들어간다.
-	public static string PopulationCompact(Room room, int incoming = 0)
-		=> incoming > 0
-			? $"현 인원 {room.CurrentPopulation}/{room.MaxPopulation} · 이동 중 +{incoming}"
-			: $"현 인원 {room.CurrentPopulation}/{room.MaxPopulation}";
+	// "방 내부 1 · 이동 중 2" — 진화로 늘어날 인원이 있으면 " · 진화 1"을 덧붙인다(합계에도 포함돼 있다).
+	public static string PopulationDetail(Room room) => PopulationDetail(RoomPopulation.Get(room));
+
+	public static string PopulationDetail(RoomPopulationBreakdown b)
+		=> b.EvolutionExtra > 0
+			? $"방 내부 {b.Inside} · 이동 중 {b.Incoming} · 진화 {b.EvolutionExtra}"
+			: $"방 내부 {b.Inside} · 이동 중 {b.Incoming}";
 
 	// 배치모드에서만 보이는 계획 정원(저장된 방어 위치의 인구수 합).
 	public static string DefensePlan(Room room, int planned) => $"방어 배치 {planned}/{room.MaxPopulation}";

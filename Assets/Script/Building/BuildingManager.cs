@@ -886,6 +886,7 @@ public partial class BuildingManager : NativeRoutine
 			return false;
 		}
 
+		if (!RoomAllowsWorkCommand(carrier, new Vector2Int(pkgObj.Position.x, pkgObj.Position.y))) return false;
 		NotifyWorkerCommandChanged(carrier);
 		carrier.pendingDismantledPackagePickup = pkgObj;
 		IssueInternalEconomyMove(carrier, new Vector2Int(pkgObj.Position.x, pkgObj.Position.y));
@@ -1062,6 +1063,7 @@ public partial class BuildingManager : NativeRoutine
 
 		bool internalRole = b.IsInternalWorkMode; // 시설 가동은 내부 작업, 그 밖의 건설·수리·강화·철거·이동은 외부 현장 작업이다
 		bool sameRole = b.IsWorkerInCurrentRole(worker);
+		if (!sameRole && !RoomAllowsWorkCommand(worker, b.Origin2D)) return false;
 		if (!sameRole && !CheckInternalEntryAllowed(worker, b)) return false;
 		if (!sameRole && CountAssignedWorkers(b) >= GetWorkerCap(b))
 		{
@@ -1112,6 +1114,7 @@ public partial class BuildingManager : NativeRoutine
 			return false;
 		}
 
+		if (!RoomAllowsWorkCommand(worker, new Vector2Int(corePos.x, corePos.y))) return false;
 		NotifyWorkerCommandChanged(worker);
 		worker.assignedCoreRestorePos = corePos;
 
@@ -1150,6 +1153,7 @@ public partial class BuildingManager : NativeRoutine
 			return false;
 		}
 
+		if (!RoomAllowsWorkCommand(carrier, new Vector2Int(corpseObj.Position.x, corpseObj.Position.y))) return false;
 		BuildingData targetRefinery = explicitRefinery ?? FindNearestValidRefinery(carrier.currentFloor, new Vector2Int(corpseObj.Position.x, corpseObj.Position.y), corpse);
 		if (targetRefinery == null || !targetRefinery.Refinery.TryReserveIncomingSlot(corpse, targetRefinery.IsFormallyInstalled))
 		{
@@ -1162,6 +1166,19 @@ public partial class BuildingManager : NativeRoutine
 		carrier.targetRefineryForCarry = targetRefinery;
 		IssueInternalEconomyMove(carrier, new Vector2Int(corpseObj.Position.x, corpseObj.Position.y));
 		return true;
+	}
+
+	// 새 작업 명령이 이 유닛의 집계 방을 바꾸면(작업 장소가 다른 방이거나, 타 방 이동을 승인받았던 유닛이 현재 방에 머무는 작업) 그 방의 정원을 먼저 검사한다.
+	// 모자라면 새 명령을 거절하고 기존 이동·방 인원수를 유지한다(배치모드 1-5 표2, 코어 점령 15장). 이동·진화 자동 이어하기 같은 시스템 발행 이동에는 쓰지 않는다.
+	private bool RoomAllowsWorkCommand(Unit worker, Vector2Int workTile)
+	{
+		GameSession session = GameSession.Instance;
+		if (session == null || worker == null) return true;
+		session.roomGrid.TryGetValue(new Vector3Int(workTile.x, workTile.y, worker.currentFloor), out Room workRoom);
+		if (RoomPopulation.CanAdmit(session, worker, workRoom, out Room overflow)) return true;
+
+		NoticeCenter.Instance?.PushMomentary($"방 정원이 부족합니다. 작업 명령을 취소합니다. ({overflow.RoomName} {RoomPopulation.Total(overflow)}/{overflow.MaxPopulation})", NoticeCenter.WarningColor);
+		return false;
 	}
 
 	private static bool IsRefineryBeingDismantled(BuildingData b)
@@ -1595,7 +1612,10 @@ public partial class BuildingManager : NativeRoutine
 		Room room = null;
 		session.roomGrid.TryGetValue(new Vector3Int(unit.position.x, unit.position.y, unit.currentFloor), out room);
 
-		int roomLivingPop = room != null ? room.CurrentPopulation : unit.populationCost;
+		// 방 인원수(방 내부 + 이동 중 + 진화로 늘어날 인원)로 검사한다. 이 유닛이 타 방 이동을 승인받아 다른 방에 집계 중이면(진화가 그 이동을 접는다) 현재 방에 다시 포함돼야 하므로 인구를 더한다(배치모드 1-5 표2).
+		int roomLivingPop = room != null
+			? RoomPopulationMath.TotalIfUnitStays(RoomPopulation.Total(room), unit.populationCost, RoomPopulation.IsCountedElsewhere(session, unit))
+			: unit.populationCost;
 		int roomMaxPop = room != null ? room.MaxPopulation : 999;
 		bool spaceOk = IsEvolutionFootprintClearForUnit(unit, def.PostEvolutionFootprint);
 
@@ -1944,11 +1964,12 @@ public partial class BuildingManager : NativeRoutine
 
 		if (handles.Count == 0) return;
 
-		int incomingPop = CountConfirmedIncomingPlayerPop(room, session);
+		// 방 인원수 = 방 내부 + 이동 중 + 진화로 늘어날 인원(배치모드 1-5) — 타 방 이동을 승인한 유닛은 출발 방에서 즉시 빠진다.
+		RoomPopulationBreakdown breakdown = RoomPopulation.Get(room);
 		var popCtx = new RoomPopulationContext
 		{
-			LivingPlayerPopulation = room.CurrentPopulation,
-			ConfirmedIncomingMovePopulation = incomingPop,
+			LivingPlayerPopulation = breakdown.Inside,
+			ConfirmedIncomingMovePopulation = breakdown.Incoming + breakdown.EvolutionExtra,
 			MaxPopulation = room.MaxPopulation,
 		};
 
@@ -1961,21 +1982,6 @@ public partial class BuildingManager : NativeRoutine
 				if (byId.TryGetValue(spawned.FacilityId, out BuildingData fac))
 					SpawnUnitAtExactOrigin(fac, spawned.Spec, spawned.SpawnOrigin, IsFrontZoneUsable(fac) ? (RectInt?)GetFrontZone(fac) : null);
 			});
-	}
-
-	private int CountConfirmedIncomingPlayerPop(Room targetRoom, GameSession session)
-	{
-		int incoming = 0;
-		foreach (var u in session.units)
-		{
-			if (u == null || u.hp <= 0f || !u.IsPlayerMonsterFaction || u.currentFloor != targetRoom.Floor) continue;
-			if (u.currentRoom == targetRoom) continue;
-			if (!u.isManualMoveCommand || !u.playerMoveTarget.HasValue) continue;
-			Vector3Int destKey = new Vector3Int(u.playerMoveTarget.Value.x, u.playerMoveTarget.Value.y, u.currentFloor);
-			if (session.roomGrid.TryGetValue(destKey, out Room destRoom) && destRoom == targetRoom)
-				incoming += u.populationCost;
-		}
-		return incoming;
 	}
 
 	// 명세서 v0.2 10-표3 ②: 시설 외곽 상하좌우 인접 공간에 벽·시설·시체·다른 유닛과 겹침 없이 몸 전체가 들어가야 한다.

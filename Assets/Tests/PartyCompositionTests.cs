@@ -7,7 +7,8 @@ using NUnit.Framework;
 using UnityEngine;
 
 // ========================================================================
-// 파티 구성 설계 명세서 v0.4 — 임무 수량(3-2·5-1장)·편성 계산(2·3장)·독립 유닛(2-1장). 순수 함수와 Party의 수량 집계라 세션 없이 EditMode에서 돈다.
+// 파티 구성 설계 명세서 v0.9(2026.11.19) — 튜토리얼 편성표·정규 침공 편성(PartyPlanner)·생존자 합류·임무 수량. 편성 엔진의 순수 계산(컨셉 연속·유형·강한 유닛 등)은 PartyEngineTests가 맡는다.
+// 표는 Assets/Data/party_composition.json(자리표시자)을 읽는다 — JsonUtility를 쓰므로 Unity에서만 돈다.
 // ========================================================================
 
 public class PartyCompositionTests
@@ -18,7 +19,11 @@ public class PartyCompositionTests
 	public void LoadShippedTable() => PartyCompositionTable.LoadFromJson(File.ReadAllText(JsonPath));
 
 	[TearDown]
-	public void ResetTable() => PartyCompositionTable.ResetForTests();
+	public void ResetTable()
+	{
+		PartyCompositionTable.ResetForTests();
+		PartyPlanner.PopulationOf = unitType => 1;
+	}
 
 	private static Func<float> Seeded(int seed)
 	{
@@ -26,7 +31,12 @@ public class PartyCompositionTests
 		return () => (float)r.NextDouble();
 	}
 
-	private static Func<float> Constant(float v) => () => v;
+	private static PlannerContext Context(bool coreActivated = false, int occupyDestinations = 0)
+		=> new PlannerContext
+		{
+			NextWaveNumber = 1, Danger = 100f, Interest = 100f, CoreActivated = coreActivated, OccupyDestinations = occupyDestinations,
+			KnownNormalRooms = 4, UnfinishedNormalRooms = 3, RecoverableInterest = 20f, TotalInterest = 100f,
+		};
 
 	// ── 방 탐색 요구 수 B+E(3-2장) ───────────────────────────────────────
 
@@ -137,95 +147,6 @@ public class PartyCompositionTests
 		Assert.IsTrue(party.IsMissionGoalAchieved);
 	}
 
-	// ── 단계·임무 후보·가중치(3-1장) ───────────────────────────────────
-
-	[Test]
-	public void ResolveStage_PicksHighestSatisfiedStage()
-	{
-		var stages = PartyCompositionTable.Stages;
-		Assert.AreEqual(1, PartyCompositionMath.ResolveStage(stages, 1, 0f));
-		Assert.AreEqual(2, PartyCompositionMath.ResolveStage(stages, 4, 0f));
-		Assert.AreEqual(3, PartyCompositionMath.ResolveStage(stages, 20, 0f));
-	}
-
-	[Test]
-	public void MissionEligibility_RespectsUnlockConditions()
-	{
-		MissionRule Rule(PartyType t) { foreach (var m in PartyCompositionTable.Missions) if (m.Mission == t) return m; return null; }
-		var ctx = new PlannerContext { NextWaveNumber = 5, CoreActivated = false, LootExists = true, EnemiesExist = true };
-
-		Assert.IsFalse(PartyCompositionMath.IsMissionEligible(Rule(PartyType.CoreDestroy), ctx), "코어 활성 전에는 코어 파괴 임무가 후보가 아니다");
-		Assert.IsFalse(PartyCompositionMath.IsMissionEligible(Rule(PartyType.Occupy), ctx));
-		ctx.CoreActivated = true;
-		Assert.IsTrue(PartyCompositionMath.IsMissionEligible(Rule(PartyType.CoreDestroy), ctx));
-
-		ctx.LootExists = false;
-		Assert.IsFalse(PartyCompositionMath.IsMissionEligible(Rule(PartyType.Recover), ctx), "회수할 대상이 없으면 회수 임무는 후보가 아니다");
-		Assert.IsFalse(PartyCompositionMath.IsMissionEligible(Rule(PartyType.Boss), ctx), "보스 임무는 후속 콘텐츠라 비활성");
-
-		ctx.NextWaveNumber = 1;
-		ctx.CoreActivated = true;
-		Assert.IsFalse(PartyCompositionMath.IsMissionEligible(Rule(PartyType.CoreDestroy), ctx), "minWave 이전에는 후보가 아니다");
-	}
-
-	[Test]
-	public void PickWeighted_FollowsWeights_AndHandlesEmpty()
-	{
-		var items = new List<string> { "a", "b" };
-		Assert.AreEqual("a", PartyCompositionMath.PickWeighted(items, s => s == "a" ? 3f : 1f, Constant(0.0f)));
-		Assert.AreEqual("a", PartyCompositionMath.PickWeighted(items, s => s == "a" ? 3f : 1f, Constant(0.74f)));
-		Assert.AreEqual("b", PartyCompositionMath.PickWeighted(items, s => s == "a" ? 3f : 1f, Constant(0.76f)));
-		Assert.IsNull(PartyCompositionMath.PickWeighted(new List<string>(), s => 1f, Constant(0.5f)));
-	}
-
-	// ── 규모·슬롯(2-2·2-3장) ───────────────────────────────────────────
-
-	private static ConceptRule Concept(PartyConcept c)
-	{
-		foreach (var r in PartyCompositionTable.Concepts) if (r.Concept == c) return r;
-		return null;
-	}
-
-	[Test]
-	public void Size_AdventurerIsTwoToFour_RogueIsFourToSix_AtStageOne()
-	{
-		var adv = Concept(PartyConcept.Adventurer);
-		Assert.AreEqual(2, PartyCompositionMath.RollSize(adv, 1, Constant(0f)));
-		Assert.AreEqual(4, PartyCompositionMath.RollSize(adv, 1, Constant(0.999f)));
-		var rogue = Concept(PartyConcept.Rogue);
-		Assert.AreEqual(4, PartyCompositionMath.RollSize(rogue, 1, Constant(0f)));
-		Assert.AreEqual(6, PartyCompositionMath.RollSize(rogue, 1, Constant(0.999f)));
-	}
-
-	[TestCase(PartyConcept.Adventurer)]
-	[TestCase(PartyConcept.Rogue)]
-	public void BuildMembers_HonorsSizeMinAndMax(PartyConcept concept)
-	{
-		var rule = Concept(concept);
-		for (int seed = 0; seed < 40; seed++)
-		{
-			var rand = Seeded(seed);
-			int size = PartyCompositionMath.RollSize(rule, 1, rand);
-			var members = PartyCompositionMath.BuildMembers(rule, size, rand);
-			Assert.AreEqual(size, PartyCompositionMath.Total(members), $"seed {seed}: 슬롯 상한 합이 규모 이상이라 규모가 그대로여야 한다");
-			foreach (var m in members)
-			{
-				var slot = rule.Slots.Find(s => s.UnitType == m.UnitType);
-				Assert.GreaterOrEqual(m.Count, slot.Min);
-				Assert.LessOrEqual(m.Count, slot.Max);
-			}
-		}
-	}
-
-	[Test]
-	public void BuildMembers_ShrinksWhenSlotCapsCannotReachSize()
-	{
-		var rule = new ConceptRule { Concept = PartyConcept.Adventurer, Enabled = true };
-		rule.Slots.Add(new CompositionSlot { UnitType = "전사", Min = 0, Max = 1, Weight = 1 });
-		var members = PartyCompositionMath.BuildMembers(rule, 4, Constant(0f));
-		Assert.AreEqual(1, PartyCompositionMath.Total(members));
-	}
-
 	// ── 이전 웨이브 생존자 합류(17-3장 부족분 충원 정신) ─────────────────
 
 	[Test]
@@ -256,102 +177,205 @@ public class PartyCompositionTests
 		Assert.AreEqual(2, surplus);
 	}
 
-	// ── 편성 계획(PartyPlanner) ───────────────────────────────────────
-
-	private static PlannerContext Ctx(int wave, bool baseExists = false, bool coreActive = false)
-		=> new PlannerContext { NextWaveNumber = wave, HumanBaseExists = baseExists, CoreActivated = coreActive, UnexploredNormalRooms = 4, LootExists = true, EnemiesExist = true };
+	// ── 튜토리얼 편성표(1-1·2-1·2-2·2-8) ───────────────────────────────
 
 	[Test]
-	public void Plan_NoHumanBase_EarlyWave_IsIndependentVagrants_WithoutMissionQuota()
+	public void Tutorial_TableIsLoaded_AndLeaderlessEarlyHumansHaveNoHealer()
 	{
-		var plan = PartyPlanner.BuildPlan(Ctx(1), null, Constant(0f));
-		Assert.NotNull(plan);
-		var p = plan.Primary;
-		Assert.IsTrue(p.IsIndependent);
-		Assert.AreEqual(PartyConcept.Vagrant, p.Concept);
-		Assert.IsFalse(MissionQuotaMath.HasAnyTarget(p.Quota), "독립 유닛은 임무 수량이 없다");
-		Assert.GreaterOrEqual(p.TargetSize, 2);
-		Assert.LessOrEqual(p.TargetSize, 3);
-	}
-
-	[Test]
-	public void Plan_HumanBaseExists_NeverIndependent()
-	{
-		for (int seed = 0; seed < 30; seed++)
+		Assert.AreEqual(6, PartyCompositionTable.Tutorial.Count);
+		for (int wave = 0; wave < 2; wave++)
 		{
-			var plan = PartyPlanner.BuildPlan(Ctx(1, baseExists: true), null, Seeded(seed));
-			Assert.IsFalse(plan.Primary.IsIndependent, $"seed {seed}: 인류 거점이 있으면 독립 유닛이 등장하지 않는다(2-1장)");
+			var plan = PartyPlanner.BuildTutorialPlan(wave, Context(), out bool advance);
+			Assert.IsTrue(advance);
+			var party = plan.Primary;
+			Assert.IsTrue(party.IsIndependent, "초기 부랑자·도망자는 리더 없이 등장한다(2-1)");
+			Assert.IsFalse(party.Members.Exists(m => m.UnitType == "사제"), "이 단계에는 치료 역할을 배정하지 않는다(2-1)");
+			Assert.AreEqual(PartyConcept.Vagrant, party.Concept);
+			Assert.IsTrue(party.IsTutorial);
 		}
 	}
 
 	[Test]
-	public void Plan_LateWave_NeverIndependent_EvenWithoutBase()
+	public void Tutorial_FirstFormalPartiesStartWithALeaderWhoseBaseLeadershipIsTenToNineteen()
 	{
-		var plan = PartyPlanner.BuildPlan(Ctx(10), null, Seeded(1));
-		Assert.IsFalse(plan.Primary.IsIndependent);
+		foreach (int wave in new[] { 2, 3 })
+		{
+			var party = PartyPlanner.BuildTutorialPlan(wave, Context(), out _).Primary;
+			Assert.IsFalse(party.IsIndependent, "첫 정식 파티부터는 초기 리더를 포함해 편성한다");
+			Assert.AreEqual(10f, party.InitialLeaderMinLeadership);
+			Assert.AreEqual(19f, party.InitialLeaderMaxLeadership);
+		}
+		Assert.AreEqual(PartyConcept.Adventurer, PartyPlanner.BuildTutorialPlan(2, Context(), out _).Primary.Concept);
+		var rogue = PartyPlanner.BuildTutorialPlan(3, Context(), out _).Primary;
+		Assert.AreEqual(PartyConcept.Rogue, rogue.Concept);
+		Assert.GreaterOrEqual(rogue.MemberTotal, 4);
+		Assert.LessOrEqual(rogue.MemberTotal, 6, "초기 도적 파티 4~6명");
 	}
 
 	[Test]
-	public void Plan_Mission_RespectsEligibility_AcrossManySeeds()
+	public void Tutorial_FirstOccupyPartyWaitsForTheCoreActivation_AndEndsTheTutorial()
 	{
-		for (int seed = 0; seed < 60; seed++)
+		int last = PartyCompositionTable.Tutorial.Count - 1;
+		Assert.IsTrue(PartyCompositionTable.Tutorial[last].EndsTutorial);
+
+		var waiting = PartyPlanner.BuildTutorialPlan(last, Context(coreActivated: false), out bool advance);
+		Assert.IsFalse(advance, "코어 완전 활성화 전에는 직전 회차 구성을 되풀이하고 회차를 올리지 않는다");
+		Assert.AreNotEqual(PartyType.Occupy, waiting.Primary.Mission);
+
+		var occupy = PartyPlanner.BuildTutorialPlan(last, Context(coreActivated: true), out advance);
+		Assert.IsTrue(advance);
+		Assert.AreEqual(PartyType.Occupy, occupy.Primary.Mission);
+		Assert.IsTrue(occupy.Primary.Quota.Occupied);
+
+		Assert.IsNull(PartyPlanner.BuildTutorialPlan(last + 1, Context(), out _), "표를 다 쓰면 튜토리얼이 끝났다 — 첫 정규 침공부터 위험도표");
+	}
+
+	// ── 정규 침공 편성(2-5~2-8, 3장) ───────────────────────────────────
+
+	[Test]
+	public void RegularPlan_EveryPartyIsBuildableFromTheTable_AcrossManySeeds()
+	{
+		var classes = PartyCompositionTable.Classes;
+		var history = new ConceptHistory();
+		for (int seed = 0; seed < 300; seed++)
 		{
-			var plan = PartyPlanner.BuildPlan(Ctx(6, baseExists: true, coreActive: false), null, Seeded(seed));
-			var t = plan.Primary.Mission;
-			Assert.AreNotEqual(PartyType.CoreDestroy, t, $"seed {seed}");
-			Assert.AreNotEqual(PartyType.Occupy, t, $"seed {seed}");
-			Assert.AreNotEqual(PartyType.Boss, t, $"seed {seed}");
+			var plan = PartyPlanner.BuildRegularPlan(Context(coreActivated: true, occupyDestinations: 1), history, null, Seeded(seed));
+			Assert.IsNotNull(plan, "seed " + seed);
+			Assert.GreaterOrEqual(plan.Parties.Count, 1);
+			Assert.LessOrEqual(plan.Parties.Count, PartyCompositionTable.Regular.MaxParties);
+
+			foreach (var party in plan.Parties)
+			{
+				Assert.AreEqual(party.TargetSize, party.MemberTotal, "인원 합계 = 계획 규모");
+				Assert.GreaterOrEqual(party.MemberTotal, 2, "일반 원정은 리더 포함 최소 2명");
+				int healers = 0;
+				foreach (var m in party.Members)
+				{
+					Assert.IsTrue(UnitExistsInClasses(classes, m.UnitType), m.UnitType);
+					if (IsPrimaryHealer(classes, m.UnitType)) healers += m.Count;
+				}
+				Assert.LessOrEqual(healers, PartyShapeMath.HealerCap(party.MemberTotal), "힐러 상한(총인원 ÷ 3)");
+				Assert.IsFalse(party.IsIndependent);
+			}
+
+			var generalKinds = new HashSet<MissionKind>();
+			foreach (var party in plan.Parties) if (party.Kind.IsGeneral()) generalKinds.Add(party.Kind);
+			Assert.LessOrEqual(generalKinds.Count, 1, "일반 임무는 웨이브당 한 번 정해 일반 파티 전원에 배정한다(3-1)");
+		}
+	}
+
+	static bool UnitExistsInClasses(IReadOnlyDictionary<string, ClassDef> classes, string unitType)
+	{
+		foreach (var c in classes.Values) foreach (var u in c.Units) if (u.UnitType == unitType) return true;
+		return false;
+	}
+
+	static bool IsPrimaryHealer(IReadOnlyDictionary<string, ClassDef> classes, string unitType)
+	{
+		foreach (var c in classes.Values) foreach (var u in c.Units) if (u.UnitType == unitType && u.HealerPrimary) return true;
+		return false;
+	}
+
+	[Test]
+	public void RegularPlan_NewOccupyPartyHasPriority_OnlyAfterTheCoreIsActivated()
+	{
+		for (int seed = 0; seed < 100; seed++)
+		{
+			var with = PartyPlanner.BuildRegularPlan(Context(coreActivated: true, occupyDestinations: 1), new ConceptHistory(), null, Seeded(seed));
+			Assert.IsTrue(with.Parties.Exists(p => p.Mission == PartyType.Occupy), "새 점령이 필요하면 우선 배정한다(seed " + seed + ")");
+
+			var without = PartyPlanner.BuildRegularPlan(Context(coreActivated: false, occupyDestinations: 1), new ConceptHistory(), null, Seeded(seed));
+			Assert.IsFalse(without.Parties.Exists(p => p.Mission == PartyType.Occupy), "코어 활성화 전에는 점령 파티가 나오지 않는다");
 		}
 	}
 
 	[Test]
-	public void Plan_ForcedMission_OverridesCandidatesAndIndependent()
+	public void RegularPlan_ForcedMission_IsOnePartyWithThatMission()
 	{
-		var plan = PartyPlanner.BuildPlan(Ctx(1), PartyType.CoreDestroy, Seeded(3));
-		Assert.AreEqual(PartyType.CoreDestroy, plan.Primary.Mission);
-		Assert.IsFalse(plan.Primary.IsIndependent);
-		Assert.IsTrue(plan.Primary.Quota.CoreDestroyed);
+		var plan = PartyPlanner.BuildRegularPlan(Context(), new ConceptHistory(), PartyType.Recover, Seeded(1));
+		Assert.AreEqual(1, plan.Parties.Count);
+		Assert.AreEqual(PartyType.Recover, plan.Primary.Mission);
+		Assert.AreEqual(PartyType.Recover, plan.Primary.Mission);
 	}
 
 	[Test]
-	public void Plan_ExploreQuota_FixesRoomRequirementFromContext()
+	public void RegularPlan_ExploreQuota_FixesRoomRequirementFromTheContext()
 	{
-		// Explore만 후보가 되도록 지정 — 방 요구 수는 B(상한 1)+E(1)=2, 타일은 표의 값
-		var plan = PartyPlanner.BuildPlan(Ctx(3, baseExists: true), PartyType.Explore, Seeded(9));
-		Assert.AreEqual(2, plan.Primary.Quota.Rooms);
+		var ctx = Context();
+		ctx.UnfinishedNormalRooms = 5;
+		var plan = PartyPlanner.BuildRegularPlan(ctx, new ConceptHistory(), PartyType.Explore, Seeded(2));
+		Assert.AreEqual(2, plan.Primary.Quota.Rooms, "B(상한 1) + E(1) — 자리표시자 기본값");
 		Assert.AreEqual(40, plan.Primary.Quota.Tiles);
-
-		var ctx = Ctx(3, baseExists: true);
-		ctx.UnexploredNormalRooms = 0;
-		var none = PartyPlanner.BuildPlan(ctx, PartyType.Explore, Seeded(9));
-		Assert.AreEqual(1, none.Primary.Quota.Rooms, "미완료 방이 없으면 B=0, E만");
 	}
 
 	[Test]
-	public void Plan_MembersAreHumanUnitTypesFromTable_AndSizeMatches()
-	{
-		var plan = PartyPlanner.BuildPlan(Ctx(3, baseExists: true), PartyType.MopUp, Seeded(5));
-		var p = plan.Primary;
-		Assert.AreEqual(p.TargetSize, p.MemberTotal);
-		var allowed = new HashSet<string>();
-		foreach (var c in PartyCompositionTable.Concepts) foreach (var s in c.Slots) allowed.Add(s.UnitType);
-		foreach (var m in p.Members) Assert.IsTrue(allowed.Contains(m.UnitType), m.UnitType);
-		Assert.AreEqual(5, p.Quota.Kills);
-	}
-
-	[Test]
-	public void Plan_ReinforcementShortfallIsCarriedForDisplay()
-	{
-		var ctx = Ctx(3, baseExists: true);
-		ctx.GarrisonShortfall = 3;
-		Assert.AreEqual(3, PartyPlanner.BuildPlan(ctx, PartyType.Explore, Seeded(2)).Primary.ReinforcementCount);
-	}
-
-	[Test]
-	public void Plan_EmptyTable_ReturnsNull_SoCallerFallsBackToManualWave()
+	public void RegularPlan_EmptyTable_ReturnsNull_SoTheCallerFallsBackToTheManualWave()
 	{
 		PartyCompositionTable.LoadFromJson("{}");
-		Assert.IsNull(PartyPlanner.BuildPlan(Ctx(1), null, Constant(0f)));
+		Assert.IsNull(PartyPlanner.BuildRegularPlan(Context(), new ConceptHistory(), null, Seeded(3)));
+		Assert.IsNull(PartyPlanner.BuildTutorialPlan(0, Context(), out _));
+	}
+
+	[Test]
+	public void RegularPlan_DoesNotMutateTheRealConceptHistory_UntilTheDepartureIsRecorded()
+	{
+		var history = new ConceptHistory();
+		PartyPlanner.BuildRegularPlan(Context(), history, null, Seeded(4));
+		Assert.IsFalse(history.Last.HasValue, "출발 기록은 실제로 출발한 파티만 남긴다(2-6-1 ⑥)");
+	}
+
+	// ── 외부 충원(4-2~4-4) ─────────────────────────────────────────────
+
+	[Test]
+	public void RegularPlan_ExternalReinforcement_RespectsTheTwentyPercentLimit_AndFillsTheFrontFirst()
+	{
+		for (int seed = 0; seed < 50; seed++)
+		{
+			// 계획이 거점 상태(도착 예정 인구·확보 개체 수)를 갱신하므로 시드마다 새로 만든다.
+			var ctx = Context(coreActivated: true);
+			ctx.ExternalReinforcementDue = true;
+			ctx.GarrisonConcept = PartyConcept.Adventurer;
+			var front = new GarrisonSlot { Id = 0, IsFront = true, Capacity = 10, Belonging = 4 };
+			front.TargetByClass["전사"] = 5; front.HaveByClass["전사"] = 2;
+			front.TargetByClass["궁수"] = 3; front.HaveByClass["궁수"] = 1;
+			front.TargetByClass["힐러"] = 2; front.HaveByClass["힐러"] = 1;
+			ctx.FrontGarrisons.Add(front);
+			ctx.GarrisonRooms[0] = (1, 7);
+
+			var plan = PartyPlanner.BuildRegularPlan(ctx, new ConceptHistory(), null, Seeded(seed));
+			int pop = 0;
+			foreach (var party in plan.Parties)
+				foreach (var r in party.Reinforcements) { pop += r.Population; Assert.AreEqual(7, r.GarrisonRoomId); Assert.AreEqual(1, r.GarrisonFloor); Assert.IsFalse(string.IsNullOrEmpty(r.UnitType)); }
+			Assert.GreaterOrEqual(pop, 1, "부족분이 있으면 최소 1인구");
+			Assert.LessOrEqual(pop, 2, "같은 컨셉 거점 정원 10의 20% = 2인구 한도(사례 8)");
+		}
+	}
+
+	[Test]
+	public void RegularPlan_NoReinforcementOutsideTheCycle()
+	{
+		var ctx = Context(coreActivated: true);
+		ctx.ExternalReinforcementDue = false;
+		ctx.FrontGarrisons.Add(new GarrisonSlot { Id = 0, IsFront = true, Capacity = 10, Belonging = 2 });
+		var plan = PartyPlanner.BuildRegularPlan(ctx, new ConceptHistory(), null, Seeded(5));
+		foreach (var party in plan.Parties) Assert.AreEqual(0, party.ReinforcementCount);
+	}
+
+	// ── 이전 웨이브 생존자 합류가 여러 파티에 걸칠 때 ──────────────────
+
+	[Test]
+	public void DistributeSurvivors_FillsTheFirstPartyWithAMatchingSlotFirst_AndKeepsTheRest()
+	{
+		var a = new PartyPlan(); a.Members.Add(new UnitCount("전사", 1)); a.Members.Add(new UnitCount("마법사", 1));
+		var b = new PartyPlan(); b.Members.Add(new UnitCount("전사", 2));
+		var split = PartyCompositionMath.DistributeSurvivors(new[] { a, b }, new[] { "전사", "전사", "마법사" });
+
+		Assert.AreEqual(0, split.Surplus);
+		Assert.AreEqual(2, split.SurvivorsByParty[0].Count, "첫 파티가 전사 1·마법사 1을 채운다");
+		Assert.AreEqual(1, split.SurvivorsByParty[1].Count, "남은 전사는 둘째 파티의 전사 슬롯으로");
+		int total = split.SurvivorsByParty[0].Count + split.SurvivorsByParty[1].Count;
+		Assert.AreEqual(3, total, "생존자는 한 명도 버리지 않는다");
+		Assert.AreEqual(1, PartyCompositionMath.Total(split.Spawn[0]) + PartyCompositionMath.Total(split.Spawn[1]), "계획 규모 4 − 생존자 3 = 신규 1");
 	}
 
 	// ── 표 로드 ────────────────────────────────────────────────────────
@@ -359,19 +383,23 @@ public class PartyCompositionTests
 	[Test]
 	public void Table_LoadsShippedJson_WithDisabledFutureConcepts()
 	{
-		Assert.IsTrue(Concept(PartyConcept.Vagrant).Independent);
-		Assert.IsTrue(Concept(PartyConcept.Vagrant).OnlyWithoutHumanBase);
-		Assert.IsFalse(Concept(PartyConcept.Army).Enabled, "군대·용병·용사는 콘텐츠 확정 전까지 꺼져 있다");
-		foreach (var m in PartyCompositionTable.Missions)
-			if (m.Mission == PartyType.Boss) Assert.IsFalse(m.Enabled, "보스 임무는 후속 콘텐츠라 선택 불가");
+		Assert.IsTrue(PartyCompositionTable.FindConcept(PartyConcept.Adventurer).Enabled);
+		Assert.IsTrue(PartyCompositionTable.FindConcept(PartyConcept.Rogue).Enabled);
+		Assert.IsFalse(PartyCompositionTable.FindConcept(PartyConcept.Mercenary).Enabled, "용병·군대·용사는 콘텐츠가 정해질 때까지 꺼 둔다");
+		Assert.IsFalse(PartyCompositionTable.FindConcept(PartyConcept.Army).Enabled);
+		Assert.AreEqual(4, PartyCompositionTable.Classes.Count);
+		Assert.IsTrue(PartyCompositionTable.Classes["힐러"].Units.Exists(u => u.UnitType == "사제" && u.HealerPrimary));
+		Assert.AreEqual(8, PartyCompositionTable.Regular.MaxParties);
+		Assert.IsFalse(PartyCompositionTable.Regular.BossEnabled, "보스 임무 절차는 후속 콘텐츠라 기본 꺼짐");
 	}
 
 	[Test]
 	public void Table_UnknownEnumNamesAreSkipped()
 	{
-		PartyCompositionTable.LoadFromJson("{\"concepts\":[{\"concept\":\"Nope\",\"enabled\":true},{\"concept\":\"Rogue\",\"enabled\":true,\"slots\":[{\"unitType\":\"도적\",\"min\":1,\"max\":1,\"weight\":1}]}],\"missions\":[{\"mission\":\"Bogus\",\"enabled\":true}]}");
-		Assert.AreEqual(1, PartyCompositionTable.Concepts.Count);
-		Assert.AreEqual(0, PartyCompositionTable.Missions.Count);
+		PartyCompositionTable.LoadFromJson(@"{ ""concepts"": [ { ""concept"": ""Nonsense"", ""enabled"": true } ], ""tutorial"": [ { ""parties"": [ { ""concept"": ""Nonsense"", ""members"": [ { ""unitType"": ""전사"", ""count"": 1 } ] } ] } ] }");
+		Assert.AreEqual(0, PartyCompositionTable.Concepts.Count);
+		Assert.AreEqual(1, PartyCompositionTable.Tutorial.Count);
+		Assert.AreEqual(0, PartyCompositionTable.Tutorial[0].Parties.Count);
 	}
 }
 #endif

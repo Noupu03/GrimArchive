@@ -6,7 +6,7 @@ using Haare.Util.Logger;
 // 인류 점령 파티 구동 — 코어 점령 설계명세서 v0.2 12~14장. 점령 파티는 웨이브와 따로 던전에 상주하며(HumanWaveManager가 도착 직후 Adopt로 넘긴다) 방 하나씩
 //   ① 현재 방에 기초 시설(방 쪽 인류 문)을 짓고 → ② 기초 거점이 되면 집결해 → ③ 안전한 이웃 방으로 진출하며(PartyMissionDriver) → 후퇴하면 방어/기초 거점에서 쉬었다 80% 이상 살아 있을 때 재출격한다(PartyRetreatSystem).
 // 거점은 플레이어의 방 확보(Room.RoomFaction)와 별개 상태(Room.BaseStage)다 — 인류 시설 완공이 플레이어의 확보·건설 권한을 제거하지 않는다(1-1·12-2장). 순수 판정은 OccupationMath.
-public class OccupationSystem
+public partial class OccupationSystem
 {
 	// 방어 시설 자리표시자 — 방어건물 시스템이 없어 기능 없는 표식이다(함정은 진영 소유가 없어 인류도 해치므로 쓰지 않는다).
 	public const string DefenseFacilityTag = "Object/Passable/DefenseFacility";
@@ -75,6 +75,7 @@ public class OccupationSystem
 		_parties.Add(party);
 		_drivers[party] = new PartyMissionDriver();
 		_groupCapacity = Mathf.Max(_groupCapacity, party.Retreat.InitialSortieCount);
+		RecordClassTarget(party);
 		LogHelper.Log(LogHelper.GAME, $"{PartyDiagnostics.TagOf(party)} [점령] 점령 파티 입양 — {party.Members.Count}명, 거점 정원 {_groupCapacity}(자리표시자)");
 	}
 
@@ -187,6 +188,7 @@ public class OccupationSystem
 		bool done = Construction.Tick(party, room, defense: false, deltaTime, out bool started, out bool halfway);
 		if (started)
 		{
+			NoteConstructionStarted();
 			LogHelper.Log(LogHelper.GAME, $"{PartyDiagnostics.TagOf(party)} [점령] F{room.Floor} 방 {room.RoomId}({room.RoomName}) 기초 시설 건설 시작(작업량 {OccupationMath.BasicWorkUnits:F0})");
 			SpeechSystem.Say(party.Leader, SpeechId.BaseBuildStart);
 			NoticeCenter.Instance?.PushMomentary($"인류가 {room.Floor}층 {room.RoomName}에서 거점 건설을 시작했습니다.", NoticeCenter.WarningColor);

@@ -44,17 +44,18 @@ namespace GrimArchive.Wave
         }
 
         // humanPlan이 있으면 인류 파티를 계획대로 만든다(생존자 합류는 사전 스폰 경로만 한다).
-        public void SpawnWave(PartyPlan humanPlan = null)
+        public List<Party> SpawnWave(IReadOnlyList<PartyPlan> humanPlans = null)
         {
+            var created = new List<Party>();
             if (waveData == null)
             {
                 LogHelper.Warning(LogHelper.GAME, "[WaveSpawner] waveData 참조가 할당되지 않았습니다.");
-                return;
+                return created;
             }
             if (GameSession.Instance == null || GameSession.Instance.unitGenerate == null)
             {
                 LogHelper.Error(LogHelper.GAME, "[WaveSpawner] GameSession 또는 unitGenerate 인스턴스를 찾을 수 없습니다.");
-                return;
+                return created;
             }
 
             List<Monster> spawnedMonsters = new List<Monster>();
@@ -65,7 +66,7 @@ namespace GrimArchive.Wave
                 foreach (var config in waveData.parties)
                 {
                     if (config == null || config.units == null) continue;
-                    if (humanPlan != null && config.faction == PartyFaction.Human) continue; // 인류는 아래에서 계획대로 만든다
+                    if (humanPlans != null && humanPlans.Count > 0 && config.faction == PartyFaction.Human) continue; // 인류는 아래에서 계획대로 만든다
 
                     if (config.faction == PartyFaction.Monster)
                     {
@@ -105,19 +106,22 @@ namespace GrimArchive.Wave
                 }
             }
 
-            if (humanPlan != null)
+            if (humanPlans != null)
             {
-                // 인류 파티 1개 — 수동 편성과 같이 시작방에서 등장한다.
-                var members = new List<Human>();
-                foreach (var group in humanPlan.Members)
+                // 인류 파티 — 수동 편성과 같이 시작방에서 등장한다.
+                foreach (var humanPlan in humanPlans)
                 {
-                    for (int i = 0; i < group.Count; i++)
+                    var members = new List<Human>();
+                    foreach (var group in humanPlan.Members)
                     {
-                        Human human = InstantiateHuman(group.UnitType);
-                        if (human != null) members.Add(human);
+                        for (int i = 0; i < group.Count; i++)
+                        {
+                            Human human = InstantiateHuman(group.UnitType);
+                            if (human != null) members.Add(human);
+                        }
                     }
+                    if (members.Count > 0) spawnedParties.Add(GameSession.Instance.CreateParty(humanPlan, members));
                 }
-                if (members.Count > 0) spawnedParties.Add(GameSession.Instance.CreateParty(humanPlan, members));
             }
 
             // 스폰된 몬스터 전체를 파티 객체에 공유
@@ -125,6 +129,8 @@ namespace GrimArchive.Wave
                 party.SetWaveMonsters(spawnedMonsters);
 
             LogHelper.Log(LogHelper.GAME, $"[WaveSpawner] 몬스터 {spawnedMonsters.Count}마리, 파티 {spawnedParties.Count}팀 소환 완료(모드: {waveData.spawnMode}).");
+            created.AddRange(spawnedParties);
+            return created;
         }
 
         private Type ResolveUnitType(string typeName)

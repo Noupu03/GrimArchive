@@ -749,16 +749,17 @@ public class GameSession : NativeRoutine, IOffenseQuery
                 _roomPopulationLabelText[room] = (-1, -1, -1);
             }
 
-            // E: int 비교로 변화 감지 → 바뀐 경우에만 문자열 생성. 라벨에는 인원 제한만 두고 거점·클리어 진행 같은 방 상태는 라벨 클릭으로 여는 방 정보 패널에서 본다(RoomStatusText).
-            int incoming = Defense != null ? Defense.IncomingPopulation(room) : 0; // 경유·같은 방 재배치는 유입이 아니다
+            // E: int 비교로 변화 감지 → 바뀐 경우에만 문자열 생성. 라벨에는 '방 정원 (합계/최대)'만 두고 내부·이동 중 상세는 마우스를 올리거나 클릭하면 보이며(RoomStatusText.PopulationDetail), 거점·클리어 진행 같은 방 상태도 라벨 클릭으로 여는 방 정보 패널에서 본다.
+            // 합계 = 방 내부 + 이동 중 + 진화로 늘어날 인원 — 타 방 이동을 승인한 유닛은 출발 방에서 즉시 빠진다(RoomPopulation).
+            int total = RoomPopulation.Total(room);
             if (_roomPopulationLabelText.TryGetValue(room, out var prev)
-                && prev.pop == room.CurrentPopulation && prev.max == room.MaxPopulation && prev.incoming == incoming) continue;
-            _roomPopulationLabelText[room] = (room.CurrentPopulation, room.MaxPopulation, incoming);
-            label.text = RoomStatusText.Population(room, incoming);
+                && prev.pop == total && prev.max == room.MaxPopulation) continue;
+            _roomPopulationLabelText[room] = (total, room.MaxPopulation, 0);
+            label.text = RoomStatusText.Population(room);
 
             // 인구수가 꽉 차면 라벨을 빨간색으로 표시 — 텍스트가 바뀌는 시점(=인구수가 바뀐 시점)에만
-            // 같이 재계산하면 충분하다(CurrentPopulation이 안 바뀌면 가득 참 여부도 안 바뀜).
-            label.color = room.CurrentPopulation >= room.MaxPopulation ? Color.red : DefaultRoomPopulationLabelColor;
+            // 같이 재계산하면 충분하다(합계가 안 바뀌면 가득 참 여부도 안 바뀜).
+            label.color = total >= room.MaxPopulation ? Color.red : DefaultRoomPopulationLabelColor;
         }
     }
 
@@ -1008,8 +1009,30 @@ public class GameSession : NativeRoutine, IOffenseQuery
         party.Type = plan.Mission;
         party.Concept = plan.Concept;
         party.IsIndependentGroup = plan.IsIndependent;
+        party.TargetSpecies = plan.TargetSpecies;
         if (!plan.IsIndependent) party.SetQuota(PartyMissionQuota.Create(plan.Mission, plan.Quota)); // 독립 유닛은 임무 수량이 없다
-        return RegisterParty(party, members);
+        ApplyInitialLeadership(plan, members);
+        var created = RegisterParty(party, members);
+        // 원정의 상위 지휘관은 편성이 정한다(원정당 최대 1명, 파티 구성 v0.9 1-2) — 이 파티의 리더가 겸한다.
+        if (plan.HasSuperiorCommander && created.Leader != null) ExpeditionCommandSystem.Designate(created.Leader);
+        return created;
+    }
+
+    // 초기 리더의 기본 통솔력을 계획의 범위(10~19)로 정한다(파티 구성 v0.9 2-2) — 기본 통솔력이 가장 높은 후보가 리더가 되도록 나머지 파티원은 그 아래로 눌러 둔다. 범위가 없으면(정규 편성) 클래스 표 값을 그대로 쓴다.
+    private static void ApplyInitialLeadership(PartyPlan plan, List<Human> members)
+    {
+        if (plan.IsIndependent || plan.InitialLeaderMaxLeadership <= 0f || members == null || members.Count == 0) return;
+
+        Human leader = null;
+        foreach (var m in members)
+            if (m != null && (leader == null || m.BaseStat.leadership > leader.BaseStat.leadership)) leader = m;
+        if (leader == null) return;
+
+        float min = Mathf.Min(plan.InitialLeaderMinLeadership, plan.InitialLeaderMaxLeadership);
+        float value = Mathf.Round(UnityEngine.Random.Range(min, plan.InitialLeaderMaxLeadership));
+        leader.BaseStat.leadership = value;
+        foreach (var m in members)
+            if (m != null && m != leader && m.BaseStat.leadership >= value) m.BaseStat.leadership = Mathf.Max(0f, value - 1f);
     }
 
     // 계획 없이 만드는 폴백(수동 WaveData·디버그 스폰) — 임무·컨셉을 무작위로 정한다.

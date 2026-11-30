@@ -3,140 +3,93 @@ using System.Collections.Generic;
 
 namespace GrimArchive.Wave
 {
-	// 편성 입력 스냅샷. PartyPlanContextBuilder가 세션에서 모은다.
-	public struct PlannerContext
-	{
-		public int NextWaveNumber;
-		public float DungeonDanger;
-		public bool HumanBaseExists;
-		public bool CoreActivated;
-		public int UnexploredNormalRooms; // 알려진 보스방 제외
-		public bool LootExists;
-		public bool EnemiesExist;
-		public int GarrisonShortfall;
-	}
-
 	// 순수 계산 — 난수는 [0,1)을 돌려주는 함수로 주입한다.
 	public static class PartyCompositionMath
 	{
-		public static int ResolveStage(IReadOnlyList<StageRule> stages, int waveNumber, float danger)
-		{
-			int stage = 1;
-			if (stages == null) return stage;
-			foreach (var s in stages)
-				if (waveNumber >= s.MinWave && danger >= s.MinDanger && s.Stage > stage) stage = s.Stage;
-			return stage;
-		}
+		public static T PickWeighted<T>(IReadOnlyList<T> items, Func<T, float> weightOf, Func<float> rand) => PartyRandom.PickWeighted(items, weightOf, rand);
 
-		public static bool IsMissionEligible(MissionRule rule, in PlannerContext ctx)
-		{
-			if (rule == null || !rule.Enabled || ctx.NextWaveNumber < rule.MinWave) return false;
-			if (rule.RequiresActivatedCore && !ctx.CoreActivated) return false;
-			if (rule.RequiresUnexploredRoom && ctx.UnexploredNormalRooms <= 0) return false;
-			if (rule.RequiresLootExists && !ctx.LootExists) return false;
-			if (rule.RequiresEnemiesExist && !ctx.EnemiesExist) return false;
-			return true;
-		}
-
-		public static bool IndependentAllowed(ConceptRule c, int stage, in PlannerContext ctx)
-			=> c != null && c.Enabled && c.Independent
-				&& stage >= c.MinStage && stage <= c.MaxStage
-				&& ctx.NextWaveNumber <= c.MaxWave
-				&& (!c.OnlyWithoutHumanBase || !ctx.HumanBaseExists);
-
-		// 가중치가 전부 0 이하면 균등 추첨. 후보가 없으면 default.
-		public static T PickWeighted<T>(IReadOnlyList<T> items, Func<T, float> weightOf, Func<float> rand)
-		{
-			if (items == null || items.Count == 0) return default;
-			float total = 0f;
-			foreach (var it in items) total += Math.Max(0f, weightOf(it));
-			if (total <= 0f) return items[Math.Min(items.Count - 1, (int)(rand() * items.Count))];
-
-			float r = rand() * total;
-			foreach (var it in items)
-			{
-				r -= Math.Max(0f, weightOf(it));
-				if (r < 0f) return it;
-			}
-			return items[items.Count - 1];
-		}
-
-		// 해당 단계 이하 중 가장 높은 규모 항목에서 정수를 굴린다. 정의가 없으면 0.
-		public static int RollSize(ConceptRule concept, int stage, Func<float> rand)
-		{
-			if (concept == null || concept.Sizes.Count == 0) return 0;
-			SizeRange pick = concept.Sizes[0];
-			foreach (var s in concept.Sizes)
-				if (s.Stage <= stage) pick = s;
-			int span = pick.Max - pick.Min + 1;
-			return pick.Min + Math.Min(span - 1, (int)(rand() * span));
-		}
-
-		// 슬롯 최소 수를 먼저 채우고 남는 자리는 가중치 추첨(슬롯 상한 안에서). 필수 역할은 없다.
-		public static List<UnitCount> BuildMembers(ConceptRule concept, int size, Func<float> rand)
-		{
-			var result = new List<UnitCount>();
-			if (concept == null || concept.Slots.Count == 0 || size <= 0) return result;
-
-			int n = concept.Slots.Count;
-			var counts = new int[n];
-			int remaining = size;
-			for (int i = 0; i < n && remaining > 0; i++)
-			{
-				counts[i] = Math.Min(concept.Slots[i].Min, remaining);
-				remaining -= counts[i];
-			}
-
-			var open = new List<int>(n);
-			while (remaining > 0)
-			{
-				open.Clear();
-				for (int i = 0; i < n; i++)
-					if (counts[i] < concept.Slots[i].Max) open.Add(i);
-				if (open.Count == 0) break; // 슬롯 상한 합이 규모보다 작으면 규모가 줄어든다
-				counts[PickWeighted(open, idx => concept.Slots[idx].Weight, rand)]++;
-				remaining--;
-			}
-
-			for (int i = 0; i < n; i++)
-				if (counts[i] > 0) result.Add(new UnitCount(concept.Slots[i].UnitType, counts[i]));
-			return result;
-		}
-
-		// 생존자가 같은 종류 슬롯부터 채우고, 계획에 없던 종류도 가장 많이 남은 슬롯 하나씩을 줄여 규모를 넘지 않게 한다.
+		// 이전 웨이브 생존자가 같은 종류 슬롯부터 채우고, 계획에 없던 종류도 가장 많이 남은 슬롯 하나씩을 줄여 규모를 넘지 않게 한다.
 		// 반환값은 새로 스폰할 인원, surplusSurvivors는 규모를 넘겨 합류하는 생존자 수(버리지 않는다).
 		public static List<UnitCount> ApplySurvivors(IReadOnlyList<UnitCount> planned, IReadOnlyList<string> survivorTypes, out int surplusSurvivors)
 		{
-			var types = new List<string>(planned.Count);
-			var need = new List<int>(planned.Count);
-			foreach (var m in planned) { types.Add(m.UnitType); need.Add(m.Count); }
+			var plans = new List<PartyPlan>(1);
+			var plan = new PartyPlan();
+			foreach (var m in planned) plan.Members.Add(m);
+			plans.Add(plan);
 
-			int unmatched = 0;
+			var split = DistributeSurvivors(plans, survivorTypes);
+			surplusSurvivors = split.Surplus;
+			return split.Spawn[0];
+		}
+
+		public sealed class SurvivorSplit
+		{
+			public List<int>[] SurvivorsByParty;  // 파티마다 합류할 생존자의 번호(입력 순서 기준)
+			public List<UnitCount>[] Spawn;       // 파티마다 새로 스폰할 인원
+			public int Surplus;                   // 어느 파티의 빈자리에도 못 들어가 규모를 넘겨 첫 파티에 합류하는 생존자 수
+		}
+
+		// 정규 침공의 파티들이 계획 인원의 빈자리를 생존자로 먼저 채운다 — 같은 종류 슬롯이 남은 첫 파티부터, 종류가 안 맞으면 남은 자리가 가장 많은 슬롯 하나씩을 줄인다.
+		// 모든 자리가 차면 남은 생존자는 규모를 넘겨 첫 파티에 합류한다(파티가 웨이브마다 불어나지 않게 하는 상한은 계획 인원이다).
+		public static SurvivorSplit DistributeSurvivors(IReadOnlyList<PartyPlan> plans, IReadOnlyList<string> survivorTypes)
+		{
+			int n = plans.Count;
+			var need = new List<(UnitCount unit, int remaining)>[n];
+			var split = new SurvivorSplit { SurvivorsByParty = new List<int>[n], Spawn = new List<UnitCount>[n] };
+			for (int p = 0; p < n; p++)
+			{
+				need[p] = new List<(UnitCount, int)>();
+				foreach (var m in plans[p].Members) need[p].Add((m, m.Count));
+				split.SurvivorsByParty[p] = new List<int>();
+			}
+
+			var unmatched = new List<int>();
 			if (survivorTypes != null)
 			{
-				foreach (var t in survivorTypes)
+				for (int i = 0; i < survivorTypes.Count; i++)
 				{
-					int idx = types.IndexOf(t);
-					if (idx >= 0 && need[idx] > 0) need[idx]--;
-					else unmatched++;
+					bool matched = false;
+					for (int p = 0; p < n && !matched; p++)
+						if (TryConsume(need[p], survivorTypes[i])) { split.SurvivorsByParty[p].Add(i); matched = true; }
+					if (!matched) unmatched.Add(i);
 				}
 			}
 
-			while (unmatched > 0)
+			foreach (int i in unmatched)
 			{
-				int best = -1;
-				for (int i = 0; i < need.Count; i++)
-					if (need[i] > 0 && (best < 0 || need[i] > need[best])) best = i;
-				if (best < 0) break;
-				need[best]--;
-				unmatched--;
-			}
-			surplusSurvivors = unmatched;
+				int bestParty = -1, bestIndex = -1, bestRemaining = 0;
+				for (int p = 0; p < n; p++)
+					for (int k = 0; k < need[p].Count; k++)
+						if (need[p][k].remaining > bestRemaining) { bestParty = p; bestIndex = k; bestRemaining = need[p][k].remaining; }
 
-			var spawn = new List<UnitCount>();
-			for (int i = 0; i < types.Count; i++)
-				if (need[i] > 0) spawn.Add(new UnitCount(types[i], need[i]));
-			return spawn;
+				if (bestParty < 0) { split.Surplus++; if (n > 0) split.SurvivorsByParty[0].Add(i); continue; }
+				need[bestParty][bestIndex] = (need[bestParty][bestIndex].unit, need[bestParty][bestIndex].remaining - 1);
+				split.SurvivorsByParty[bestParty].Add(i);
+			}
+
+			for (int p = 0; p < n; p++)
+			{
+				split.Spawn[p] = new List<UnitCount>();
+				foreach (var (unit, remaining) in need[p])
+					if (remaining > 0) split.Spawn[p].Add(new UnitCount(unit.UnitType, remaining, unit.Strong));
+			}
+			return split;
+		}
+
+		// 같은 종류 슬롯이 남았으면 하나를 줄인다 — 일반 슬롯을 먼저 쓰고 강한 슬롯은 남겨 새로 스폰하게 한다.
+		static bool TryConsume(List<(UnitCount unit, int remaining)> need, string type)
+		{
+			int strongIndex = -1;
+			for (int k = 0; k < need.Count; k++)
+			{
+				if (need[k].unit.UnitType != type || need[k].remaining <= 0) continue;
+				if (need[k].unit.Strong) { if (strongIndex < 0) strongIndex = k; continue; }
+				need[k] = (need[k].unit, need[k].remaining - 1);
+				return true;
+			}
+			if (strongIndex < 0) return false;
+			need[strongIndex] = (need[strongIndex].unit, need[strongIndex].remaining - 1);
+			return true;
 		}
 
 		public static int Total(IReadOnlyList<UnitCount> list)

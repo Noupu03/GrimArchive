@@ -776,7 +776,8 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
         }
 
         Body($"{room.Floor}층 · 소유 진영 {RoomStatusText.FactionName(room.RoomFaction)}");
-        Body(RoomStatusText.Population(room, DefensePlacementSystem.Instance != null ? DefensePlacementSystem.Instance.IncomingPopulation(room) : 0));
+        Body(RoomStatusText.Population(room));
+        Caption(RoomStatusText.PopulationDetail(room));
         Body($"방 확보: {RoomStatusText.ClearText(session, room)}");
         Body($"인류 거점: {RoomStatusText.BaseText(session, room)}");
 

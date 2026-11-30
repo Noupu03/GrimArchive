@@ -18,7 +18,7 @@ public sealed class DefenseRecord
 }
 
 // 발행 순간의 목적지·방향. 이후 저장 위치를 바꿔도 이 값은 그대로다.
-// 유입 인구는 이동 명령에서 파생하므로 따로 예약하지 않는다.
+// 유입 인구는 이동 명령에서 파생하므로 따로 예약하지 않는다(RoomPopulation).
 public sealed class IssuedMove
 {
 	public Unit Unit;
@@ -27,6 +27,8 @@ public sealed class IssuedMove
 	public int RoomId;
 	public Vector2Int Tile;
 	public Dir Facing;
+	// 건설·재설치가 최종 몸체를 막았는데 같은 방에 대신 설 빈 위치도 없다 — 이동 명령은 접고 제자리에서 기다리되, 목적 방의 '이동 중' 인원에는 계속 포함한다(배치모드 1-4 표2).
+	public bool WaitingForSpace;
 }
 
 public enum PlacementBlock

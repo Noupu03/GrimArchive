@@ -31,6 +31,8 @@ public enum WaitReason
 	// WaitPosition = 수색 위치를 볼 수 있는 이 인원의 관찰 칸(SearchTarget이 미집결자의 마지막 확인 위치), AtSlot = 도착, IsParked = 끝내 못 가서 선 자리에서 관찰.
 	// 이동 후 관찰·발견 처리·집결지 복귀는 Party.ApplyRallyRules가 단계를 정하고, 이 사유의 유닛 몫은 Party.StepSearchAbsentee(이동·방향 분담)뿐이다.
 	SearchingAbsentee,
+	// 외부 충원병이 지정된 점령 거점으로 걸어가 도착한 순서대로 점령 파티에 편입된다(파티 구성 v0.9 4-5) — 전투·경계가 우선한 틱엔 멈추고, 이동 목적지는 ReinforcementSystem이 점령 파티의 현재 전방 거점으로 갱신한다.
+	JoiningGarrison,
 }
 
 public class WaitState

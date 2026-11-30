@@ -864,6 +864,8 @@ public class Human : UnitFunction
 	// 전까지는 인류만 구현). null이면 각각 진행 중 아님.
 	public InvestigationState currentInvestigation;
 	public WaitState          currentWait;
+	// 외부 충원병 표식(ReinforcementSystem) — 점령 거점에 편입되기 전까지만 있고, 편입하거나 목적지를 잃으면 비운다.
+	public ReinforcementTag   reinforcement;
 	// AwaitingPartyAtRallyPoint/ReportingCoreToLeader 분기가 exploreStuckTurns와 같은 패턴으로 공유한다(currentWait의 Reason은 하나뿐).
 	public int waitStuckTurns = 0;
 	// 이 유닛이 유효하게 아는 리더 위치·집결 위치와 아직 전하지 못한 코어 발견 보고 의무(03번 10장·05번 8장) — 실제 리더 위치를 읽지 않고 보고 이동 목적지를 정하는 근거.

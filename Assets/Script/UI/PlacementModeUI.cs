@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
 
 // 배치모드 OnGUI 화면. 기존 UI 규칙(GUIMenuStyleUtil·GUIMouseUtil·BottomLeftPanelStack, 새 프리팹 없음)을 따르고, 실제 시안은 별도 UI 작업이 정한다.
@@ -38,7 +38,7 @@ public sealed class PlacementModeUI
 	int _unplacedCount = -1;
 	string _unplacedLabel = string.Empty;
 
-	struct RoomText { public int Pop, Max, Incoming, Planned; public string PopText, PlanText; }
+	struct RoomText { public int Inside, Incoming, Evolution, Max, Planned; public string PopText, DetailText, PlanText; }
 	struct CardText { public int Pop, Hp; public string Text; }
 
 	public PlacementModeUI(PlacementMode mode, GameSession session)
@@ -141,6 +141,8 @@ public sealed class PlacementModeUI
 		int buttonMin = Mathf.Max(5, Mathf.RoundToInt(9f * s));
 		float buttonPad = 8f * s;
 
+		string hoverDetail = null;
+		Rect hoverRect = default;
 		foreach (var room in _session.allRooms)
 		{
 			if (room == null || room.Floor != floor || room.MaxPopulation <= 0) continue;
@@ -154,8 +156,10 @@ public sealed class PlacementModeUI
 			RoomText text = GetRoomText(room, defense);
 			Reg(panel); // 스케일이 이미 사각형에 들어가 있어(GUI.matrix 미사용) 마우스 판정용 화면 좌표와 같다
 			GUIMenuStyleUtil.DrawPanelBox(panel);
-			GUIMenuStyleUtil.DrawClippedLabel(new Rect(panel.x + 6f * s, panel.y + 2f * s, w - 12f * s, 16f * s), text.PopText, _roomLabel);
+			var popRect = new Rect(panel.x + 6f * s, panel.y + 2f * s, w - 12f * s, 16f * s);
+			GUIMenuStyleUtil.DrawClippedLabel(popRect, text.PopText, _roomLabel);
 			GUIMenuStyleUtil.DrawClippedLabel(new Rect(panel.x + 6f * s, panel.y + 18f * s, w - 12f * s, 16f * s), text.PlanText, _roomLabel);
+			if (hoverDetail == null && popRect.Contains(Event.current.mousePosition)) { hoverDetail = text.DetailText; hoverRect = panel; }
 
 			var applyRect = new Rect(panel.x + 4f * s, panel.y + 36f * s, 100f * s, 20f * s);
 			var listRect = new Rect(panel.x + 108f * s, panel.y + 36f * s, 98f * s, 20f * s);
@@ -169,16 +173,25 @@ public sealed class PlacementModeUI
 			}
 			if (GUIMenuStyleUtil.DrawFlatButton(listRect, "유닛", _mode.UnitListRoom == room, true, buttonMax, buttonMin, buttonPad)) _mode.ToggleUnitList(room);
 		}
+
+		// '방 정원 (3/5)'에 마우스를 올리면 방 내부·이동 중(·진화) 상세를 패널 위에 보여 준다(배치모드 1-5). 그리기만 하고 입력은 받지 않는다.
+		if (hoverDetail != null && Event.current.type == EventType.Repaint)
+		{
+			var tip = new Rect(hoverRect.x, hoverRect.y - 22f * s, w, 20f * s);
+			GUIMenuStyleUtil.DrawPanelBox(tip);
+			GUIMenuStyleUtil.DrawClippedLabel(new Rect(tip.x + 6f * s, tip.y + 2f * s, tip.width - 12f * s, 16f * s), hoverDetail, _roomLabel);
+		}
 	}
 
 	RoomText GetRoomText(Room room, DefensePlacementSystem defense)
 	{
-		int pop = room.CurrentPopulation, incoming = defense.IncomingPopulation(room), planned = defense.PlannedPopulation(room);
-		if (_roomTexts.TryGetValue(room, out RoomText t) && t.Pop == pop && t.Max == room.MaxPopulation && t.Incoming == incoming && t.Planned == planned) return t;
+		RoomPopulationBreakdown b = RoomPopulation.Get(room);
+		int planned = defense.PlannedPopulation(room);
+		if (_roomTexts.TryGetValue(room, out RoomText t) && t.Inside == b.Inside && t.Incoming == b.Incoming && t.Evolution == b.EvolutionExtra && t.Max == room.MaxPopulation && t.Planned == planned) return t;
 		t = new RoomText
 		{
-			Pop = pop, Max = room.MaxPopulation, Incoming = incoming, Planned = planned,
-			PopText = RoomStatusText.PopulationCompact(room, incoming), PlanText = RoomStatusText.DefensePlan(room, planned),
+			Inside = b.Inside, Incoming = b.Incoming, Evolution = b.EvolutionExtra, Max = room.MaxPopulation, Planned = planned,
+			PopText = RoomStatusText.Population(room), DetailText = RoomStatusText.PopulationDetail(b), PlanText = RoomStatusText.DefensePlan(room, planned),
 		};
 		_roomTexts[room] = t;
 		return t;
