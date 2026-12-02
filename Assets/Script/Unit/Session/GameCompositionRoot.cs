@@ -100,6 +100,11 @@ public class GameCompositionRoot : CoreLifetimeScope
         // 건물 관리자 - NativeRoutine (1타일 1오브젝트 룰 검증/배치 담당)
         builder.Register<BuildingManager>(Lifetime.Singleton).AsSelf();
 
+        // 지도 보고 접수·정산과 인류 공용 지도 — 순수 C#(지도 설계명세서 v0.1).
+        builder.Register<MapSettlementSystem>(Lifetime.Singleton).AsSelf();
+        // 플레이어가 아는 지형(미니맵·플레이어 몬스터 길찾기) — GameSession이 Tick한다.
+        builder.Register<PlayerKnownTerrain>(Lifetime.Singleton).AsSelf();
+
         // HumanKnowledgeBase: 대표 가중치 3종(이해도/위험도/흥미도) 전역 레지스트리 — 순수 C#.
         builder.Register<HumanKnowledgeBase>(Lifetime.Singleton).AsSelf();
 

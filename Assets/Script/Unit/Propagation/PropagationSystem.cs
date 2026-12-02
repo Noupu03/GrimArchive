@@ -393,7 +393,7 @@ public static class PropagationSystem
 					if (!CanPropagate(carrier, human)) continue;
 					if (!human.Session.objectGrid.TryGetValue(kv.Value, out var obj)) break;
 
-					human.personalMap.RegisterObject(obj.Id, obj.Position, obj.BaseDanger, obj.BaseInterest, obj.Tags, obj.CauserStage);
+					human.personalMap.RegisterObject(obj, InfoType.Indirect, MapObservation.OriginalTimeOf(carrier, obj.Id)); // 재전파 — 원래 관측 시각 유지
 					human.personalMap.OnObjectInvestigated(obj.Id);
 					break;
 				}
@@ -412,7 +412,7 @@ public static class PropagationSystem
 					if (!carrier.personalMap.IsKnownCollected(objectId)) continue;
 					if (!CanPropagate(carrier, human)) continue;
 
-					human.personalMap.OnObjectCollected(objectId);
+					human.personalMap.OnObjectCollected(objectId, InfoType.Indirect, MapObservation.OriginalTimeOf(carrier, objectId));
 					break;
 				}
 			}
@@ -433,7 +433,7 @@ public static class PropagationSystem
 					if (!CanPropagate(carrier, human)) continue;
 					if (!human.Session.objectGrid.TryGetValue(kv.Value, out var obj)) break;
 
-					human.personalMap.RegisterObject(obj.Id, obj.Position, obj.BaseDanger, obj.BaseInterest, obj.Tags, obj.CauserStage);
+					human.personalMap.RegisterObject(obj, InfoType.Indirect, MapObservation.OriginalTimeOf(carrier, obj.Id));
 					break;
 				}
 			}
@@ -453,7 +453,7 @@ public static class PropagationSystem
 				if (!carrier.personalMap.IsObjectKnown(core.Id)) continue;
 				if (!CanPropagate(carrier, human)) continue;
 
-				human.personalMap.RegisterObject(core.Id, core.Position, core.BaseDanger, core.BaseInterest, core.Tags, core.CauserStage);
+				human.personalMap.RegisterObject(core, InfoType.Indirect, MapObservation.OriginalTimeOf(carrier, core.Id));
 				break;
 			}
 		}
@@ -486,7 +486,7 @@ public static class PropagationSystem
 			foreach (var carrier in _doorCarrierScratch)
 			{
 				if (!KnowsDoor(carrier, door)) continue;
-				human.personalMap.RegisterObject(door.Id, door.Position, door.BaseDanger, door.BaseInterest, door.Tags, door.CauserStage);
+				human.personalMap.RegisterObject(door, InfoType.Indirect, MapObservation.OriginalTimeOf(carrier, door.Id));
 				break;
 			}
 		}
@@ -554,7 +554,7 @@ public static class PropagationSystem
 			if (m == null || m == interactingUnit || m.hp <= 0) continue;
 			if (m.personalMap.IsObjectKnown(obj.Id)) continue; // 유닛당 1회만
 			if (!CanPropagate(interactingUnit, m)) continue;
-			m.personalMap.RegisterObject(obj.Id, obj.Position, obj.BaseDanger, obj.BaseInterest, obj.Tags, obj.CauserStage);
+			m.personalMap.RegisterObject(obj, InfoType.Indirect, MapObservation.OriginalTimeOf(interactingUnit, obj.Id));
 		}
 	}
 
@@ -563,13 +563,13 @@ public static class PropagationSystem
 	{
 		if (leader.party == null || core == null) return;
 		if (!leader.personalMap.IsObjectKnown(core.Id))
-			leader.personalMap.RegisterObject(core.Id, core.Position, core.BaseDanger, core.BaseInterest, core.Tags, core.CauserStage);
+			leader.personalMap.RegisterObject(core); // 리더가 코어를 새로 알게 됐다 — 관측 시각은 지금
 		foreach (var m in leader.party.Members)
 		{
 			if (m == null || m == leader || m.hp <= 0) continue;
 			if (m.personalMap.IsObjectKnown(core.Id)) continue;
 			if (!CanPropagate(leader, m)) continue;
-			m.personalMap.RegisterObject(core.Id, core.Position, core.BaseDanger, core.BaseInterest, core.Tags, core.CauserStage);
+			m.personalMap.RegisterObject(core, InfoType.Indirect, MapObservation.OriginalTimeOf(leader, core.Id));
 		}
 	}
 

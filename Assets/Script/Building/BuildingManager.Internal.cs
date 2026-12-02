@@ -492,10 +492,9 @@ public partial class BuildingManager
 		return found;
 	}
 
-	// 배출 대기 중인 작업자 시체는 정식 보관물이 아니라 부패가 계속되고 공간이 비면 밖으로 나온다(2-8-표1).
+	// 배출 대기 중인 작업자 시체는 정식 보관물이 아니라 공간이 비면 밖으로 나온다(2-8-표1, 시체 부패는 회의록 12.02로 제거됐다).
 	private void TickPendingInsideCorpses(GameSession session, double now)
 	{
-		float dt = Time.deltaTime;
 		bool tryEject = Time.unscaledTime >= _nextCorpseEjectAt;
 		if (tryEject) _nextCorpseEjectAt = Time.unscaledTime + 0.5f;
 
@@ -506,7 +505,6 @@ public partial class BuildingManager
 			for (int k = b.PendingInsideCorpses.Count - 1; k >= 0; k--)
 			{
 				InteractableObject corpse = b.PendingInsideCorpses[k];
-				corpse.CorpseEconomyData?.TickFieldOrCarryDecay(dt);
 				if (!tryEject) continue;
 				if (!TryEjectPendingCorpse(b, corpse, session)) continue;
 				b.PendingInsideCorpses.RemoveAt(k);

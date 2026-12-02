@@ -10,6 +10,8 @@ public class UnitFSM
 	private readonly StandGroundAttackFSMState _standGroundState = new StandGroundAttackFSMState();
 	// 후퇴·도주 이동(후퇴도주 문서 5장) — 위 둘과 같이 SelectState가 직접 강제 배정한다. 전투·전술보다 우선하며 인류 전용이다(몬스터는 플레이어 명령 없이는 자율 후퇴가 없다).
 	private readonly RetreatFSMState _retreatState = new RetreatFSMState();
+	// 던전 바깥 퇴장 이동(지도 명세 5장) — 0층으로 돌아온 인류가 대기 공간으로 걸어 들어가는 동안. 후퇴 상태와 같은 강제 배정 패턴이다.
+	private readonly OutsideExitFSMState _outsideExitState = new OutsideExitFSMState();
 
 	// 우선순위 내림차순: PlayerCommand(200) → Combat(100) → Tactical(50) → DefenseReturn(30, 자동 방어 복귀 —
 	// 전투·경계가 끝난 뒤에만 걷는다) → Idle(20, 오펜스/디펜스 아닌 방에서 명령 없는 몬스터/야생의 배회) →
@@ -99,6 +101,18 @@ public class UnitFSM
 			{
 				_current?.OnExit(unit);
 				_current = _retreatState;
+				_current.OnEnter(unit);
+			}
+			return;
+		}
+
+		// 던전 바깥 퇴장 이동 강제 — 0층 도착~대기 공간 진입 사이의 인류.
+		if (OutsideExitSystem.WantsExitWalk(unit))
+		{
+			if (_current != _outsideExitState)
+			{
+				_current?.OnExit(unit);
+				_current = _outsideExitState;
 				_current.OnEnter(unit);
 			}
 			return;

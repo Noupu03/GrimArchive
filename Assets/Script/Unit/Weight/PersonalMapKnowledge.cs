@@ -63,6 +63,8 @@ public class PersonalMapKnowledge : IKnownTerrain
 	{
 		_tileDanger[pos] = unitFinalDanger;
 		_tileSafetyElapsed[pos] = 0f; // 위험 요소 갱신되면 안전 확인 타이머 리셋
+		// 새 위험을 확인했다 — 그 타일의 안전 기록만 고친다(지도 명세 2장 "새 위험을 확인하면 해당 기록을 수정한다"). 지형을 다시 보는 것만으로는 여기 오지 않는다.
+		if (unitFinalDanger > 0f && _safeTiles.Remove(pos)) Facts.ApplySafety(pos, false, MapClock.Now, InfoType.DirectWitness);
 	}
 
 	// 이 유닛이 위험도를 기록해 둔 타일 목록 — 매 프레임 TickTileSafety를 돌릴 대상 읽기 전용 노출
@@ -84,6 +86,8 @@ public class PersonalMapKnowledge : IKnownTerrain
 			// 매 프레임 순회 대상에 계속 쌓인다.
 			_tileDanger.Remove(pos);
 			_tileSafetyElapsed.Remove(pos);
+			// 안전 확인 시간을 채웠다 = 이 대원이 그 타일을 안전하다고 확인했다(지도 명세 2장). 식별하지 못한 숨은 함정이 있어도 기록은 안전으로 남을 수 있다(실제와 어긋날 수 있다는 규정과 같다).
+			if (_safeTiles.Add(pos)) Facts.ApplySafety(pos, true, MapClock.Now, InfoType.DirectWitness);
 		}
 		else
 		{
@@ -115,9 +119,95 @@ public class PersonalMapKnowledge : IKnownTerrain
 		return set;
 	}
 
-	// 반환값: 이 타일을 처음 밝히는 것이면 true — 3-2장 E_EXPLORED_SAFE_TILE 이벤트가 발생하는 시점이
-	// 정확히 이 "처음 밝혀지는 시점"이라, 호출부(UnitFunction.CastRay)가 이 값으로 로그를 남긴다.
-	public bool RevealTile(Vector3Int pos, bool isWall)
+	// 지도 명세 2·3·6·11장 — 관측 시각·출처가 붙은 사실 기록. 길찾기·경계·위험도 같은 기존 판단은 위의 개인 지도 필드를 그대로 쓰고, 이 저장소는 "보고할 수 있는 범위"(ExportReport)와 병합 규칙을 위해 병행 보관한다.
+	public readonly MapFactStore Facts = new MapFactStore();
+
+	// 이 대원이 실제로 시야로 본 타일. "알고 있음"(_tileTerrain)과 구분한다 — 출정 때 받은 공용 기록으로 아는 타일은 탐색 집계(방 확인 완료·탐색 수량)에 들어가지 않는다(지도 명세 10장 "실제로 본 타일만 지형 탐색에 집계한다").
+	private readonly HashSet<Vector3Int> _seenTiles = new HashSet<Vector3Int>();
+	// 안전하다고 확인한(또는 안전 정보를 전달받은) 타일 — 첫 직접 시야에서 기본 위험도를 다시 얹지 않는 근거다(지형을 다시 보는 것만으로 안전 기록을 초기화하지 않는다).
+	private readonly HashSet<Vector3Int> _safeTiles = new HashSet<Vector3Int>();
+	public bool IsTileSafeConfirmed(Vector3Int pos) => _safeTiles.Contains(pos);
+
+	// 방 소속·거점 상태를 다시 표본할 때가 됐는가(방마다 RefreshSeconds 간격) — 시야 패스마다 모든 타일에서 불리므로 직전에 표본한 방은 사전 없이 바로 거른다.
+	private int _lastRoomFloor = -1, _lastRoomId = -1;
+	private float _lastRoomAt = float.NegativeInfinity;
+	private readonly Dictionary<(int floor, int roomId), float> _roomSampleAt = new Dictionary<(int, int), float>();
+
+	public bool ShouldSampleRoom(int floor, int roomId, float now)
+	{
+		if (floor == _lastRoomFloor && roomId == _lastRoomId && now - _lastRoomAt < MapObservation.RefreshSeconds) return false;
+		var key = (floor, roomId);
+		if (_roomSampleAt.TryGetValue(key, out float last) && now - last < MapObservation.RefreshSeconds) return false;
+		_roomSampleAt[key] = now;
+		_lastRoomFloor = floor; _lastRoomId = roomId; _lastRoomAt = now;
+		return true;
+	}
+
+	// 반환값: 이 대원이 이 타일을 처음 "실제로 본" 것이면 true — 탐색 집계(ObserveRoomTileRevealed·Party.OnTileRevealedInRoom·Quota.CountTile)와
+	// 3-2장 E_EXPLORED_SAFE_TILE 이벤트 시점이 정확히 이 순간이다. 공용 기록으로 이미 아는 타일도 처음 직접 보는 순간에는 true를 돌려준다.
+	// structureOnly: 벽이 아니라 시설(건물)이 차지해 길을 막는 타일 — 길찾기는 벽처럼 다루되 보고 기록에는 바닥으로 남긴다(공용 지도에 시설이 벽으로 그려지지 않게).
+	public bool RevealTile(Vector3Int pos, bool isWall, bool structureOnly = false)
+	{
+		bool isFirstSeen = _seenTiles.Add(pos);
+		_tileTerrain.TryGetValue(pos, out int previousTerrain);
+		SetKnownTerrain(pos, isWall);
+
+		// 매 패스 같은 타일을 다시 볼 때는 보고용 사실을 다시 쓰지 않는다(핫패스) — 처음 보거나 지형이 바뀐 때만 기록한다.
+		int terrain = isWall ? 2 : 1;
+		if (isFirstSeen || previousTerrain != terrain)
+		{
+			Facts.ApplyTerrain(pos, (byte)(isWall && !structureOnly ? 2 : 1), MapClock.Now, InfoType.DirectWitness);
+			UpdateFrontierAfterSeen(pos, isWall, isFirstSeen);
+		}
+		return isFirstSeen;
+	}
+
+	// 프론티어는 "아는 지형"이 아니라 "직접 본 타일" 기준이다 — 출정 때 받은 공용 기록으로 아는 타일도 직접 보기 전까지는 탐색 대상으로 남아야 파티의 방 탐색 완료(Party.IsRoomActivityComplete의 프론티어 근사)가 실제로 본 범위만으로 판정된다(지도 명세 10장).
+	// 직접 본 바닥 타일의 직교 이웃 중 아직 직접 보지 않은 칸이 새 후보다(이미 벽으로 아는 칸은 탐색 대상이 아니라 제외).
+	private void UpdateFrontierAfterSeen(Vector3Int pos, bool isWall, bool isFirstSeen)
+	{
+		if (isFirstSeen && _frontierTilesByFloor.TryGetValue(pos.z, out var existingFrontier))
+			existingFrontier.Remove(new Vector2Int(pos.x, pos.y));
+		if (isWall) return;
+
+		var frontier = GetOrCreateFrontierSet(pos.z);
+		AddFrontierCandidateIfUnexplored(frontier, pos.x + 1, pos.y, pos.z);
+		AddFrontierCandidateIfUnexplored(frontier, pos.x - 1, pos.y, pos.z);
+		AddFrontierCandidateIfUnexplored(frontier, pos.x, pos.y + 1, pos.z);
+		AddFrontierCandidateIfUnexplored(frontier, pos.x, pos.y - 1, pos.z);
+	}
+
+	// 직접 보지 않고 공용 기록·전달로 알게 된 타일 — 길찾기·프론티어에는 반영하되 "직접 봄"으로 치지 않는다(탐색 집계 제외).
+	// safe: 안전하다고 확인된 타일이면 첫 직접 시야에서도 기본 위험도를 얹지 않는다. 반환: 이 대원이 처음 아는 타일이면 true.
+	public bool LearnTile(Vector3Int pos, bool isWall, bool safe)
+	{
+		if (safe) _safeTiles.Add(pos);
+		bool wasKnown = _tileTerrain.ContainsKey(pos);
+		SetKnownTerrain(pos, isWall);
+		return !wasKnown;
+	}
+
+	// 공용 기록·전달로 "안전 확인"을 받았다 — 이 대원 지도에서 미확인 기본 위험도/흥미도만 걷는다(적이 있었던 위험 기록은 건드리지 않는다).
+	public void MarkSafeFromReport(Vector3Int pos)
+	{
+		if (!_safeTiles.Add(pos)) return;
+		if (_tileDanger.TryGetValue(pos, out float danger) && Mathf.Approximately(danger, WeightMath.UnexploredTileBaseDanger))
+		{
+			_tileDanger.Remove(pos);
+			_tileSafetyElapsed.Remove(pos);
+		}
+		if (_tileInterest.TryGetValue(pos, out float interest) && Mathf.Approximately(interest, WeightMath.UnexploredTileBaseInterest))
+		{
+			_tileInterest.Remove(pos);
+			_tileInterestConfirmElapsed.Remove(pos);
+		}
+	}
+
+	// 공용 기록·전달로 "새 위험 확인"을 받았다 — 안전 확인만 거둔다(위험 수치 자체는 일시 판단이라 넘기지 않는다, 지도 명세 2-1장).
+	public void MarkUnsafeFromReport(Vector3Int pos) => _safeTiles.Remove(pos);
+
+	// 아는 지형을 기록하고 프론티어·초기 위험도/흥미도를 정리한다(직접 봄/전달 공통). 처음 아는 타일에서만 프론티어와 기본값을 만진다.
+	private void SetKnownTerrain(Vector3Int pos, bool isWall)
 	{
 		bool isFirstReveal = !_tileTerrain.TryGetValue(pos, out int previousTerrain);
 		int terrain = isWall ? 2 : 1;
@@ -125,26 +215,11 @@ public class PersonalMapKnowledge : IKnownTerrain
 		if (isFirstReveal || previousTerrain != terrain) TerrainRevision++;
 		_dirtyTerrainFloors.Add(pos.z);
 
-		// 프론티어 갱신은 "처음 밝히는 타일"에서만 한다(매번 재스캔하면 새 핫패스가 됨) — 이 타일은
-		// 후보에서 빠지고, 바닥이면 직교 인접 4칸 중 미탐사 칸이 새 후보로 추가된다.
-		if (isFirstReveal)
-		{
-			if (_frontierTilesByFloor.TryGetValue(pos.z, out var existingFrontier))
-				existingFrontier.Remove(new Vector2Int(pos.x, pos.y));
-
-			if (!isWall)
-			{
-				var frontier = GetOrCreateFrontierSet(pos.z);
-				AddFrontierCandidateIfUnexplored(frontier, pos.x + 1, pos.y, pos.z);
-				AddFrontierCandidateIfUnexplored(frontier, pos.x - 1, pos.y, pos.z);
-				AddFrontierCandidateIfUnexplored(frontier, pos.x, pos.y + 1, pos.z);
-				AddFrontierCandidateIfUnexplored(frontier, pos.x, pos.y - 1, pos.z);
-			}
-		}
+		// 프론티어는 직접 본 타일 기준이라 RevealTile이 따로 갱신한다(UpdateFrontierAfterSeen) — 전달받은 지형은 프론티어를 줄이지 않는다.
 
 		// 미탐사 타일 기본 위험도도 다른 기록 위험도와 동일하게 안전 확인 절차를 거쳐야 내려간다(이미
-		// 더 높은 값이 기록돼 있으면 덮어쓰지 않음, 벽은 유닛이 설 수 없어 대상 제외).
-		if (isFirstReveal && !isWall && !_tileDanger.ContainsKey(pos))
+		// 더 높은 값이 기록돼 있으면 덮어쓰지 않음, 벽은 유닛이 설 수 없어 대상 제외). 안전 확인된 타일은 제외한다.
+		if (isFirstReveal && !isWall && !_tileDanger.ContainsKey(pos) && !_safeTiles.Contains(pos))
 		{
 			_tileDanger[pos] = WeightMath.UnexploredTileBaseDanger;
 			_tileSafetyElapsed[pos] = 0f;
@@ -152,13 +227,11 @@ public class PersonalMapKnowledge : IKnownTerrain
 
 		// 16장(v0.7 (1) 개정판): 미탐사 기본 흥미도도 처음 시야에 들어오는 순간 바로 0이 되지 않고
 		// 확인 시간을 거친다(TickTileInterestConfirm이 감소시킴).
-		if (isFirstReveal && !isWall && !_tileInterest.ContainsKey(pos))
+		if (isFirstReveal && !isWall && !_tileInterest.ContainsKey(pos) && !_safeTiles.Contains(pos))
 		{
 			_tileInterest[pos] = WeightMath.UnexploredTileBaseInterest;
 			_tileInterestConfirmElapsed[pos] = 0f;
 		}
-
-		return isFirstReveal;
 	}
 
 	// pos가 벽(2)으로 기록돼 있으면 지워 미탐사(0) 상태로 되돌린다.
@@ -175,7 +248,10 @@ public class PersonalMapKnowledge : IKnownTerrain
 	// RevealTile 전용 헬퍼 — (x,y,z)가 아직 미탐사(_tileTerrain에 없음)면 층별 프론티어 집합에 추가.
 	private void AddFrontierCandidateIfUnexplored(HashSet<Vector2Int> frontier, int x, int y, int z)
 	{
-		if (!_tileTerrain.ContainsKey(new Vector3Int(x, y, z))) frontier.Add(new Vector2Int(x, y));
+		var key = new Vector3Int(x, y, z);
+		if (_seenTiles.Contains(key)) return;
+		if (_tileTerrain.TryGetValue(key, out int known) && known == 2) return; // 벽으로 아는 칸은 탐색 대상이 아니다
+		frontier.Add(new Vector2Int(x, y));
 	}
 
 	// 0=미탐색, 1=바닥, 2=벽 — discoveredMap과 동일한 값 관례.
@@ -331,6 +407,29 @@ public class PersonalMapKnowledge : IKnownTerrain
 		}
 	}
 
+	// 오브젝트 등록 + 보고용 사실 기록. 직접 본 것은 기본값(직접 목격·지금 시각)이고, 동료에게 전달받은 것은 호출부가 source=Indirect와 원래 관측 시각을 넘긴다
+	// (지도 명세 4장 재전파 — 원래 관측 시각 유지, 수신 시각으로 덮어쓰지 않는다). 문은 발견 사실로, 인류 측 구조물은 기록하지 않는다.
+	public void RegisterObject(InteractableObject obj, InfoType source = InfoType.DirectWitness, float? observedAt = null)
+	{
+		if (obj == null) return;
+		RegisterObject(obj.Id, obj.Position, obj.BaseDanger, obj.BaseInterest, obj.Tags, obj.CauserStage);
+		RecordObjectFact(obj, MapObjectState.Present, source, observedAt ?? MapClock.Now);
+	}
+
+	// 보고용 사실만 기록한다(개인 지도의 위험도·흥미도 구조는 건드리지 않는다).
+	public void RecordObjectFact(InteractableObject obj, MapObjectState state, InfoType source, float observedAt)
+	{
+		if (obj == null) return;
+		if (obj.Tags != null && obj.Tags.Contains(DoorSystem.DoorTag))
+		{
+			if (state == MapObjectState.Present) Facts.ApplyDoor(obj.Id, obj.OccupiedTiles ?? new List<Vector3Int> { obj.Position }, MapFactStore.DoorFact.Found, observedAt, source);
+			return;
+		}
+		MapObjectCategory category = MapObservation.CategoryOf(obj.Tags);
+		if (category == MapObjectCategory.HumanSide) return;
+		Facts.ApplyObject(new ObjectFactRecord { Id = obj.Id, Category = category, Tile = obj.Position, State = state, ObservedAt = observedAt, Source = source });
+	}
+
 	// 이 관찰자가 이 오브젝트를 이미 등록(발견)했는지 — 흥미도 수치로 추측하면 감쇠된 오브젝트를
 	// 오판해 RegisterObject가 값을 기본값으로 되돌리는 버그가 생긴다.
 	public bool IsObjectKnown(string objectId) => _objectTile.ContainsKey(objectId);
@@ -376,23 +475,34 @@ public class PersonalMapKnowledge : IKnownTerrain
 	// _knownCollectedObjects는 '직접 확인했거나 허용된 전파로 전달받은 수거 사실'만 담는다(00-07 정보 격리) — MoveToInvestigateTarget은 도달 전까지 이 기록만 보고 전역 objectGrid를 원거리에서 읽지 않으며, 도착한 뒤의 objectGrid 조회만 직접 확인으로 인정한다.
 	private readonly HashSet<string> _knownCollectedObjects = new();
 
-	public void OnObjectCollected(string objectId)
+	// source/observedAt: 직접 수거를 확인했으면 기본값, 동료에게 전달받은 수거 사실이면 호출부가 Indirect와 원래 관측 시각을 넘긴다.
+	public void OnObjectCollected(string objectId, InfoType source = InfoType.DirectWitness, float? observedAt = null)
 	{
 		_objectInterest[objectId] = 0f;
 		_objectDanger[objectId] = 0f;
 		_knownCollectedObjects.Add(objectId);
 		_knownTrapTiles.Remove(objectId);
 		ClearObjectFromRooms(objectId);
+		RecordGoneFact(objectId, MapObjectState.Collected, source, observedAt ?? MapClock.Now);
 	}
 
 	public bool IsKnownCollected(string objectId) => _knownCollectedObjects.Contains(objectId);
 
-	public void OnObjectDestroyed(string objectId)
+	public void OnObjectDestroyed(string objectId, InfoType source = InfoType.DirectWitness, float? observedAt = null)
 	{
 		_objectInterest[objectId] = 0f;
 		_objectDanger[objectId] = 0f;
 		_knownTrapTiles.Remove(objectId);
 		ClearObjectFromRooms(objectId);
+		RecordGoneFact(objectId, MapObjectState.Destroyed, source, observedAt ?? MapClock.Now);
+	}
+
+	// 이미 아는 오브젝트의 수거·파괴 확인을 보고용 사실로 남긴다(모르는 오브젝트는 위치를 몰라 기록하지 않는다 — 부재만으로 새 아이콘을 만들지 않는다).
+	private void RecordGoneFact(string objectId, MapObjectState state, InfoType source, float observedAt)
+	{
+		if (!_objectTile.TryGetValue(objectId, out Vector3Int tile)) return;
+		MapObjectCategory category = Facts.TryGetObject(objectId, out ObjectFactRecord known) ? known.Category : MapObjectCategory.Other;
+		Facts.ApplyObject(new ObjectFactRecord { Id = objectId, Category = category, Tile = tile, State = state, ObservedAt = observedAt, Source = source });
 	}
 
 	private void ClearObjectFromRooms(string objectId)
@@ -437,11 +547,12 @@ public class PersonalMapKnowledge : IKnownTerrain
 		// 전파 정보(PropagatedInfoRecord.LastKnownTimestamp)와 어느 쪽이 최신인지 비교할 때 쓴다
 		// (PropagationSystem.GetLatestKnownPosition).
 		public float Timestamp;
+		public string Species; // 식별된 종류(보고용 — 공용 지도 확대 시 종류까지 구분한다)
 	}
 	private readonly Dictionary<string, MonsterSighting> _monsterSightings = new();
 
 	// monsterKey: target.name(인스턴스 식별자 — 위치는 개체별 정보라 HumanKnowledgeBase의 종/개체 누적 키와 별개). infoType 기본값 DirectWitness는 유일한 호출부(CastRay)가 시야 직접 목격이기 때문이며, 다른 정보 유형이 갱신하려 들면 아래 우선순위 게이트가 작동한다. timestamp 생략 시 Time.time이며, 간접(Indirect) 정보가 호출하면 실제 사건 시각을 넘겨야 한다(candidateIsNewer 기준).
-	public void ObserveMonster(string monsterKey, Vector3Int tile, float dangerSnapshot, float interestSnapshot, InfoType infoType = InfoType.DirectWitness, float? timestamp = null)
+	public void ObserveMonster(string monsterKey, Vector3Int tile, float dangerSnapshot, float interestSnapshot, InfoType infoType = InfoType.DirectWitness, float? timestamp = null, string speciesName = null)
 	{
 		float ts = timestamp ?? Time.time;
 
@@ -461,7 +572,10 @@ public class PersonalMapKnowledge : IKnownTerrain
 			InterestSnapshot = interestSnapshot,
 			RecordedInfoType = infoType,
 			Timestamp = ts,
+			Species = speciesName,
 		};
+		// 보고용 사실: 식별한 적의 마지막 위치(지도 명세 3-표1). 소리 방향·미식별 피격만으로는 이 경로에 오지 않는다 — 호출부가 식별된 몬스터만 넘긴다.
+		Facts.ApplyObject(new ObjectFactRecord { Id = monsterKey, Category = MapObjectCategory.Monster, TypeName = speciesName, Tile = tile, State = MapObjectState.Present, ObservedAt = ts, Source = infoType });
 		SetTileDangerFromUnit(tile, dangerSnapshot); // 15장: "적이 있거나 있었던 타일은 그 적의 기록 위험도를 가짐"
 		// 시야에서 벗어나도 이 항목을 지우지 않는다 — 15장 "유닛 사라짐 → 기록 위험도 유지 →
 		// 안전 확인 후 감소"를 그대로 따른다. 오래된 목격 정보를 치우는 것은 이번 스코프 밖.
@@ -624,7 +738,7 @@ public class PersonalMapKnowledge : IKnownTerrain
 		foreach (var kv in other._tileTerrain)
 		{
 			if (_tileTerrain.ContainsKey(kv.Key)) continue;
-			RevealTile(kv.Key, kv.Value == 2);
+			LearnTile(kv.Key, kv.Value == 2, other._safeTiles.Contains(kv.Key)); // 전달받은 지형은 아는 것이지 직접 본 것이 아니다(탐색 집계 제외)
 			summary.Tiles++;
 		}
 
@@ -656,7 +770,7 @@ public class PersonalMapKnowledge : IKnownTerrain
 		{
 			bool known = _monsterSightings.ContainsKey(kv.Key);
 			var s = kv.Value;
-			ObserveMonster(kv.Key, s.Tile, s.DangerSnapshot, s.InterestSnapshot, InfoType.Indirect, s.Timestamp);
+			ObserveMonster(kv.Key, s.Tile, s.DangerSnapshot, s.InterestSnapshot, InfoType.Indirect, s.Timestamp, s.Species);
 			if (!known && _monsterSightings.ContainsKey(kv.Key)) summary.Monsters++;
 		}
 
@@ -677,6 +791,9 @@ public class PersonalMapKnowledge : IKnownTerrain
 		}
 
 		foreach (var kv in other._knownAttackRange) ConfirmAttackRange(kv.Key, kv.Value);
+
+		// 보고용 사실도 항목별 관측 시각 규칙으로 병합한다 — 전달받은 사실은 원래 관측 시각을 유지한 채 간접 정보가 된다(지도 명세 4장).
+		Facts.MergeFrom(other.Facts, InfoType.Indirect);
 		return summary;
 	}
 

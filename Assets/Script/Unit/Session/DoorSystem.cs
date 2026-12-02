@@ -302,7 +302,11 @@ public partial class DoorSystem
         if (doorFaction == null || myFaction == null || doorFaction.Value != myFaction.Value) return;
 
         _approachedThisFrame.Add(pos);
-        if (doorFaction.Value == FactionType.Human && HumanAutoControlEnabled) OpenAutomatically(obj);
+        if (doorFaction.Value == FactionType.Human && HumanAutoControlEnabled)
+        {
+            OpenAutomatically(obj);
+            if (unit is Human opener) MapObservation.OnDoorOpened(opener, obj); // 지도 보고: 실제로 열었다
+        }
     }
 
     // ── 인류 문 자동 개폐(코어 점령 v0.2 5-1·6장) — 인류 소유 문은 평소 닫혀 있고, 인류가 접근하면 실제로 열려 문 앞·뒤 2칸에 어느 진영이든 유닛이 있는 동안 누구나 지나갈 수 있다(후퇴 인류를 따라 몬스터가 들어올 수 있다).

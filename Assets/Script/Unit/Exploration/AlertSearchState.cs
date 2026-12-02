@@ -12,6 +12,9 @@ public class AlertSearchState
 	// 4-8장: 전투 종료 후 10초 스윕인지(true) — 이 경우 TargetPosition 없이 그냥 10초만 채우면 된다.
 	public bool IsPostCombatSweep;
 
+	// 전투 후 스윕 시간을 기본값(postCombatAlertSeconds) 대신 이 값으로 — 시설 공격을 교전이 끊은 경우 5초(회의록 12.02 03 행동전환).
+	public float? PostCombatDurationOverride;
+
 	// '자기 자신이' 공격자를 인지하지 못한 채 피격당해 만들어진 미식별 공격 수색인지(4-11장) — RecordHitWeightEvent만 켠다(전파받은 목격자 경계엔 안 붙음). 함정 해제·대응은 이 경계가 진행되는 동안 양보하고 끝나면 재개한다(v0.6 12-2).
 	public bool IsUnidentifiedAttackSearch;
 

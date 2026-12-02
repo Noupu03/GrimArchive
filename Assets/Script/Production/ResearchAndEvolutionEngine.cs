@@ -21,6 +21,9 @@ public sealed class ResearchDefinition
 	// 인류 정보 확인 연구 여부(15-표4)
 	public bool UnlocksHumanIntelView;
 
+	// 인류 지도 열람 연구 여부(지도 설계명세서 v0.1 1-1장) — 출정 정보(UnlocksHumanIntelView)와는 별개 연구 기능이다. 완료하면 인류 화면에서 공용 지도를 연다.
+	public bool UnlocksHumanMapView;
+
 	public List<(ResourceType type, double rawCost)> BuildRawCosts(double multiplier = 1.0)
 	{
 		var list = new List<(ResourceType, double)>(2);
@@ -56,6 +59,7 @@ public sealed class GlobalResearchLedger
 	public IReadOnlyDictionary<string, ResearchDefinition> Catalog => _catalog;
 
 	public bool IsHumanIntelUnlocked { get; private set; }
+	public bool IsHumanMapViewUnlocked { get; private set; }
 
 	public void RegisterDefinition(ResearchDefinition def)
 	{
@@ -122,6 +126,13 @@ public sealed class GlobalResearchLedger
 		return false;
 	}
 
+	// debug 메뉴용 — 연구 없이 인류 화면과 지도 열람을 연다(지도 확인용).
+	public void DebugUnlockHumanMapView()
+	{
+		IsHumanIntelUnlocked = true;
+		IsHumanMapViewUnlocked = true;
+	}
+
 	internal void MarkCompleted(ResearchDefinition def)
 	{
 		if (def == null) return;
@@ -131,6 +142,8 @@ public sealed class GlobalResearchLedger
 		_queuedFacilityById.Remove(def.ResearchId);
 		if (def.UnlocksHumanIntelView)
 			IsHumanIntelUnlocked = true;
+		if (def.UnlocksHumanMapView)
+			IsHumanMapViewUnlocked = true;
 	}
 
 	// 완료된 종류별 업그레이드를 해당 유닛의 StatModifierLedger에 일괄 반영한다(15-표4).
@@ -192,6 +205,18 @@ public sealed class GlobalResearchLedger
 				BaseSoulShardCost = 15,
 				RequiredWorkSeconds = 10.0,
 				UnlocksHumanIntelView = true,
+			},
+			new ResearchDefinition
+			{
+				// 지도 설계명세서 v0.1 1-1장 — 인류 화면에서 공용 지도를 여는 별도 연구. 비용·작업 시간은 자리표시자다(문서가 수치를 정하지 않았다).
+				ResearchId = "res_human_map_view",
+				DisplayName = "인류 지도 열람",
+				Description = "인류 화면에서 인류가 보고한 공용 지도를 열람한다(선행: 침공군 정찰 해석)",
+				BaseLifeEnergyCost = 100,
+				BaseSoulShardCost = 10,
+				RequiredWorkSeconds = 10.0,
+				PrerequisiteIds = new List<string> { "res_human_intel_basic" },
+				UnlocksHumanMapView = true,
 			},
 		};
 	}

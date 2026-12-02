@@ -41,7 +41,10 @@ public abstract class Unit : ScriptableObject {
     public MemoryComponent        Memory        => _memoryComp        ??= GetComponent<MemoryComponent>();
 
     // 길찾기(AStarMovement)가 읽는 이 유닛이 아는 지형 — 인류는 개인 지도, 몬스터는 몬스터 지도, 그 밖이면 null(진영 공용 지도로 폴백).
-    public IKnownTerrain KnownTerrain => this is Human ? (IKnownTerrain)Memory?.personalMap : this is Monster ? Memory?.monsterMap : null;
+    // 플레이어 소속 몬스터는 유닛별 시야 기록 대신 "플레이어가 아는 지형"을 공통으로 쓴다(지도 설계명세서 v0.1 9-1장 — 신규 생산·배치 몬스터도 같은 값, 개인 탐사 이력을 다시 쌓지 않는다).
+    // 야생과 스위치(AIBehaviorConfig.playerSharedTerrainEnabled)가 꺼졌을 때는 예전대로 유닛별 monsterMap이다.
+    public IKnownTerrain KnownTerrain => this is Human ? (IKnownTerrain)Memory?.personalMap : this is Monster ? (UsesPlayerSharedTerrain ? (IKnownTerrain)Session?.PlayerTerrainView ?? Memory?.monsterMap : Memory?.monsterMap) : null;
+    private bool UsesPlayerSharedTerrain => IsPlayerMonsterFaction && (AIConfigLoader.Behavior?.playerSharedTerrainEnabled ?? true);
 
     // 플레이어 몬스터가 클릭 이동 명령을 수행 중인가(2026-11-04) — 이 동안만 길찾기가 시야로 아는 지형 대신 실제 지형 전체로 길을 구해 명령이 끝날 때까지 보관한다. 별도 플래그 없이 명령 상태에서 파생해 명령이 끝나면(playerMoveTarget=null) 저절로 꺼진다. 공격·오브젝트 공격 명령(playerMoveTarget=null)과 인류(던전 입구 시퀀스 포함)는 해당 없다.
     public bool UsesGlobalClickPathing => isManualMoveCommand && playerMoveTarget.HasValue && IsPlayerMonsterFaction && (AIConfigLoader.Behavior?.globalClickPathingEnabled ?? true);
@@ -891,6 +894,26 @@ public class Human : UnitFunction
 	// 제어하는 동안 켜진다. 켜진 동안 NavigationFSMState의 자유탐색이 끼어들지 않는다.
 	public bool isInDungeonEntranceSequence = false;
 
+	// 지도 보고(지도 설계명세서 v0.1 5장): 이 대원이 출정한 웨이브 번호(출정 때 MapSortieSystem이 채운다, -1=출정 기록 없음)와, 던전에서 0층으로 돌아왔지만 아직 던전 바깥으로 완전히 퇴장하지 않은 상태.
+	// 퇴장 이벤트 번호는 0층 도착마다 올라 같은 퇴장을 재처리해도 보고 접수가 1건이 되게 한다(OutsideExitSystem).
+	public int SortieWave = -1;
+
+	// 회수물 소지(회의록 12.02) — 인류 1명의 소지 한도는 일반 회수물 3개분이고, 던전 밖으로 나가면(RetreatExit.Complete) 반출돼 0이 된다.
+	public int carriedUnits;
+	public bool CanCarryMore(int units) => CarryMath.CanCarry(carriedUnits, units);
+
+	// 비전투 시설 공격(회의록 12.02) — 공격 중인 시설과 공격 행동이 마지막으로 돈 시각 + 유예. 교전이 끊었으면 전투 후 경계를 5초로 한다(facilityAttackInterruptedByCombat).
+	public BuildingData facilityAttackTarget;
+	public float facilityAttackActiveUntil = -1f;
+	public float nextFacilityScanTime;
+	public bool facilityAttackInterruptedByCombat;
+	public bool IsFacilityAttackEngaged => facilityAttackTarget != null && FacilityAttackMath.IsActive(Time.time, facilityAttackActiveUntil);
+	public void ClearFacilityAttack() { facilityAttackTarget = null; facilityAttackActiveUntil = -1f; }
+
+	public bool PendingOutsideExit;
+	public int OutsideExitSeq;
+	public float OutsideExitStartedAt;
+
 	// 보호 포메이션 형성 판정에 쓴다 — 함정 대응이나 조사 중이면(=호위할 만한 상황이면) true.
 	// 함정 쪽은 "함정 위치에 실제로 도달했을 때"만 true다 — 이동 중(도착 전)엔 형성되면 안 되기 때문.
 	public bool IsInteracting => IsActivelyHandlingTrap() || currentInvestigation != null;
@@ -1071,7 +1094,9 @@ public class Human : UnitFunction
 
 		foreach (var obj in Session.objectGrid.Values)
 		{
-			if (obj == null || obj.IsCollected || obj.IsInvestigated) continue;
+			if (obj == null || obj.IsCollected) continue;
+			// 조사를 마쳤지만 아직 회수되지 않은 물품(전리품·시체)은 이 인류가 더 들 수 있을 때만 회수 후보다 — 들 수 없어 남겨 둔 물품을 다른 대원이 이어서 회수한다(회의록 12.02).
+			if (obj.IsInvestigated && !IsRecoverableLeftover(obj)) continue;
 			if (obj.Position.z != currentFloor) continue;
 			if (roomBound && !roomBounds.Contains(new Vector2Int(obj.Position.x, obj.Position.y))) continue;
 			if (!personalMap.IsObjectKnown(obj.Id)) continue;
@@ -1079,7 +1104,7 @@ public class Human : UnitFunction
 
 			bool isTrap = false;
 			bool isCorpse = false;
-			bool isHumanTag = false;
+			bool isLoot = false;
 			bool isTrace = false;
 			bool isCore = false;
 			bool isDoor = false;
@@ -1087,15 +1112,16 @@ public class Human : UnitFunction
 			{
 				if (tag.Contains("Trap")) isTrap = true;
 				if (tag.Contains("Corpse")) isCorpse = true;
-				if (tag == "Human") isHumanTag = true;
+				if (tag.Contains("Loot")) isLoot = true;
 				if (tag.Contains("WipeoutTrace")) isTrace = true;
 				if (tag == "Object/Passable/Core") isCore = true;
 				if (tag.Contains("Door") || tag.Contains("Fence")) isDoor = true;
 			}
-			// 파티원 시체는 조사 대상 유지, 몬스터 시체/전멸 흔적은 제외(CastRay가 인지 즉시 확인
-			// 완료). 코어는 리더 전용 조사 대상이라 제외, 문·목책은 통행용 배경 오브젝트라 제외.
-			bool isExcludedTrace = isTrace || (isCorpse && !isHumanTag);
-			if (isTrap || isExcludedTrace || isCore || isDoor) continue;
+			// 전멸 흔적은 제외(CastRay가 인지 즉시 확인 완료). 코어는 리더 전용 조사 대상이라 제외, 문·목책은 통행용 배경 오브젝트라 제외.
+			// 인류·몬스터 시체는 회수 대상이다(회의록 12.02 — 시체 1구는 회수물 1개분) — 이 인류가 더 들 수 없으면 후보가 아니다.
+			if (isTrap || isTrace || isCore || isDoor) continue;
+			if (isCorpse && !CanCarryMore(Mathf.Max(1, obj.CarryUnits))) continue;
+			if (isLoot && carriedUnits >= CarryMath.CapacityUnits) continue; // 손이 가득 차면 조사·회수하러 가지 않는다(남은 대원이 처리)
 			// 다른 파티원이 이미 currentInvestigation으로 잡은 오브젝트는 후보에서 뺀다(재전파 수신자의 중복 조사·해제 방지). 파티 목표 오브젝트(IsPartyGoalObject)는 '합류'를 요구하는 03번 3항 때문에 예외다.
 			if (!IsPartyGoalObject(obj) && IsInvestigationClaimedByPartyMember(obj.Id)) continue;
 			// 알려진 활성 함정의 인접 1칸 안에 있는 대상은 일반 이동으로 갈 수 없다 — 후보로 잡았다 접근 실패로 포기하기를 반복하지 않는다.
@@ -1176,6 +1202,13 @@ public class Human : UnitFunction
 	public float EstimateRemainingSecondsToInteract(Vector3Int targetTile)
 		=> ExplorationMath.RemainingTravelSeconds(
 			ExplorationMath.StepsToDisarmPosition(EstimateDistanceTilesTo(targetTile, targetIsTrap: true)), AppliedWalkSpeed);
+
+	// 조사를 마쳤지만 아직 회수되지 않은 전리품·시체를 이 인류가 지금 더 들 수 있는가(회의록 12.02 소지 한도).
+	private bool IsRecoverableLeftover(InteractableObject obj)
+	{
+		if (obj == null || obj.Tags == null || !CanCarryMore(Mathf.Max(1, obj.CarryUnits))) return false;
+		return obj.Tags.Exists(t => t.Contains("Loot") || t.Contains("Corpse"));
+	}
 
 	// 지금 명확한 '파티종류-오브젝트' 매칭인 회수 파티+Loot 태그만 파티 목표 오브젝트로 판정한다(Party.HasKnownRecoverableInRoom과 같은 기준) — 다른 종류는 01번 3장이 스텁이라 임의 확장하지 않는다.
 	private bool IsPartyGoalObject(InteractableObject obj)

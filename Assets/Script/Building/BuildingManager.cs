@@ -62,7 +62,7 @@ public class BuildingData
 	public string WaitReason = string.Empty;
 	// 시설 안에서 일하는 내부 작업자(건설 명세 1-6) - 모습·격자·시야에서 빠져 있다.
 	public readonly List<Unit> InsideWorkers = new List<Unit>();
-	// 내부에서 죽어 아직 배출하지 못한 작업자 시체(건설 명세 2-8) - 부패가 계속되고 시설이 파괴되면 소멸하며, 분해·철거되면 원래 자리에 남는다.
+	// 내부에서 죽어 아직 배출하지 못한 작업자 시체(건설 명세 2-8) - 시설이 파괴되면 소멸하며, 분해·철거되면 원래 자리에 남는다.
 	public readonly List<InteractableObject> PendingInsideCorpses = new List<InteractableObject>();
 	// 마지막으로 시설이 피격된 게임 시간 - 내부 작업자의 '대응' 판정에 쓴다(건설 명세 1-6-표1).
 	public double LastHitGameSeconds = double.NegativeInfinity;
@@ -684,7 +684,7 @@ public partial class BuildingManager : NativeRoutine
 			destFootprint,
 			destination,
 			true, // 이동용 분해·운반·재설치는 코어 파괴 중에도 가능(건설 명세 1-7)
-			true, // 저장/정제 시설은 비우지 않고 옮긴다 - 안의 시체는 부패 정지 상태로 함께 이동한다(건설 명세 2-8)
+			true, // 저장/정제 시설은 비우지 않고 옮긴다 - 안의 시체도 함께 이동한다(건설 명세 2-8)
 			destValid,
 			resourceManager.LifeEnergyAccount,
 			out RelocationSession reloc,
@@ -1143,7 +1143,7 @@ public partial class BuildingManager : NativeRoutine
 		CorpseRecord corpse = corpseObj.CorpseEconomyData;
 		if (!corpse.CanBeRefined)
 		{
-			NoticeCenter.Instance?.PushMomentary("부패가 100% 진행되어 정제할 수 없는 시체입니다.", NoticeCenter.WarningColor);
+			NoticeCenter.Instance?.PushMomentary("정제할 수 없는 시체입니다.", NoticeCenter.WarningColor);
 			return false;
 		}
 

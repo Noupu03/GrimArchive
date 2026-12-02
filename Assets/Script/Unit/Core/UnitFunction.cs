@@ -433,6 +433,10 @@ public abstract class UnitFunction : Unit
 				VisionStat.suspiciousMoveBoostTimers.Enqueue(UnityEngine.Time.time + VisionMath.SuspiciousMoveBoostDurationSeconds);
 
 			PropagationSystem.EmitSound(Session, SoundType.Movement, position, currentFloor, this);
+
+			// 지도 보고: 문 타일에 들어섰다 = 통과(개방·발견 포함). 문 너머 연결이 확인된다(지도 명세 2장).
+			if (this is Human mover && Session != null && Session.objectGrid.TryGetValue(new Vector3Int(position.x, position.y, currentFloor), out InteractableObject steppedObj))
+				MapObservation.OnDoorPassed(mover, steppedObj);
 		}
 
 		if (this.Generate != null)
@@ -586,7 +590,7 @@ public abstract class UnitFunction : Unit
 		float danger = human.Knowledge.GetPersonalDanger(human, enemy);
 		float interest = human.Knowledge.GetPersonalInterest(human, enemy);
 		var map = human.personalMap;
-		map.ObserveMonster(enemy.name, tile, danger, interest);
+		map.ObserveMonster(enemy.name, tile, danger, interest, InfoType.DirectWitness, null, enemy.unitType != null ? enemy.unitType.typeName : null);
 		map.ObserveUnitInRoom(roomId, false, enemy.name, danger, interest);
 		FleeSystem.OnMonsterSpotted(human, enemy); // 직접 정확 인지한 몬스터의 조우 충격(후퇴도주 4장) — 소리·보고·함정 확인은 이 지점을 지나지 않아 발동하지 않는다
 		// "적이다!!!" 외침은 여기서 하지 않는다 — 적 위치 전파를 실시하는 시점(PropagationSystem.PropagateEnemySighting)에서만 한다(2026-11-04 사용자 요청). 전투 진입 명령은 따로 없고 각자 판단한다.
@@ -691,7 +695,11 @@ public abstract class UnitFunction : Unit
 			if (terrainObserver != null)
 			{
 				int terrainRevisionBefore = terrainObserver.personalMap.TerrainRevision;
-				bool isFirstReveal = terrainObserver.personalMap.RevealTile(revealedTile, tileIsWall);
+				// 건물·구조물이 막은 칸은 길찾기엔 벽이지만 보고 기록엔 바닥이다(시설이 공용 지도에 벽으로 그려지지 않게).
+				bool structureOnly = tileIsWall && tile.name != "Wall";
+				bool isFirstReveal = terrainObserver.personalMap.RevealTile(revealedTile, tileIsWall, structureOnly);
+				// 보고용 사실: 방 소속·거점 표본, 시설 목격, 이미 아는 대상의 재확인(있음/비었음).
+				MapObservation.NoteTileSeen(terrainObserver, revealedTile, tile.isStructureExist);
 				// 새로 알게 된 벽이 캐시한 이동 경로 위면 다음 걸음에 경로를 다시 계산한다(매 패스 모든 타일을 조회하지 않도록 지형이 실제로 바뀐 벽에서만).
 				if (tileIsWall && terrainObserver.personalMap.TerrainRevision != terrainRevisionBefore)
 					MovementAlgorithm?.OnTileBecameWall(this, new Vector2Int(x, y));
@@ -707,7 +715,11 @@ public abstract class UnitFunction : Unit
 				if (Session != null && Session.objectGrid.TryGetValue(revealedTile, out InteractableObject obj))
 				{
 					// 시야로 확인한 문은 파티가 전파할 수 있는 정보로 원장에 올린다(05번 7장) — 인지 판정과 무관하며 '아는 문' 판정(PropagationSystem.KnowsDoor)과 같은 기준이다.
-					if (obj.Tags != null && obj.Tags.Contains(DoorSystem.DoorTag)) terrainObserver.party?.KnownDoorObjects.TryAdd(obj.Id, obj.Position);
+					if (obj.Tags != null && obj.Tags.Contains(DoorSystem.DoorTag))
+					{
+						terrainObserver.party?.KnownDoorObjects.TryAdd(obj.Id, obj.Position);
+						MapObservation.OnDoorSeen(terrainObserver, obj); // 지도 보고: 문 발견(개방·통과와 별개 항목)
+					}
 					if (!obj.IsCollected && !terrainObserver.personalMap.IsObjectKnown(obj.Id))
 					{
 						if (inPerceptionRange)
@@ -1128,7 +1140,7 @@ public abstract class UnitFunction : Unit
 			if (!isSoundResponseStillApproaching && !currentAlertSearch.IsIndirectEnemyApproach)
 			{
 				var alertCfg = AIConfigLoader.Behavior;
-				float limit = currentAlertSearch.IsPostCombatSweep ? (alertCfg?.postCombatAlertSeconds ?? ExplorationMath.PostCombatAlertSeconds)
+				float limit = currentAlertSearch.IsPostCombatSweep ? (currentAlertSearch.PostCombatDurationOverride ?? alertCfg?.postCombatAlertSeconds ?? ExplorationMath.PostCombatAlertSeconds)
 					: currentAlertSearch.IsDeathSearch ? ExplorationMath.DeathSearchSeconds
 					: (alertCfg?.unidentifiedAttackSearchSeconds ?? ExplorationMath.UnidentifiedAttackSearchSeconds);
 				if (currentAlertSearch.ElapsedSeconds >= limit)
@@ -1213,6 +1225,10 @@ public abstract class UnitFunction : Unit
 			var inv = investigatorHuman.currentInvestigation;
 			inv.Progress01 = Mathf.Min(1f, inv.Progress01 + deltaTime / (AIConfigLoader.Behavior?.investigateDurationSeconds ?? ExplorationMath.InvestigateDurationSeconds));
 		}
+
+		// 비전투 시설 공격 채널링(회의록 12.02) — 코어·문과 같은 고정 초당 피해이며 인원 수만큼 합산된다. 공격 행동(FacilityAttackPerform)이 최근에 돌았고 인접해 있을 때만 이어진다.
+		if (this is Human facilityAttacker && Session != null && StatusEffects.State.stunDuration <= 0f && FacilityAttackSystem.CanDamage(facilityAttacker))
+			FacilityAttackSystem.ApplyChannelDamage(facilityAttacker, deltaTime);
 
 		// 오브젝트(코어/문) 공격 채널링 — TrapPhase.Destroying과 동일한 패턴. 자동 AI와 플레이어 명령
 		// 양쪽이 인접 도착 시 이 필드를 채우고, 대상이 파괴/전환/소멸될 때까지 매 프레임 데미지를 적용한다.

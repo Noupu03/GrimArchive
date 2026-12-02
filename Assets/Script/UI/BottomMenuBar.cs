@@ -49,6 +49,12 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         if (gameObject.GetComponent<WorkStatusPanel>() == null)
             gameObject.AddComponent<WorkStatusPanel>();
 
+        // 던전 미니맵(지도 설계명세서 v0.1 9장)과 인류 화면(7장) — 같은 방식으로 런타임에 붙인다(새 프리팹 없음).
+        if (gameObject.GetComponent<MinimapPresenter>() == null)
+            gameObject.AddComponent<MinimapPresenter>();
+        if (gameObject.GetComponent<HumanScreenUI>() == null)
+            gameObject.AddComponent<HumanScreenUI>();
+
         // debug "자원 조절" 떠 있는 창 — 같은 방식으로 런타임에 붙인다(새 프리팹 없음).
         _resourceWindow = gameObject.GetComponent<DebugResourceWindow>();
         if (_resourceWindow == null)
@@ -101,6 +107,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         if (GUIMouseUtil.IsMouseOverRect(GetBarRect())) return true;
         if (GUIMouseUtil.IsMouseOverRect(GetFloorPanelRect())) return true;
         if (_resourceWindow != null && _resourceWindow.IsMouseOver()) return true;
+        if (HumanScreenUI.IsMouseOverScreen() || MinimapPresenter.IsMouseOverMinimap()) return true; // 인류 화면·미니맵 위 입력이 월드 클릭(선택·이동 명령)으로 새지 않게
         return _activeCategory != MenuCategory.None && GUIMouseUtil.IsMouseOverRect(GetSubmenuBoundingRect());
     }
 
@@ -415,6 +422,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
     {
         int revealedCount = CountRevealedFloors();
         if (revealedCount == 0) return new Rect(0f, 0f, 0f, 0f);
+        if (HumanScreenUI.IsAvailable) revealedCount++; // 층 전환 목록 맨 아래의 "인류 화면" 항목
 
         float height = revealedCount * FloorPanelButtonHeight + (revealedCount - 1) * FloorPanelGap;
         float y = (Screen.height - height) * 0.5f;
@@ -468,6 +476,13 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
                 CameraController.Instance?.GoToFloor(f);
             }
             y += FloorPanelButtonHeight + FloorPanelGap;
+        }
+
+        // 인류 화면(지도 설계명세서 v0.1 1-1·7장) — 침공군 정찰 해석 연구를 마치면 층 전환 목록에서 들어간다.
+        if (HumanScreenUI.IsAvailable)
+        {
+            Rect rect = new Rect(panelRect.x, y, FloorPanelButtonWidth, FloorPanelButtonHeight);
+            if (GUIMenuStyleUtil.DrawFlatButton(rect, "인류 화면", HumanScreenUI.IsOpen)) HumanScreenUI.Toggle();
         }
     }
 
@@ -617,6 +632,12 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         items.Add(new SubmenuItem("선택 유닛의 방 → 인류 기초 거점", false, humanSelected && occupation != null, () => occupation.DebugMakeBase(((Human)_inputManager.selectedUnit).currentRoom, defense: false)));
         items.Add(new SubmenuItem("선택 유닛의 방 → 인류 방어 거점", false, humanSelected && occupation != null, () => occupation.DebugMakeBase(((Human)_inputManager.selectedUnit).currentRoom, defense: true)));
         items.Add(SubmenuItem.Header("코어 · 점령 확인"));
+
+        // 지도 확인(지도 설계명세서 v0.1): 연구를 기다리지 않고 인류 화면·공용 지도 열람을 바로 연다. 보고는 인류가 던전 바깥(0층 대기 공간)으로 퇴장할 때 쌓인다.
+        ResourceManager resources = ResourceManager.Instance;
+        bool mapUnlocked = resources != null && resources.ResearchLedger.IsHumanMapViewUnlocked;
+        items.Add(new SubmenuItem(mapUnlocked ? "■ 인류 화면·지도 열람 해금됨" : "인류 화면·지도 열람 즉시 해금", mapUnlocked, resources != null && !mapUnlocked, () => resources.ResearchLedger.DebugUnlockHumanMapView()));
+        items.Add(SubmenuItem.Header("지도 확인"));
         return items;
     }
 

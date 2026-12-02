@@ -166,6 +166,7 @@ public class NavigationFSMState : IFSMState
 		// 던전 입구 시퀀스 중이었다면 실제로 층을 건너는 이 순간 개인별로 해제한다 — 파티 전체가 건널 때까지 기다리지 않는다(DungeonEntranceSystem.Finish() 참고). 평소 계단 이동엔 항상 false였던 값이라 무해한 재대입이다.
 		human.isInDungeonEntranceSequence = false;
 		human.Generate?.TriggerAnim(human, AnimSlot.UseStairs);
+		MapObservation.OnStairsCrossed(human, fromFloor, stairPos, toFloor, arrivePos); // 지도 보고: 층 연결을 직접 건너서 확인했다
 		return BTStatus.Success;
 	}
 

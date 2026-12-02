@@ -90,7 +90,7 @@ public static class InternalWorkRules
 }
 
 // ── 바닥에 겹쳐 놓인 시체의 선택 순서(2-8-표2) ──
-// 영혼 파편 총가치(기본 + 진화 추가분) → 생명 에너지 → 먼저 놓인 순. 겹친 시체도 각 개체의 크기·종류·보상·부패·입고 배정을 유지하는 독립 대상이다.
+// 영혼 파편 총가치(기본 + 진화 추가분) → 생명 에너지 → 먼저 놓인 순. 겹친 시체도 각 개체의 크기·종류·보상·입고 배정을 유지하는 독립 대상이다.
 public static class FloorCorpseOrder
 {
 	public static double SoulValue(CorpseRecord c)

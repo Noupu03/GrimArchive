@@ -57,6 +57,16 @@ public class CameraController : MonoBehaviour
         return false;
     }
 
+    // 던전 미니맵 클릭·드래그 — 지금 보는 층의 월드 좌표로 카메라만 옮긴다(층 범위 안으로 제한). 선택·명령·시야 개방과 무관하다(지도 설계명세서 v0.1 9-표1).
+    public void FocusOn(Vector2 worldPos)
+    {
+        Vector3 pos = transform.position;
+        pos.x = worldPos.x;
+        pos.y = worldPos.y;
+        if (_floorViewInitialized) pos = ClampToCurrentFloorBounds(pos);
+        transform.position = pos;
+    }
+
     // 특정 층으로 즉시 이동(맵 메뉴 버튼용) — 절대 인덱스를 받는다. 층 전환은 이 메서드뿐이다.
     public void GoToFloor(int floorIndex)
     {
@@ -110,7 +120,7 @@ public class CameraController : MonoBehaviour
         if (GameInputScheme.MoveLeft)  pos.x -= move;
 
         float scroll = GameInputScheme.ZoomDelta;
-        if (scroll != 0.0f)
+        if (scroll != 0.0f && !HumanScreenUI.IsOpen) // 인류 화면의 지도가 휠을 쓰는 동안 던전 카메라는 줌하지 않는다
         {
             Camera.main.orthographicSize -= scroll * zoomSpeed;
             Camera.main.orthographicSize = Mathf.Clamp(Camera.main.orthographicSize, minZoom, maxZoom);

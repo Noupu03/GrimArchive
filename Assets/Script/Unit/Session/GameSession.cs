@@ -53,6 +53,12 @@ public class GameSession : NativeRoutine, IOffenseQuery
     public OccupationSystem Occupation { get; private set; }
     // 배치모드 서비스
     public DefensePlacementSystem Defense { get; private set; }
+    // 지도 보고 접수·정산·출정 지급과 인류 공용 지도(지도 설계명세서 v0.1) — OutsideExitSystem·MapSortieSystem이 GameSession.Instance.MapSettlement로 접근한다.
+    [Inject] public MapSettlementSystem MapSettlement { get; set; }
+    // 플레이어가 아는 지형(방 단위 알려짐/보임) — 던전 미니맵과 플레이어 소속 몬스터의 길찾기 지형이 읽는다(지도 설계명세서 v0.1 9·9-1장).
+    [Inject] public PlayerKnownTerrain PlayerTerrain { get; set; }
+    private PlayerKnownTerrainView _playerTerrainView;
+    public PlayerKnownTerrainView PlayerTerrainView => _playerTerrainView ??= (PlayerTerrain != null && cmap != null ? new PlayerKnownTerrainView(PlayerTerrain, cmap) : null);
 
     // 오브젝트 스폰(SpawnObject)·시작 건물 배치가 동기로 쓰는 스프라이트 — Initialize가 LoadObjectSpritesAsync로 먼저 불러 둔다.
     private Sprite _trapSprite;
@@ -197,6 +203,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         public override async UniTask Initialize(CancellationToken cts)
     {
         Haare.Util.Logger.LogHelper.Log(Haare.Util.Logger.LogHelper.GAME, "GameSession: Initialize START");
+        OutsideExitSystem.Reset(); // 지도 보고: 이전 세션의 퇴장 대기 대원 이름을 비운다
         try {
             // UIManager는 Haare ICustomPanel로 편입되어 VContainer에 등록되지 않는다
             // (GameUIPresenter.BootSequence가 로드) — 여기서 Resolve<UIManager>()하면 예외가 난다.
@@ -703,8 +710,8 @@ public class GameSession : NativeRoutine, IOffenseQuery
         RoomClear?.Tick(Time.deltaTime);
         Occupation?.Tick(Time.deltaTime);
         Defense?.Tick(Time.unscaledDeltaTime); // 일시정지 중에도 건설 예약 충돌을 점검한다
+        PlayerTerrain?.Tick(this); // 플레이어가 아는 방(소유·아군·인접)을 실시간 간격으로 갱신한다
         TickCoreRegen();
-        TickCorpseDecay(Time.deltaTime);
     }
 
     // 코어 자동 회복(DoorSystem.UpdateProcess의 문 회복 로직과 대칭). 공격 중인 코어는 UnitFunction.OnUpdate가 매 프레임 TimeSinceLastDamaged를 리셋하므로 회복 지연시간을 넘기지 못한다.
@@ -822,6 +829,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     {
         if (u != null) _combatEventService?.RecordKillWeightEvent(u, units);
         Defense?.OnUnitDied(u); // 방어 위치·예약 제거
+        if (u is Human deadHumanForMap && deadHumanForMap.hp <= 0f) OutsideExitSystem.OnMemberDied(deadHumanForMap); // 지도 보고: 퇴장 전 사망은 미전달 — 정산엔 결과 결정으로 알린다
         
         if (u != null && u.Health.hp <= 0)
         {
@@ -901,7 +909,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             float deathAnimSeconds = 0f;
             if (insideCorpsePending)
             {
-                // 배출 대기 - 시체는 아직 필드에 없다. 부패는 계속되고 시설 둘레 공간이 비면 밖으로 나온다.
+                // 배출 대기 - 시체는 아직 필드에 없다. 시설 둘레 공간이 비면 밖으로 나온다.
                 insideFacilityOfDead?.PendingInsideCorpses.Add(corpse);
             }
             else
@@ -1746,6 +1754,40 @@ public class GameSession : NativeRoutine, IOffenseQuery
         SpawnObject(obj, Color.magenta);
     }
 
+    // 인류가 시설을 부수면 그 자리에 회수물이 남는다(회의록 12.02) — 풋프린트가 2×2 이상이면 2개분(CarryMath). 풋프린트 안 빈 칸 → 둘레 빈 칸 순으로 놓는다.
+    public InteractableObject SpawnFacilityLoot(Vector3Int origin, Vector2Int footprint)
+    {
+        if (cmap == null || cmap.map.floors == null) return null;
+        Vector3Int? spot = FindFacilityLootSpot(origin, footprint);
+        if (!spot.HasValue) return null;
+
+        string objId = "FacilityLoot_" + System.Guid.NewGuid().ToString().Substring(0, 4);
+        InteractableObject obj = new InteractableObject(objId, spot.Value, 120f, 0f, new List<string> { "Object/Passable/Loot" });
+        obj.CarryUnits = CarryMath.FacilityLootUnits(footprint);
+        SpawnObject(obj, Color.magenta);
+        return obj;
+    }
+
+    private Vector3Int? FindFacilityLootSpot(Vector3Int origin, Vector2Int footprint)
+    {
+        for (int ring = 0; ring <= 2; ring++) // 0 = 풋프린트 안, 1~2 = 둘레
+        {
+            for (int dx = -ring; dx < footprint.x + ring; dx++)
+            {
+                for (int dy = -ring; dy < footprint.y + ring; dy++)
+                {
+                    bool insideFootprint = dx >= 0 && dx < footprint.x && dy >= 0 && dy < footprint.y;
+                    if (ring == 0 ? !insideFootprint : insideFootprint) continue;
+                    var p = new Vector3Int(origin.x + dx, origin.y + dy, origin.z);
+                    if (objectGrid.ContainsKey(p)) continue;
+                    if (!cmap.IsStaticTileWalkable(origin.z, new Vector2Int(p.x, p.y))) continue;
+                    return p;
+                }
+            }
+        }
+        return null;
+    }
+
     // 03문서 9장 함정 대응 테스트용 — 정식 배치 시스템(레벨 구조 문서 부재) 대신 수동 스폰 훅만
     // 둔다. BaseDanger>0으로 스폰해야 Goal_TrapResponse가 반응한다(다른 오브젝트는 BaseDanger=0).
     public void SpawnTrapAt(Vector3Int gridPos)
@@ -1844,7 +1886,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     // 새 웨이브 시작마다 호출한다.
     public const int CorpseDespawnAfterWaves = 2;
 
-    // ── 자원 경제 · 유닛 생산 v0.2 연결 헬퍼 (시체 정제 데이터 · 부패 진행 · 시작방 초기 배치) ──
+    // ── 자원 경제 · 유닛 생산 v0.2 연결 헬퍼 (시체 정제 데이터 · 시작방 초기 배치) ──
 
     private static CorpseRecord BuildCorpseEconomyData(string corpseId, Unit u)
     {
@@ -1873,46 +1915,8 @@ public class GameSession : NativeRoutine, IOffenseQuery
             ConfiguredRefineSoulReward = cfgSoul,
             GivesBaseSoulShard = !u.IsPlayerMonsterFaction,
             CumulativeBaseEvolutionSoulCost = u.cumulativeBaseEvolutionSoulCost,
-            FullDecayDurationSeconds = 180.0,
             BaseRefineDurationSeconds = 8.0,
         };
-    }
-
-    private void TickCorpseDecay(float dt)
-    {
-        if (dt <= 0f || Time.timeScale < 0.01f || isPaused) return;
-
-        foreach (var kv in objectGrid)
-        {
-            InteractableObject obj = kv.Value;
-            if (obj == null) continue;
-            obj.CorpseEconomyData?.TickFieldOrCarryDecay(dt);
-            if (obj.CoexistingObjects != null)
-            {
-                for (int i = 0; i < obj.CoexistingObjects.Count; i++)
-                    obj.CoexistingObjects[i]?.CorpseEconomyData?.TickFieldOrCarryDecay(dt);
-            }
-        }
-
-        if (units == null) return;
-        for (int i = 0; i < units.Count; i++)
-        {
-            Unit u = units[i];
-            if (u == null || u.hp <= 0f || u.carriedCorpse == null) continue;
-            bool hit100 = u.carriedCorpse.TickFieldOrCarryDecay(dt);
-            if (hit100 || !u.carriedCorpse.CanBeRefined)
-            {
-                // 명세서 v0.2 12-표2: 운반 중 부패 100% 도달 시 내려놓고 운반 명령을 종료한다.
-                u.targetRefineryForCarry?.Refinery.CancelIncomingReservation(u.carriedCorpse.CorpseId);
-                _buildingManager?.DropCorpseToField(u.carriedCorpse, new Vector3Int(u.position.x, u.position.y, u.currentFloor), livingCarrier: u, carrierCorpseOnSameTile: null);
-                u.carriedCorpse = null;
-                u.targetRefineryForCarry = null;
-                u.suppressEconomyCommandHook = true;
-                u.ClearPlayerCommand();
-                u.suppressEconomyCommandHook = false;
-                NoticeCenter.Instance?.PushMomentary("운반 중 시체 부패가 100%에 도달하여 내려놓았습니다.", NoticeCenter.WarningColor);
-            }
-        }
     }
 
     // 명세서 v0.2 25-1-표1: 시작방에 첫 시체 보관·정제 통합시설과 작업 특화 몬스터가 함께 존재하도록 배치한다.
@@ -1976,7 +1980,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
 
     public void DespawnCorpsesForNewWave(int currentWaveNumber)
     {
-        // 명세서 v0.2 14-표1: 부패 100%에 도달한 시체도 자동 소멸하지 않고 정제 불가 장애물로 남는다.
+        // 시체는 웨이브가 지나도 자동 소멸하지 않는다(명세서 v0.2 14-표1 — 회의록 12.02로 부패 시스템 자체가 제거됐다). 아래 정리 로직은 일부러 꺼 둔 상태다.
         if (currentWaveNumber >= 0) return;
         List<Vector3Int> toRemove = null;
         foreach (var kv in objectGrid)

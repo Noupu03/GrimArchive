@@ -676,7 +676,7 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
                 CorpseRecord c = refState.WaitingCorpses[i];
                 ButtonRow row = BeginButtonRow();
                 bool eject = RowButton(ref row, "반출", 48f);
-                RowLabel(row, $"{c.DisplayName} (부패 {c.Decay01 * 100f:F0}%)");
+                RowLabel(row, c.DisplayName);
                 if (eject)
                 {
                     _buildingManager?.EjectSingleWaitingCorpse(b, c.CorpseId);
@@ -821,13 +821,13 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
         Body($"원본: {c.DisplayName} ({c.OriginFaction})");
         if (!c.CanBeRefined)
         {
-            Body("부패도 100% — 정제 불가 (장애물로 잔존)");
+            Body("정제할 수 없는 시체 (장애물로 잔존)");
         }
         else
         {
             var reward = CorpseRefineMath.CalculateReward(c);
-            Body($"부패도 {c.Decay01 * 100f:F0}% · 예상 정제 보상 생명 에너지 {reward.LifeEnergy:F0}, 영혼 파편 {reward.TotalSoulShard:F0}");
-            Caption("보관시설에 넣으면 부패가 멈춥니다 · 아군을 고른 뒤 우클릭해 회수·운반");
+            Body($"예상 정제 보상 생명 에너지 {reward.LifeEnergy:F0}, 영혼 파편 {reward.TotalSoulShard:F0}");
+            Caption("아군을 고른 뒤 우클릭해 보관·정제 시설로 회수·운반");
         }
 
         if (obj.CoexistingObjects != null && obj.CoexistingObjects.Count > 0)

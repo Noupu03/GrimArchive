@@ -25,6 +25,9 @@ public class InteractableObject
     // Corpse/WipeoutTrace는 확인 즉시 흥미도 0으로 가는 단일 단계라 이 필드를 안 쓴다.
     public bool IsInvestigated;
 
+    // 인류가 이 회수물을 들 때 차지하는 소지 한도 개분(회의록 12.02) — 일반 회수물·시체 1, 2×2 이상 시설의 파괴 회수물 2(CarryMath.FacilityLootUnits).
+    public int CarryUnits = 1;
+
     // 시체/전리품 등을 구분하기 위한 태그
     public List<string> Tags = new List<string>();
     // 시체(흔적)인 경우, 원인 제공자의 위험도 단계
@@ -100,7 +103,7 @@ public class InteractableObject
     // 목책 전용 — 같은 기초 시설에 속한 문. 그 문이 열려 있는 동안 목책도 통과할 수 있다(문 안쪽 한 칸에 서는 목책이 열린 문을 따라 들어오는 흐름을 막지 않게). 파괴된 문(IsCollected)이면 연결이 끊긴 것이다.
     public InteractableObject LinkedGateDoor;
 
-    // 명세서 v0.2 11~14항: 시체 부패율·진영 출처·정제 보상·누적 기준 진화 비용을 보관한다.
+    // 명세서 v0.2 11~14항: 시체 진영 출처·정제 보상·누적 기준 진화 비용을 보관한다(시체 부패는 회의록 12.02로 제거됐다).
     public CorpseRecord CorpseEconomyData;
 
     // 명세서 v0.2 20-2·20-3항: 이동용 분해 완료 후 낙하한 1타일 분해 시설 오브젝트의 보존 페이로드.

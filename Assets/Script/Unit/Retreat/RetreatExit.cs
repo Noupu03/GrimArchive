@@ -29,16 +29,19 @@ public static class RetreatExit
 		return BTStatus.Running;
 	}
 
-	// 던전 밖 이탈의 공통 마무리 — 후퇴 출구 이동과 웨이브 승리 퇴각(HumanWaveManager.RetreatMemberToFloor0)이 같이 쓴다. 기록 전달(명세서 10장: 생환자가 던전 밖으로 전달한 기록만 전역에 반영), 파티에서 제외, 침공 단위 상태 초기화.
+	// 0층 도착(귀환)의 공통 마무리 — 후퇴 출구 이동과 웨이브 승리 퇴각(HumanWaveManager.RetreatMemberToFloor0)이 같이 쓴다. 파티에서 제외, 침공 단위 상태 초기화, 잔해 반출.
+	// 기록 전달(명세서 10장)과 지도 보고 접수는 여기서 하지 않는다 — 0층에서 던전 바깥으로 완전히 퇴장할 때(OutsideExitSystem.CompleteOutside, 지도 설계명세서 v0.1 5장) 접수한다.
 	public static void Complete(Human member)
 	{
 		if (member == null) return;
 		member.ClearInteractionProgress(); // v0.6 9-9장: 웨이브를 떠나는 시점에 조사·해제 진행도 제거(생존자는 재사용된다)
-		member.Knowledge?.DeliverRecords(member);
+		member.carriedUnits = 0; // 들고 있던 회수물은 던전 밖으로 반출된다(회의록 12.02 소지 한도)
+		member.ClearFacilityAttack();
+		OutsideExitSystem.OnArrivedFloor0(member); // 퇴장 전 상태로 만든다(걷기 끄면 즉시 퇴장 = 예전 동작)
 		member.Session?.Core?.Salvage.OnExported(member); // 코어 잔해를 들고 나갔다면 반출 성공(코어 점령 v0.2 7·8장) — 후퇴·도주로 나간 경우도 같다
 		member.party?.OnMemberExited(member);
 		FleeSystem.ResetForNewInvasion(member);
-		LogHelper.Log(LogHelper.GAME, $"[후퇴] {member.name}이(가) 던전 밖으로 나갔습니다(기록 전달 완료)");
+		LogHelper.Log(LogHelper.GAME, $"[후퇴] {member.name}이(가) 0층으로 돌아왔습니다(던전 바깥 퇴장 전 — 기록은 퇴장 때 전달)");
 		GrimArchive.Wave.HumanWaveManager.Instance?.OnMemberLeftDungeon(member);
 	}
 }

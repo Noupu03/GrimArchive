@@ -33,9 +33,16 @@ public class TacticalFSMState : IFSMState
 			bool restInserted = restConfigured;
 			// FocusPursuit도 설정 에셋에 항목이 없으면(예전에 만든 에셋) 경계 바로 위에 자동 삽입한다.
 			bool pursuitInserted = cfg.order.Exists(e => e.behavior == TacticalBehaviorType.FocusPursuit);
+			// FacilityAttack도 설정 에셋에 항목이 없으면(예전에 만든 에셋) 코어/문 공격 바로 위에 자동 삽입한다.
+			bool facilityInserted = cfg.order.Exists(e => e.behavior == TacticalBehaviorType.FacilityAttack);
 			foreach (var entry in cfg.order)
 			{
 				if (!entry.enabled || !nodes.TryGetValue(entry.behavior, out var node)) continue;
+				if (!facilityInserted && (entry.behavior == TacticalBehaviorType.CoreAttack || entry.behavior == TacticalBehaviorType.DoorAttack))
+				{
+					children.Add(nodes[TacticalBehaviorType.FacilityAttack]);
+					facilityInserted = true;
+				}
 				if (!pursuitInserted && entry.behavior == TacticalBehaviorType.Alert)
 				{
 					children.Add(nodes[TacticalBehaviorType.FocusPursuit]);
@@ -49,6 +56,7 @@ public class TacticalFSMState : IFSMState
 				children.Add(node);
 			}
 			if (!restInserted) children.Add(nodes[TacticalBehaviorType.Rest]);
+			if (!facilityInserted) children.Add(nodes[TacticalBehaviorType.FacilityAttack]);
 			if (!pursuitInserted) children.Insert(0, nodes[TacticalBehaviorType.FocusPursuit]); // 경계 항목이 설정에 없을 때의 안전한 자리 — 조건이 맞을 때만 동작하므로 다른 행동을 막지 않는다
 			children.Add(_fallbackRunning);
 			_bt = new BTSelector(children.ToArray());
@@ -67,6 +75,7 @@ public class TacticalFSMState : IFSMState
 				nodes[TacticalBehaviorType.Investigate],
 				nodes[TacticalBehaviorType.Wait],
 				// nodes[TacticalBehaviorType.Formation],
+				nodes[TacticalBehaviorType.FacilityAttack],
 				nodes[TacticalBehaviorType.CoreAttack],
 				nodes[TacticalBehaviorType.DoorAttack],
 				_fallbackRunning
@@ -169,6 +178,12 @@ public class TacticalFSMState : IFSMState
 				new BTCondition(HasDoorAttackTarget),
 				new BTLeaf(MoveToDoorAttack),
 				new BTLeaf(DoorAttackPerform)
+			),
+			// 비전투 시설 공격(회의록 12.02) — 문·코어와 같은 채널링. 대상 선택·유지·중단 규칙은 FacilityAttackSystem/FacilityAttackMath.
+			[TacticalBehaviorType.FacilityAttack] = new BTSequence(
+				new BTCondition(HasFacilityAttackTarget),
+				new BTLeaf(MoveToFacilityAttack),
+				new BTLeaf(FacilityAttackPerform)
 			)
 		};
 	}
@@ -196,6 +211,7 @@ public class TacticalFSMState : IFSMState
 		if (NeedsCoreInvestigation(unit)) return p; // 코어 조사자는 조사를, 나머지는 조사가 끝날 때까지 기다림
 		if (HasSalvageTarget(unit)) return p;
 		if (HasDoorAttackTarget(unit)) return p;
+		if (HasFacilityAttackTarget(unit)) return p;
 		return 0f;
 	}
 
@@ -268,6 +284,8 @@ public class TacticalFSMState : IFSMState
 	{
 		if (!(unit is Human human)) return false;
 		if (human.playerAttackTarget != null || (human.playerMoveTarget.HasValue && human.isManualMoveCommand)) return false;
+		// 시설을 공격하는 중에는 조사가 새치기하지 않는다 — 공격 중에는 현재 대상을 유지한다(회의록 12.02).
+		if (human.currentInvestigation == null && human.IsFacilityAttackEngaged) return false;
 		// 시작 전 조사는 집결 대기·공동 이동·코어 보고·귀환 중엔 시작하지 않는다(진행 중 조사는 영향 없음).
 		if (human.currentInvestigation == null && human.currentWait != null &&
 			(human.currentWait.Reason == WaitReason.AwaitingPartyAtRallyPoint ||
@@ -765,6 +783,8 @@ public class TacticalFSMState : IFSMState
 		}
 		// 코어 조사는 파티 기록으로 따로 처리한다(코어 점령 v0.2 10-1장).
 		if (obj.Tags != null && obj.Tags.Contains(GameSession.CoreTag)) return CoreInvestigatePerform(human, inv, obj);
+		// 몬스터 시체는 조사 단계 없이 바로 회수할 수 있다(회의록 12.02) — 인류 시체만 사망 원인 확인을 위해 조사한다.
+		if (obj.Tags != null && obj.Tags.Exists(t => t.Contains("Corpse")) && !obj.Tags.Contains("Human")) obj.IsInvestigated = true;
 		// 이미 조사 완료 → PickUpObject로 넘어간다
 		if (obj.IsInvestigated) return BTStatus.Success;
 
@@ -787,7 +807,7 @@ public class TacticalFSMState : IFSMState
 				if (m == null || m == human || m.hp <= 0) continue;
 				if (!PropagationSystem.CanPropagate(human, m)) continue;
 				if (!m.personalMap.IsObjectKnown(obj.Id))
-					m.personalMap.RegisterObject(obj.Id, obj.Position, obj.BaseDanger, obj.BaseInterest, obj.Tags, obj.CauserStage);
+					m.personalMap.RegisterObject(obj, InfoType.Indirect, MapObservation.OriginalTimeOf(human, obj.Id));
 				m.personalMap.OnObjectInvestigated(obj.Id);
 			}
 		}
@@ -825,14 +845,24 @@ public class TacticalFSMState : IFSMState
 		}
 
 		bool isLoot = obj.Tags.Exists(t => t.Contains("Loot"));
-		if (isLoot)
+		bool isCorpseItem = obj.Tags.Exists(t => t.Contains("Corpse"));
+		if (isLoot || isCorpseItem)
 		{
+			// 소지 한도(회의록 12.02) — 들 수 없으면 남겨 두고 위치·상태를 다른 대원에게 전파한다.
+			if (!human.CanCarryMore(Mathf.Max(1, obj.CarryUnits)))
+			{
+				LeaveRecoverableBehind(human, obj);
+				human.currentInvestigation = null;
+				human.currentAlertSearch = null;
+				return BTStatus.Success;
+			}
 			human.Generate?.TriggerAnim(human, AnimSlot.PickUp);
-			SpeechSystem.Say(human, SpeechId.LootPicked);
+			if (isLoot) SpeechSystem.Say(human, SpeechId.LootPicked);
 			human.Session.CollectObject(inv.TargetPosition);
 			human.collectedObjects.Add(obj.Id);
+			human.carriedUnits += Mathf.Max(1, obj.CarryUnits);
 			human.personalMap.OnObjectCollected(obj.Id); // 방금 직접 수거 — 스스로도 기록
-			human.party?.Quota.OnRecovered(obj.Id); // 회수 수량(조사 완료와 별개)
+			if (isLoot) human.party?.Quota.OnRecovered(obj.Id); // 회수 수량(조사 완료와 별개) — 시체는 임무 수량에 세지 않는다
 			// 수거 사실도 조사 완료 전파와 같이 일반 전파 조건을 거쳐야 다른 파티원이 안다(범위 밖은 모름).
 			if (human.party != null)
 			{
@@ -842,12 +872,12 @@ public class TacticalFSMState : IFSMState
 				{
 					if (m == null || m == human || m.hp <= 0) continue;
 					if (!PropagationSystem.CanPropagate(human, m)) continue;
-					m.personalMap.OnObjectCollected(obj.Id);
+					m.personalMap.OnObjectCollected(obj.Id, InfoType.Indirect, MapClock.Now);
 				}
 			}
 			// 루팅 완료 → 탈출 시도. 06 문서(도주·후퇴) 미작성이므로 스텁:
 			// pendingStairTargetFloor를 위 층으로 세팅해 기존 Stairs 브랜치가 계단 이동을 처리한다.
-			if (!human.pendingStairTargetFloor.HasValue)
+			if (isLoot && !human.pendingStairTargetFloor.HasValue)
 				human.pendingStairTargetFloor = human.currentFloor + 1;
 		}
 		human.currentInvestigation = null;
@@ -855,12 +885,89 @@ public class TacticalFSMState : IFSMState
 		return BTStatus.Success;
 	}
 
+	// 들 수 없어 남겨 둔 회수물 — 대상은 그대로 두고(조사 완료·미회수) 위치와 상태를 같은 파티 대원에게 전파한다(회의록 12.02). 더 들 수 있는 대원이 회수 후보(IsRecoverableLeftover)로 이어받는다.
+	private static void LeaveRecoverableBehind(Human human, InteractableObject obj)
+	{
+		obj.IsInvestigated = true;
+		human.personalMap.OnObjectInvestigated(obj.Id);
+		if (human.party == null) return;
+		human.party.KnownInvestigatedObjects[obj.Id] = obj.Position; // 범위 밖 파티원은 TickOngoingObjectPropagation이 나중에 채운다
+		foreach (var m in human.party.Members)
+		{
+			if (m == null || m == human || m.hp <= 0) continue;
+			if (!PropagationSystem.CanPropagate(human, m)) continue;
+			if (!m.personalMap.IsObjectKnown(obj.Id))
+				m.personalMap.RegisterObject(obj, InfoType.Indirect, MapObservation.OriginalTimeOf(human, obj.Id));
+			m.personalMap.OnObjectInvestigated(obj.Id);
+		}
+	}
+
+	// ── 비전투 시설 공격(회의록 12.02) ────────────────────────────
+
+	private static bool HasFacilityAttackTarget(Unit unit)
+		=> unit is Human human && FacilityAttackSystem.TryResolveTarget(human, out _);
+
+	// 시설에 인접 1칸까지 접근한다 — 문·코어 접근(MoveToDoorAttack)과 같은 정체 처리를 쓰되, 닿지 못하면 대상을 비우고 한동안 다시 고르지 않는다.
+	private static BTStatus MoveToFacilityAttack(Unit unit)
+	{
+		var human = (Human)unit;
+		if (!FacilityAttackSystem.TryResolveTarget(human, out BuildingData facility))
+		{
+			human.tacticalObjectAttackStuckTurns = 0;
+			return BTStatus.Failure;
+		}
+
+		if (FacilityAttackSystem.IsAdjacent(human.position, human.currentFloor, facility))
+		{
+			human.tacticalObjectAttackStuckTurns = 0;
+			return BTStatus.Success;
+		}
+
+		Vector2Int goal = FacilityAttackSystem.NearestTile(human.position, facility);
+		int distBefore = AIMovementHelper.ChebyshevDistance(human.position, goal);
+		AIMovementHelper.MoveTowardsPos(human, goal);
+		if (AIMovementHelper.ChebyshevDistance(human.position, goal) < distBefore)
+		{
+			human.tacticalObjectAttackStuckTurns = 0;
+			return BTStatus.Running;
+		}
+
+		if (AIMovementHelper.HasAnyStructurallyOpenAdjacentTile(human))
+		{
+			human.tacticalObjectAttackStuckTurns++;
+			int limit = AIConfigLoader.Behavior?.tacticalObjectAttackStuckTurnLimit ?? 4;
+			if (human.tacticalObjectAttackStuckTurns < limit) return BTStatus.Running;
+		}
+
+		// 닿을 수 없다 — 이 대상을 비우고 잠시 뒤에 다시 고른다.
+		human.tacticalObjectAttackStuckTurns = 0;
+		human.ClearFacilityAttack();
+		human.nextFacilityScanTime = Time.time + 5f;
+		return BTStatus.Failure;
+	}
+
+	// 채널링 유지 — 실제 피해는 UnitFunction.OnUpdate가 매 프레임 준다. 이 리프가 돌 때마다 활성 시각을 갱신하고, 돌지 않으면(집결 명령·교전에 밀림) 피해도 곧 멈춘다.
+	private static BTStatus FacilityAttackPerform(Unit unit)
+	{
+		var human = (Human)unit;
+		if (human.facilityAttackTarget == null) return BTStatus.Failure;
+		human.facilityAttackActiveUntil = Time.time + FacilityAttackMath.ActiveGraceSeconds;
+
+		Vector2Int face = FacilityAttackSystem.NearestTile(human.position, human.facilityAttackTarget);
+		if (face != human.position)
+		{
+			human.currentDir = SkillAction.GetDirection8(face - human.position);
+			human.Generate?.UpdateUnitSpriteForDirection(human);
+		}
+		return BTStatus.Running;
+	}
+
 	// ── 거점 휴식 ─────────────────────────────────────────────────
 
 	// Rest 분기가 설정 순서에서 아래에 놓이는 행동들 — 설정 에셋에 Rest 항목이 없을 때 자동 삽입 위치를 정한다.
 	private static bool IsBelowRest(TacticalBehaviorType type)
 		=> type == TacticalBehaviorType.Investigate || type == TacticalBehaviorType.Wait || type == TacticalBehaviorType.Formation
-			|| type == TacticalBehaviorType.CoreAttack || type == TacticalBehaviorType.DoorAttack;
+			|| type == TacticalBehaviorType.CoreAttack || type == TacticalBehaviorType.DoorAttack || type == TacticalBehaviorType.FacilityAttack;
 
 	private static bool IsResting(Unit unit) => unit is Human human && RetreatSystem.IsResting(human);
 

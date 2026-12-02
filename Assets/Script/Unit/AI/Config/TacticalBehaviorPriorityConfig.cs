@@ -33,6 +33,7 @@ public class TacticalBehaviorPriorityConfig : ScriptableObject
         new Entry { behavior = TacticalBehaviorType.Investigate,  enabled = true },
         new Entry { behavior = TacticalBehaviorType.Wait,         enabled = true },
         new Entry { behavior = TacticalBehaviorType.Formation,    enabled = false },
+        new Entry { behavior = TacticalBehaviorType.FacilityAttack, enabled = true },
         new Entry { behavior = TacticalBehaviorType.CoreAttack,   enabled = true },
         new Entry { behavior = TacticalBehaviorType.DoorAttack,   enabled = true },
     };
@@ -69,4 +70,6 @@ public enum TacticalBehaviorType
     Rest,
     // 인류 전용 — 집중 공격 지정 적을 직접 보다가 놓쳤을 때 마지막 확인 위치를 최대 5초(도착 후 확인 대기 3초 포함) 추적한다(리더 명령 12-2장). 전투(적을 보고 있음)가 아니라서 Combat이 아닌 Tactical이 맡고, 경계(Alert) 바로 위에 둔다. 설정 에셋에 항목이 없어도 TacticalFSMState가 이 자리에 자동 삽입한다(직렬화된 enum 값을 밀지 않으려 맨 뒤에 추가).
     FocusPursuit,
+    // 인류 전용 — 탐색·회수·소탕 파티의 대원이 조사 정보를 확보한 비전투 시설을 채널링으로 공격한다(회의록 12.02). 집결 명령(Wait)과 교전(Combat)에 밀리고, 조사(Investigate) 후보가 없을 때만 새 대상을 고른다. 설정 에셋에 항목이 없어도 TacticalFSMState가 코어/문 공격 바로 위에 자동 삽입한다(직렬화된 enum 값을 밀지 않으려 맨 뒤에 추가).
+    FacilityAttack,
 }

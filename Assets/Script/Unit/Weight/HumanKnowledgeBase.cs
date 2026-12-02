@@ -165,14 +165,34 @@ public class HumanKnowledgeBase
 	// 웨이브 종료 — 아직 던전 안에 있는 생존자의 기록을 반영하고(웨이브 종료 시점에 이미 밖으로 나간 인원은 이탈 때 DeliverRecords로 전달했다), 아직 전달되지 않은 나머지 기록(사망자·전달 못 한 인원)은 버린 뒤 웨이브 번호를 올린다.
 	public void OnWaveEnd(List<Unit> survivors)
 	{
-		var survivorNames = new HashSet<string>(survivors.Select(u => u.name));
+		// 던전에서 0층으로 돌아왔지만 아직 바깥으로 퇴장하지 않은 대원은 여기서 반영하지 않는다 — 보고는 0층 바깥 퇴장 때 접수된다(지도 설계명세서 v0.1 5장, OutsideExitSystem).
+		var survivorNames = new HashSet<string>(survivors.Where(u => u != null && !OutsideExitSystem.IsExitPending(u.name)).Select(u => u.name));
 		ReflectDelivered(_pendingIncidents.Where(e => survivorNames.Contains(e.ObserverUnitName)).ToList());
 
-		_pendingIncidents.Clear();
-		_deliveredByKey.Clear();
-		_deliveredAmount.Clear();
+		// 아직 퇴장하지 않은 대원의 대기 사건은 남기고(퇴장 때 접수), 사망자·전달 못 한 인원의 기록만 버린다.
+		_pendingIncidents.RemoveAll(e => !OutsideExitSystem.IsExitPending(e.ObserverUnitName));
 		CurrentWave++;
+		PruneDeliveredLedger();
 		TickWipeoutTraces();
+	}
+
+	// 마감 뒤에 들어오는 늦은 보고는 "이미 반영한 값과의 차액만" 반영해야 하므로(지도 명세 5-표1·6-1) 전달 장부를 웨이브마다 비우지 않고 일정 웨이브 동안 보존한다.
+	// 보존 웨이브 수는 문서에 없어 내부 판단(자리표시자)이다 — 지나면 그 사건의 늦은 보고는 새 사건으로 취급된다.
+	public const int LateReportRetentionWaves = 3;
+	private readonly Dictionary<(string incidentId, string targetId, WeightType weightType), int> _deliveredFirstWave = new();
+
+	private void PruneDeliveredLedger()
+	{
+		List<(string, string, WeightType)> expired = null;
+		foreach (var kv in _deliveredFirstWave)
+			if (CurrentWave - kv.Value >= LateReportRetentionWaves) (expired ??= new List<(string, string, WeightType)>()).Add(kv.Key);
+		if (expired == null) return;
+		foreach (var key in expired)
+		{
+			_deliveredFirstWave.Remove(key);
+			_deliveredByKey.Remove(key);
+			_deliveredAmount.Remove(key);
+		}
 	}
 
 	// ─────────────────────────── 후퇴도주 10장. 생환자의 기록 전달 ───────────────────────────
@@ -197,14 +217,16 @@ public class HumanKnowledgeBase
 			{
 				all = new List<IncidentEntry>();
 				_deliveredByKey[group.Key] = all;
+				_deliveredFirstWave[group.Key] = CurrentWave;
 			}
 			all.AddRange(group);
 
 			float amount = WeightMath.ComputeGlobalReflectionAmount(all);
 			float previous = _deliveredAmount.TryGetValue(group.Key, out float p) ? p : 0f;
 			float delta = amount - previous;
-			// 합산량이 줄어드는 재계산(평균이 낮아짐)은 이미 반영한 양을 되돌리지 않고 무시한다 — 증가분만 반영한다.
-			if (delta == 0f || (previous != 0f && Mathf.Sign(delta) != Mathf.Sign(amount))) continue;
+			// 이미 반영한 값과의 차액을 그대로 반영한다 — 반대 순서로 늦게 도착해 평균이 낮아지면 감소분도 반영한다(지도 명세 6-표1: 직접 목격 +3만 먼저 반영했다면 간접 +1.5 접수 때 최종 2.4에 맞춰 −0.6).
+			// 같은 보고를 다시 접수해도 합산량이 같아 차액은 0이다.
+			if (Mathf.Abs(delta) < 1e-6f) continue;
 
 			string targetId = group.Key.TargetId;
 			// 기록 당시 target.isSpecialUnit을 그대로 들고 온다 — _individuals.ContainsKey 추측은 호출 순서에 따라 틀릴 수 있다.
@@ -213,7 +235,7 @@ public class HumanKnowledgeBase
 			if (group.Key.WeightType == WeightType.Understanding)
 				ApplyUnderstandingGlobal(targetId, isIndividual, delta);
 			else if (group.Key.WeightType == WeightType.Danger)
-				ApplyDangerGlobal(targetId, isIndividual, delta);
+				ApplyDangerGlobal(targetId, isIndividual, delta, isCorrection: previous != 0f);
 			_deliveredAmount[group.Key] = amount;
 		}
 	}
@@ -285,7 +307,8 @@ public class HumanKnowledgeBase
 	}
 
 	// ─────────────────────────── 10장/11장/12장/12-1장. 위험도 전역 반영/조회 ───────────────────────────
-	private void ApplyDangerGlobal(string targetId, bool isIndividual, float delta)
+	// isCorrection: 같은 사건의 늦은 보고로 이미 반영한 값과의 차액을 맞추는 보정(지도 명세 6-표1 −0.6). 위험도 감소 이벤트의 하한(일반 3·보스 10)은 감소 "이벤트"에 걸린 규칙이라 보정에는 적용하지 않는다 — 안 그러면 3.0 → 2.4 같은 재계산이 하한에 막힌다.
+	private void ApplyDangerGlobal(string targetId, bool isIndividual, float delta, bool isCorrection = false)
 	{
 		bool isBossOrNemesis = isIndividual; // 개별 누적값을 갖는 대상 = 특수 유닛으로 취급
 		if (isIndividual)
@@ -293,6 +316,7 @@ public class HumanKnowledgeBase
 			var ind = GetOrCreateIndividual(targetId);
 			ind.DangerAccumulatedStored = delta >= 0f
 				? Mathf.Min(ind.DangerAccumulatedStored + delta, WeightMath.DangerMax)
+				: isCorrection ? Mathf.Max(ind.DangerAccumulatedStored + delta, WeightMath.DangerMin)
 				: WeightMath.ApplyDangerDecrease(ind.DangerAccumulatedStored, delta, isBossOrNemesis);
 		}
 		else
@@ -300,6 +324,7 @@ public class HumanKnowledgeBase
 			var sp = GetOrCreateSpecies(targetId);
 			sp.DangerAccumulatedStored = delta >= 0f
 				? Mathf.Min(sp.DangerAccumulatedStored + delta, WeightMath.DangerMax)
+				: isCorrection ? Mathf.Max(sp.DangerAccumulatedStored + delta, WeightMath.DangerMin)
 				: WeightMath.ApplyDangerDecrease(sp.DangerAccumulatedStored, delta, isBossOrNemesis);
 		}
 	}

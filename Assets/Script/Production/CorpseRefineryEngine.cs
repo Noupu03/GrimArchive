@@ -53,8 +53,6 @@ public sealed class CorpseRecord
 	public double CumulativeBaseEvolutionSoulCost;
 
 	public double BaseRefineDurationSeconds = 8.0;
-	public double FullDecayDurationSeconds = 180.0;
-	public double Decay01;
 	public bool IsSpeciesRefinable = true;
 	public bool IsInsideRefinery;
 	public long ArrivalSequence;
@@ -63,21 +61,8 @@ public sealed class CorpseRecord
 	// 시체 인구수는 항상 0이다(14-표1).
 	public int PopulationCost => 0;
 
-	public bool IsFullyDecayed => Decay01 >= 1.0 - 1e-9;
-
-	public bool CanBeRefined => IsSpeciesRefinable && !IsFullyDecayed;
-
-	// 필드 또는 운반 중일 때만 경과 게임 시간만큼 부패가 진행된다(시설 내부에서는 정지, 14-표1).
-	// 반환값이 true면 이번 틱에 부패 100%에 도달한 것이다(운반 중이면 즉시 낙하·종료, 12-표2).
-	public bool TickFieldOrCarryDecay(double deltaGameSeconds)
-	{
-		if (IsInsideRefinery || deltaGameSeconds <= 0.0 || IsFullyDecayed)
-			return false;
-
-		double duration = Math.Max(0.001, FullDecayDurationSeconds);
-		Decay01 = Math.Min(1.0, Decay01 + deltaGameSeconds / duration);
-		return IsFullyDecayed;
-	}
+	// 시체 부패 시스템은 회의록 12.02에서 제거됐다 — 시체는 시간이 지나도 변하지 않고, 정제 가능 여부는 종류(IsSpeciesRefinable)만 본다.
+	public bool CanBeRefined => IsSpeciesRefinable;
 }
 
 public static class CorpseRefineMath
@@ -234,7 +219,7 @@ public sealed class CorpseRefineryState
 			{
 				ejected = _waitingCorpses[i];
 				_waitingCorpses.RemoveAt(i);
-				ejected.IsInsideRefinery = false; // 기존 부패율 그대로 유지(13-2-표1, 14-표1)
+				ejected.IsInsideRefinery = false; // 반출된 시체는 필드 시체로 돌아간다(13-2-표1, 14-표1)
 				return true;
 			}
 		}

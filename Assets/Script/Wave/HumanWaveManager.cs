@@ -341,6 +341,7 @@ namespace GrimArchive.Wave
                 foreach (int index in survivorsByParty[p])
                 {
                     var survivor = livingSurvivors[index];
+                    OutsideExitSystem.CompleteOutside(survivor); // 아직 퇴장하지 않았더라도 대기 공간으로 돌아가는 순간 던전 바깥이다 — 보고를 접수한다
                     RetreatSystem.RecoverOutsideDungeon(survivor); // 던전 밖에서 쉰 만큼 회복(문서 미정 — 거점 휴식 완료 기준까지)
                     Vector2Int pos = FindSpawnPosInHiddenChunk(rowY);
                     Vector2Int survivorOldPos = survivor.position;
@@ -438,6 +439,20 @@ namespace GrimArchive.Wave
         private const int DungeonEntranceRoomEntryX = 24;        // 청크1/2 경계 — 대형 전체가 안개에서 떨어짐.
 
         private const int DungeonEntranceHiddenChunkSize = 12; // Floor_0.chunkSize — 숨은 청크는 x 0~11이다.
+        // 0층 "던전 바깥" = 이 숨은 청크(지도 설계명세서 v0.1 5장) — OutsideExitSystem이 퇴장 판정에 같은 크기를 쓴다(복제하지 않는다).
+        public const int OutsideWaitChunkSize = DungeonEntranceHiddenChunkSize;
+
+        // 던전 바깥(숨은 대기 청크) 안의 비어 있는 바닥 칸 — 0층으로 돌아온 대원이 걸어가는 목적지. 0층 계단 위치를 못 구하면 false.
+        public bool TryGetOutsideWaitTile(out Vector2Int tile)
+        {
+            tile = default;
+            if (targetSpawner?.waveData == null || !ResolveStairPositions()) return false;
+            tile = FindSpawnPosInHiddenChunk(floor0StairPos.y);
+            return true;
+        }
+
+        // 지금 출발하는 파티가 속한 웨이브 번호 — 입구 시퀀스가 StartWave(번호 증가)보다 먼저 끝날 수 있어 아직 Running이 아니면 다음 번호다.
+        private int DepartingWaveNumber => currentState == WaveState.Running ? WaveNumber : WaveNumber + 1;
 
         // 이전 웨이브 생존자까지 합류해 인원이 많아져도 한 행·한 칸에 겹쳐 서지 않도록, 중심에서 반경을 넓혀 가며 비어 있는 바닥 칸을 고른다(숨은 청크 안만 — 벽 칸·다른 유닛이 선 칸 제외). 이전엔 같은 행에서 무작위 5칸만 시도하고 실패하면 중앙 한 칸에 몰렸다.
         private Vector2Int FindSpawnPosInHiddenChunk(int rowY)
@@ -466,6 +481,9 @@ namespace GrimArchive.Wave
                 stagingUnits.Add(member);
                 if (arrivedParty == null) arrivedParty = member.party;
             }
+
+            // 지도 보고(지도 설계명세서 v0.1 11-1장): 출정 직전 접수분을 마감하고 출정 시점의 공용 지도를 지급한 뒤 출발을 확정한다.
+            if (arrivedParty != null) MapSortieSystem.DepartParty(GameSession.Instance?.MapSettlement, arrivedParty, DepartingWaveNumber);
 
             // 입구 시퀀스가 cooldownTimer보다 먼저 끝나면 파티 진행 상태가 비어 MonitorWave()가 '전멸'로 오판하므로 StartWave()와 같이 여기서도 만든다(재호출은 무해).
             if (arrivedParty != null)
@@ -700,7 +718,10 @@ namespace GrimArchive.Wave
                 if (spawned.Count > 0)
                 {
                     for (int i = 0; i < spawned.Count; i++)
+                    {
                         GetOrCreateRun(spawned[i], NextPlan != null && i < NextPlan.Parties.Count ? NextPlan.Parties[i] : null);
+                        MapSortieSystem.DepartParty(GameSession.Instance?.MapSettlement, spawned[i], WaveNumber); // 입구 연출 없이 즉시 출정하는 폴백도 같은 지급 경로를 지난다
+                    }
                     if (spawned[0].Members.Count > 0) exitAreaPos = spawned[0].Members[0].position;
 
                     // WaveGaugePanel이 이 플래그를 참조하므로 유지한다.

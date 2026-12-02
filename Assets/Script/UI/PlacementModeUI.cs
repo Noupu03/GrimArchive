@@ -2,7 +2,7 @@
 using UnityEngine;
 
 // 배치모드 OnGUI 화면. 기존 UI 규칙(GUIMenuStyleUtil·GUIMouseUtil·BottomLeftPanelStack, 새 프리팹 없음)을 따르고, 실제 시안은 별도 UI 작업이 정한다.
-// 프로젝트에 미니맵이 없어 '미니맵 위' 요소(범위 ON/OFF·배치 순서 칸·공통 버튼)는 우하단 열에 쌓는다.
+// '미니맵 위' 요소(범위 ON/OFF·배치 순서 칸·공통 버튼)는 우하단 열에 쌓는다 — 던전 미니맵(MinimapPresenter, 2026-12-02)이 그 열 아래를 차지하므로 미니맵 높이만큼 위로 올려 그린다.
 public sealed class PlacementModeUI
 {
 	const string StackId = "PlacementCards";
@@ -211,7 +211,7 @@ public sealed class PlacementModeUI
 	void DrawRightColumn(DefensePlacementSystem defense, PlacementSelection selection)
 	{
 		float x = Screen.width - RightColumnWidth - Margin;
-		float y = Screen.height - BottomLeftPanelStack.GetReservedBottomHeight() - Margin - ButtonHeight;
+		float y = Screen.height - BottomLeftPanelStack.GetReservedBottomHeight() - MinimapPresenter.ReservedHeight - Margin - ButtonHeight; // 열이 던전 미니맵 위로 쌓인다
 
 		var rangeRect = new Rect(x, y, RightColumnWidth, ButtonHeight);
 		Reg(rangeRect);

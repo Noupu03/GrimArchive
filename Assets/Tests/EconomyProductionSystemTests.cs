@@ -352,7 +352,6 @@ public class EconomyProductionSystemTests
 		};
 
 		// 시체 생성 및 필드 방치만으로는 보유량·누적 획득량이 전혀 증가하지 않는다.
-		corpse.TickFieldOrCarryDecay(10.0);
 		Assert.AreEqual(100, accounts[ResourceType.LifeEnergy].DisplayBalance);
 		Assert.AreEqual(0, accounts[ResourceType.SoulShard].DisplayBalance);
 		Assert.AreEqual(0.0, accounts[ResourceType.SoulShard].CumulativeEarned, 1e-9);
@@ -439,28 +438,25 @@ public class EconomyProductionSystemTests
 	}
 
 	[Test]
-	public void T23_20_PauseAllowsReservationWhileZeroingProductionResearchAndDecay()
+	public void T23_20_PauseAllowsReservationWhileZeroingProductionAndResearch()
 	{
 		var accounts = CreateAccounts(life: 1000, soul: 100);
 		var prodQueue = new FacilityProductionQueue();
 		var ledger = new GlobalResearchLedger();
 		var resDef = new ResearchDefinition { ResearchId = "rp", BaseLifeEnergyCost = 100, BaseSoulShardCost = 10, RequiredWorkSeconds = 10 };
 		var resQueue = new FacilityResearchQueue(1, ledger);
-		var corpse = new CorpseRecord { CorpseId = "c1", FullDecayDurationSeconds = 100, Decay01 = 0.25 };
 
 		// 일시정지 상태에서도 예약 입력 및 선점은 즉시 반영된다.
 		Assert.AreEqual(ProductionEnqueueBlock.None, prodQueue.TryEnqueue(MakeSpec(lifeCost: 200), 2, accounts, true, true, true, true, 0, 1.0, out _, out _));
 		Assert.AreEqual(ResearchEnqueueBlock.None, resQueue.TryEnqueue(resDef, accounts, true, true, 1.0, out _));
 		Assert.AreEqual(500, accounts[ResourceType.LifeEnergy].ReservedAmount);
 
-		// 일시정지 동안(deltaGameSeconds == 0) 생산·연구·부패 시간은 증가하지 않는다.
+		// 일시정지 동안(deltaGameSeconds == 0) 생산·연구 시간은 증가하지 않는다(시체 부패는 회의록 12.02로 제거됐다).
 		prodQueue.TickProduction(0.0, 10.0, isFacilityOperational: false, 1.0, 1.0, accounts);
 		resQueue.TickResearch(0.0, new[] { 1.0f }, isFacilityOperational: false, 1.0, 1.0, accounts);
-		corpse.TickFieldOrCarryDecay(0.0);
 
 		Assert.IsFalse(prodQueue.HeadEntry.HasActiveUnit);
 		Assert.AreEqual(0.0, ledger.GetProgress01("rp"), 1e-9);
-		Assert.AreEqual(0.25, corpse.Decay01, 1e-9);
 	}
 
 	[Test]
@@ -753,18 +749,17 @@ public class EconomyProductionSystemTests
 	}
 
 	[Test]
-	public void T24_08_CorpseStoredAt70DecayThenEjected_FreezesAt70InsideResumesFrom70Outside()
+	public void T24_08_CorpseHasNoDecay_RefinableDependsOnlyOnSpecies_AndSurvivesStoreAndEject()
 	{
+		// 회의록 12.02: 시체 부패 시스템 제거 — 시설 보관·반출 전후로 시체가 변하지 않고 정제 가능 여부는 종류만 본다.
 		var refinery = new CorpseRefineryState(5);
-		var corpse = new CorpseRecord { CorpseId = "c70", FullDecayDurationSeconds = 100.0, Decay01 = 0.70 };
+		var corpse = new CorpseRecord { CorpseId = "c70", IsSpeciesRefinable = true };
+		Assert.IsTrue(corpse.CanBeRefined);
+		Assert.IsFalse(new CorpseRecord { CorpseId = "x", IsSpeciesRefinable = false }.CanBeRefined);
 
 		Assert.IsTrue(refinery.CompleteIntake(corpse));
-		Assert.IsFalse(corpse.TickFieldOrCarryDecay(50.0), "시설 내부에서는 부패 정지");
-		Assert.AreEqual(0.70, corpse.Decay01, 1e-6);
-
 		Assert.IsTrue(refinery.TryEjectWaitingCorpse("c70", out var ejected));
-		ejected.TickFieldOrCarryDecay(10.0);
-		Assert.AreEqual(0.80, ejected.Decay01, 1e-6, "반출 후 70%부터 이어서 증가");
+		Assert.IsTrue(ejected.CanBeRefined, "반출 뒤에도 그대로 정제 가능");
 	}
 
 	[Test]
