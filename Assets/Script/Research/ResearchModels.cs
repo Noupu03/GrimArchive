@@ -164,3 +164,80 @@ public static class FloorCivilizationTable
 		}
 	}
 }
+
+// ── 연구 정의·예약 검사 결과(예전에 ResearchEngine.cs에 있던 모델) ──
+
+[Serializable]
+public sealed class ResearchDefinition
+{
+	public string ResearchId;
+	public string DisplayName;
+	public string Description;
+	public double BaseLifeEnergyCost;
+	public double BaseSoulShardCost;
+	public double RequiredWorkSeconds = 15.0;
+	// 선행 — 여기 적은 연구는 전부 완료해야 한다. 하나 이상 완료 조건은 RequiredAnyGroups로 따로 둔다(명세 §2-1-표1).
+	public List<string> PrerequisiteIds = new List<string>();
+	public int? RequiredActivatedFloor;
+
+	// 종류별 유닛 업그레이드 효과(자원경제 15-표4, 기존 형태) — ResearchEffect.UnitStat과 같은 의미다.
+	public string TargetSpeciesTypeName;
+	public List<(DetailStat stat, float flatDelta)> SpeciesFlatStatBonuses = new List<(DetailStat, float)>();
+
+	// 인류 진영 기능 연구 여부(기존 형태) — ResearchEffect.Human과 같은 의미다. 정찰 해석 = 인류 진영 화면, 지도 열람 = 공용 지도(지도 명세 1-1).
+	public bool UnlocksHumanIntelView;
+	public bool UnlocksHumanMapView;
+
+	// ── 명세 v0.2 확장 ──
+	public ResearchScope Scope = ResearchScope.Common;
+	public string CivilizationId;           // Scope == Civilization일 때 해당 문명
+	public ResearchCategory Category = ResearchCategory.Unit;
+	public string SeriesId;                 // 같은 연구의 단계들이 공유하는 식별자
+	public int Stage = 1;
+	public bool IsFinalStage = true;        // 모든 연구에는 마지막 단계가 있다(§2-1)
+	public List<RevealRule> RevealRules = new List<RevealRule>();   // 비어 있으면 항상 공개
+	public List<string[]> RequiredAnyGroups = new List<string[]>(); // 그룹마다 하나 이상 완료, 그룹끼리는 모두 만족
+	public List<string> ExclusiveWithIds = new List<string>();      // 서로 반대되는 특화(§7)
+	public List<int> AllowedFloors = new List<int>();               // 비어 있으면 모든 층의 연구시설에서 예약
+	public List<ResearchEffect> Effects = new List<ResearchEffect>();
+	public bool IsUndefined;                // 미정 값은 미정으로 유지한다 — 무료·즉시 완료로 해석하지 않는다(§11-1)
+	public bool ExplicitlyFree;             // 비용이 0인 것이 의도일 때만 켠다
+
+	public bool IsSpecialization => ExclusiveWithIds != null && ExclusiveWithIds.Count > 0;
+
+	// 비용·작업량이 정해졌는가 — 둘 다 비어 있으면(그리고 무료로 표시하지 않았으면) 미정이다.
+	public bool IsDefined
+		=> !IsUndefined && RequiredWorkSeconds > 0.0 && (BaseLifeEnergyCost > 0.0 || BaseSoulShardCost > 0.0 || ExplicitlyFree);
+
+	public List<(ResourceType type, double rawCost)> BuildRawCosts(double multiplier = 1.0)
+	{
+		var list = new List<(ResourceType, double)>(2);
+		double m = Math.Max(0.0, multiplier);
+		if (BaseLifeEnergyCost > 0.0) list.Add((ResourceType.LifeEnergy, BaseLifeEnergyCost * m));
+		if (BaseSoulShardCost > 0.0) list.Add((ResourceType.SoulShard, BaseSoulShardCost * m));
+		return list;
+	}
+}
+
+public enum ResearchEnqueueBlock
+{
+	None,
+	ResearchFacilityLocked,
+	FloorCoreNotActivated,
+	AlreadyCompleted,
+	DuplicateInProgressOrQueued,
+	PrerequisiteMissing,
+	SoulShardLocked,
+	InsufficientResources,
+	NotRevealed,
+	FloorNotAllowed,
+	ExclusiveBlocked,
+	Undefined,
+}
+
+public enum ExclusiveState
+{
+	None,
+	TemporarilyBlocked, // 반대 특화가 착수 후 가동 중
+	PermanentlyBlocked, // 반대 특화를 완료해 현재 플레이에서 영구 차단
+}

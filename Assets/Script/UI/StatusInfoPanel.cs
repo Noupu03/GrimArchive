@@ -26,6 +26,8 @@ public class StatusInfoPanel : MonoRoutine, ICustomPanel
     // 우측 상단 보유 자원 표시(명세서 v0.2 2·3항): 내림 정수 표기 및 선점분 괄호 병기("1000 (-800)").
     private const int PanelWidth = 340;
     private const int PanelY = 50;
+    // 큰 창(연구 창 등)이 이 패널과 겹치지 않게 비워 둘 오른쪽 폭(패널 폭 + 오른쪽 여백 + 간격).
+    public const float RightReservedWidth = PanelWidth + 10f + 10f;
     private const float MinPanelHeight = 104f;
     private float _contentHeight; // 지난 Repaint에서 잰 내용 높이 - 안내 줄이 붙으면 패널이 늘어난다
 

@@ -730,10 +730,10 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
         }
 
         GUILayout.Space(4f);
-        // 연구 목록·트리는 연구 창(연구 명세 §3)에서 본다 — 시설 패널엔 [연구] 버튼과 위의 대기열 요약만 둔다.
-        if (Btn("연구 열기", ResearchWindow.IsOpen, true))
-            ResearchWindow.Open(b);
-        Caption("공통·문명별 연구 목록, 선행 관계, 예약 옮기기는 연구 창에서 다룹니다.");
+        // 연구 목록·트리는 연구 창(연구 명세 §3)에서 본다 — 이 버튼은 이 시설을 선택한 채로 열고(하단 바 [연구]로도 열 수 있다), 패널엔 위의 대기열 요약만 둔다.
+        if (Btn("연구 열기", ResearchWindow.IsShowing(b), true))
+            ResearchWindow.ToggleFor(b);
+        Caption("공통·문명별 연구 목록, 선행 관계, 예약 옮기기는 연구 창에서 다룹니다(하단 바 [연구]로도 열 수 있습니다).");
     }
 
     // ── 방 정보 ──

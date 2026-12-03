@@ -2,14 +2,17 @@
 using GrimArchive.Wave;
 using UnityEngine;
 
-// 인류 화면의 [출정 정보]·[방해] 내용(연구 명세 §10) — HumanScreenUI가 해당 버튼이 열렸을 때 그린다.
+// 인류 화면의 [출정 정보]·[방해] 내용(연구 명세 §10) — HumanScreenUI가 해당 탭이 열렸을 때 그린다.
 // 출정 정보는 이번 출정 파티의 임무 종류와, 성문 앞(0층 입구 시퀀스 중)에 보이는 대원을 눌러 열린 항목만 보여 준다. 이번 출정에 없는 전력이나 인류 전체 장비·병종 목록은 제공하지 않는다.
 // 인류 장비 데이터가 코드에 없어 장비는 '미정'으로 표시한다.
 public sealed class HumanDispatchPanel
 {
+	const float Pad = 12f, BtnW = 124f, BtnH = 26f, BtnGap = 4f;
+	const float EmptyCardH = 64f, DetailCardH = 100f, KindCardH = 124f;
+
 	Human _selected;
 	Vector2 _scroll;
-	GUIStyle _body, _head;
+	GUIStyle _body, _head, _sub;
 
 	public void ClearSelection() { _selected = null; }
 
@@ -22,77 +25,118 @@ public sealed class HumanDispatchPanel
 		return list;
 	}
 
+	static float GroupCardHeight(int count, int perRow) => 36f + Mathf.CeilToInt((float)count / perRow) * (BtnH + BtnGap) + 8f;
+
+	// ── 출정 정보 — 파티마다 카드 하나, 대원 버튼을 누르면 아래 상세 카드에 열린 항목만 보인다 ──
+
 	public void DrawDispatchInfo(Rect content, GameSession s)
 	{
 		EnsureStyles();
 		if (s?.parties == null) return;
-		float y = 8f;
-		var inner = new Rect(0f, 0f, content.width - 20f, 400f + s.parties.Count * 140f);
-		_scroll = GUI.BeginScrollView(content, _scroll, inner);
 
-		bool any = false;
+		var groups = new List<KeyValuePair<Party, List<Human>>>();
 		foreach (Party party in s.parties)
 		{
 			List<Human> visible = VisibleAtGate(party);
-			if (visible.Count == 0) continue;
-			any = true;
-			GUI.Label(new Rect(12f, y, inner.width - 24f, 24f), $"{party.Name} · 임무: {party.Type.ToKorean()} · 성문 앞 {visible.Count}명", _head);
-			y += 28f;
-			float x = 12f;
+			if (visible.Count > 0) groups.Add(new KeyValuePair<Party, List<Human>>(party, visible));
+		}
+		bool hasSelection = _selected != null && _selected.hp > 0f && _selected.isInDungeonEntranceSequence;
+		if (!hasSelection) _selected = null;
+
+		float innerW = content.width - 20f; // 세로 스크롤바 자리
+		float cardW = innerW - Pad * 2f;
+		int perRow = Mathf.Max(1, Mathf.FloorToInt((cardW - Pad * 2f + BtnGap) / (BtnW + BtnGap)));
+
+		float total = Pad + (groups.Count == 0 ? EmptyCardH + Pad : 0f);
+		foreach (var g in groups) total += GroupCardHeight(g.Value.Count, perRow) + Pad;
+		if (hasSelection) total += DetailCardH + Pad;
+
+		_scroll = GUI.BeginScrollView(content, _scroll, new Rect(0f, 0f, innerW, Mathf.Max(total, content.height)));
+		float y = Pad;
+
+		if (groups.Count == 0)
+		{
+			var card = new Rect(Pad, y, cardW, EmptyCardH);
+			GUIMenuStyleUtil.DrawPanelBox(card);
+			GUI.Label(new Rect(card.x + Pad, card.y + 10f, card.width - Pad * 2f, card.height - 14f), "성문 앞에 보이는 출정 대원이 없습니다. 다음 출정부터 확인할 수 있습니다.", _body);
+			y += EmptyCardH + Pad;
+		}
+
+		foreach (var g in groups)
+		{
+			Party party = g.Key;
+			List<Human> visible = g.Value;
+			float h = GroupCardHeight(visible.Count, perRow);
+			var card = new Rect(Pad, y, cardW, h);
+			GUIMenuStyleUtil.DrawPanelBox(card);
+			GUIMenuStyleUtil.DrawClippedLabel(new Rect(card.x + Pad, card.y + 6f, card.width - Pad * 2f, 24f), $"{party.Name} · 임무: {party.Type.ToKorean()} · 성문 앞 {visible.Count}명", _head);
+
+			float bx = card.x + Pad, by = card.y + 36f;
+			int col = 0;
 			foreach (Human m in visible)
 			{
 				string label = m.unitType != null ? m.unitType.typeName : m.name;
-				if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y, 120f, 26f), label, _selected == m)) _selected = _selected == m ? null : m;
-				x += 124f;
-				if (x + 124f > inner.width) { x = 12f; y += 30f; }
+				if (GUIMenuStyleUtil.DrawFlatButton(new Rect(bx, by, BtnW, BtnH), label, _selected == m)) _selected = _selected == m ? null : m;
+				bx += BtnW + BtnGap;
+				if (++col >= perRow) { col = 0; bx = card.x + Pad; by += BtnH + BtnGap; }
 			}
-			y += 36f;
+			y += h + Pad;
 		}
 
-		if (!any)
-		{
-			GUI.Label(new Rect(12f, y, inner.width - 24f, 60f), "성문 앞에 보이는 출정 대원이 없습니다. 다음 출정부터 확인할 수 있습니다.", _body);
-			y += 60f;
-		}
-
-		if (_selected != null && _selected.hp > 0f && _selected.isInDungeonEntranceSequence)
+		if (hasSelection)
 		{
 			string cls = _selected.unitType != null ? _selected.unitType.typeName : _selected.name;
-			GUI.Label(new Rect(12f, y, inner.width - 24f, 90f), $"선택한 대원 — 병종: {cls}\n장비: 미정(인류 장비 데이터가 아직 없습니다)\n이번 출정에 없는 전력과 전체 장비·병종 목록은 제공하지 않습니다.", _body);
+			var card = new Rect(Pad, y, cardW, DetailCardH);
+			GUIMenuStyleUtil.DrawPanelBox(card);
+			GUI.Label(new Rect(card.x + Pad, card.y + 8f, card.width - Pad * 2f, 24f), $"선택한 대원 — 병종: {cls}", _head);
+			GUI.Label(new Rect(card.x + Pad, card.y + 38f, card.width - Pad * 2f, card.height - 44f), "장비: 미정(인류 장비 데이터가 아직 없습니다)\n이번 출정에 없는 전력과 전체 장비·병종 목록은 제공하지 않습니다.", _body);
 		}
-		else _selected = null;
 		GUI.EndScrollView();
 	}
+
+	// ── 방해 — 종류마다 카드 하나(이름 버튼 + 효과 설명), 웨이브당 한 종류만 ──
 
 	public void DrawDisruption(Rect content, ResearchEffectBook fx)
 	{
 		EnsureStyles();
 		HumanWaveManager wm = HumanWaveManager.Instance;
-		if (wm == null) { GUI.Label(new Rect(content.x + 16f, content.y + 16f, content.width - 32f, 40f), "웨이브 정보를 불러올 수 없습니다.", _body); return; }
+		if (wm == null) { GUI.Label(new Rect(content.x + Pad, content.y + Pad, content.width - Pad * 2f, 40f), "웨이브 정보를 불러올 수 없습니다.", _body); return; }
 		int wave = wm.DepartingWaveNumber;
 		HumanDisruptionKind planned = HumanDisruptionSystem.PlannedKindFor(wave);
 		bool unlocked = fx.Has(HumanFeature.Disruption);
 
-		float x = content.x + 16f, y = content.y + 16f;
-		GUI.Label(new Rect(x, y, content.width - 32f, 24f), $"다음 출정(웨이브 {wave}) 방해 — 웨이브당 한 종류만 쓸 수 있습니다", _head);
-		y += 34f;
-		DrawKind(ref x, y, "도착 지연", HumanDisruptionKind.ArrivalDelay, planned, unlocked, wave);
-		DrawKind(ref x, y, "체력 약화", HumanDisruptionKind.WeakenHp, planned, unlocked, wave);
-		DrawKind(ref x, y, "정신력 교란", HumanDisruptionKind.DisruptMental, planned, unlocked, wave);
-		y += 40f;
+		float x0 = content.x + Pad, y = content.y + Pad, w = content.width - Pad * 2f;
+		GUI.Label(new Rect(x0, y, w, 26f), $"다음 출정(웨이브 {wave}) 방해", _head);
+		y += 28f;
+		GUI.Label(new Rect(x0, y, w, 22f), "웨이브당 한 종류만 쓸 수 있고, 출정 대원의 인원은 줄지 않습니다.", _sub);
+		y += 32f;
+
+		const float gap = 10f;
+		float cardW = Mathf.Min(320f, (w - gap * 2f) / 3f);
+		float x = x0;
+		DrawKind(ref x, y, cardW, gap, "도착 지연", $"출정 파티의 이동시간이 늘어 던전 도착이 {HumanDisruptionSystem.ArrivalDelaySeconds:0}초 늦어집니다.", HumanDisruptionKind.ArrivalDelay, planned, unlocked, wave);
+		DrawKind(ref x, y, cardW, gap, "체력 약화", $"성문을 떠난 뒤 체력이 가득 찬 대원의 체력이 최대 체력의 {HumanDisruptionSystem.HpReductionRate * 100f:0}%만큼 줄어듭니다.", HumanDisruptionKind.WeakenHp, planned, unlocked, wave);
+		DrawKind(ref x, y, cardW, gap, "정신력 교란", $"정신력이 가득 찬 대원의 정신력이 정신력 범위의 {HumanDisruptionSystem.MentalReductionRate * 100f:0}%만큼 줄어듭니다.", HumanDisruptionKind.DisruptMental, planned, unlocked, wave);
+		y += KindCardH + 14f;
+
 		string status = planned == HumanDisruptionKind.None
 			? "아직 사용하지 않았습니다. 출정 전에 한 종류를 고르면 그 웨이브에만 적용됩니다."
 			: $"이번 웨이브에는 '{Label(planned)}'을(를) 사용했습니다. 출전 대원의 인원은 그대로입니다.";
-		GUI.Label(new Rect(content.x + 16f, y, content.width - 32f, 60f), status, _body);
+		GUI.Label(new Rect(x0, y, w, 60f), status, _body);
 	}
 
-	void DrawKind(ref float x, float y, string label, HumanDisruptionKind kind, HumanDisruptionKind planned, bool unlocked, int wave)
+	void DrawKind(ref float x, float y, float cardW, float gap, string label, string description, HumanDisruptionKind kind, HumanDisruptionKind planned, bool unlocked, int wave)
 	{
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y, 140f, 30f), label, planned == kind, unlocked))
+		var card = new Rect(x, y, cardW, KindCardH);
+		GUIMenuStyleUtil.DrawPanelBox(card);
+		// 이미 한 종류를 골랐으면 다른 종류는 눌러도 소용없으니 비활성으로 보여 준다(고른 종류는 선택 표시).
+		bool canPress = unlocked && (planned == HumanDisruptionKind.None || planned == kind);
+		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(card.x + 8f, card.y + 8f, card.width - 16f, 30f), label, planned == kind, canPress))
 		{
 			if (!HumanDisruptionSystem.TryPlan(kind, wave, unlocked, out string msg)) NoticeCenter.Instance?.PushMomentary(msg, NoticeCenter.WarningColor);
 		}
-		x += 146f;
+		GUI.Label(new Rect(card.x + 10f, card.y + 46f, card.width - 20f, card.height - 52f), description, _body);
+		x += cardW + gap;
 	}
 
 	static string Label(HumanDisruptionKind k)
@@ -113,5 +157,7 @@ public sealed class HumanDispatchPanel
 		_body.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_body);
 		_head = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
 		_head.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_head);
+		_sub = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.UpperLeft, wordWrap = true };
+		_sub.normal.textColor = new Color(0.82f, 0.82f, 0.82f, 1f); GUIMenuStyleUtil.LockStateColors(_sub);
 	}
 }

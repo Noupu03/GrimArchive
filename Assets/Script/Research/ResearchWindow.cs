@@ -2,7 +2,9 @@
 using System.Text;
 using UnityEngine;
 
-// 연구 창(연구 명세 v0.2 §3) — 연구시설 정보 패널의 [연구] 버튼으로 연다. 네 분류 탭 + 공통/현재 층 문명 구분 + 가로 트리 + 시설 대기열.
+// 연구 창(연구 명세 v0.2 §3) — 하단 바의 [연구] 버튼 또는 연구시설 정보 패널의 [연구 열기]로 연다(후자는 그 시설을 선택한 채로 열린다). 네 분류 탭 + 공통/현재 층 문명 구분 + 가로 트리 + 시설 대기열.
+// 정찰 연구(침공군 정찰 해석)를 마치면 1행에 [인류 화면] 탭이 생긴다 — 인류 화면(지도·출정 정보·방해)은 독립 화면이 아니라 이 창 안에서 보인다(HumanScreenUI가 내용을 그린다).
+// 다른 UI와 겹치지 않게 좌측 층 패널·우상단 자원 패널·상단 웨이브 게이지·하단 바를 비운 가운데 구역에 앉고, 배경은 불투명하며, 다른 OnGUI 패널보다 위에서 마우스 입력을 먼저 받는다.
 // 창을 열어도 게임 시간·배속·일시정지는 그대로고(Time.timeScale을 건드리지 않는다), 완료 팝업·강제 화면 전환은 없다. 새 프리팹 없이 OnGUI로 그린다.
 // 미공개 연구는 카드를 그리지 않는다 — 이름·효과·선행 연결로도 미발견 연구가 드러나지 않는다(§2-1·§3-1-표1).
 [DefaultExecutionOrder(500)]
@@ -13,7 +15,11 @@ public sealed class ResearchWindow : MonoBehaviour
 
 	const float CardW = 196f, CardH = 70f, GapX = 54f, GapY = 14f, Pad = 12f;
 
+	enum View { Research, Human }
+
 	bool _open;
+	View _view = View.Research;
+	readonly HumanScreenUI _human = new HumanScreenUI();
 	BuildingData _facility;
 	ResearchCategory _category = ResearchCategory.Unit;
 	bool _civView;
@@ -21,19 +27,67 @@ public sealed class ResearchWindow : MonoBehaviour
 	string _moveSourceId;
 	Rect _panel;
 	readonly HashSet<string> _visibleIds = new HashSet<string>(); // 실제 화면에 보인 항목 — 창을 닫을 때 새 점을 지운다(스크롤 밖 항목의 점은 유지)
+	readonly Dictionary<int, int> _numberById = new Dictionary<int, int>(); // 시설 ID → 표시 번호 — OnGUI마다 한 번만 만든다(카드마다 목록을 새로 만들어 정렬하지 않게)
 	GUIStyle _title, _cardName, _cardSub, _body;
+
+	int FacilityNumberOf(int facilityId) => _numberById.TryGetValue(facilityId, out int n) ? n : facilityId;
 
 	void Awake() { Instance = this; }
 	void OnDestroy() { if (Instance == this) Instance = null; }
 
-	public static void Open(BuildingData facility)
+	// 하단 바 [연구] 버튼 — 열려 있으면 닫고, 닫혀 있으면 연다. 연구시설도 없고 인류 화면도 아직 못 쓰면 안내만 띄운다.
+	// 연구시설이 없어도 인류 화면이 해금돼 있으면 그쪽으로 열린다(연구시설이 부서져도 지도를 볼 수 있게).
+	public static void Toggle()
 	{
-		if (Instance == null || facility == null) return;
-		Instance._open = true;
-		Instance._facility = facility;
+		if (Instance == null) return;
+		if (Instance._open) { Instance.CloseWindow(); return; }
+
+		List<BuildingData> facilities = BuildingManager.Instance != null ? BuildingManager.Instance.GetResearchFacilities() : null;
+		bool hasFacility = facilities != null && facilities.Count > 0;
+		bool humanOk = HumanScreenUI.IsAvailable;
+		if (!hasFacility && !humanOk)
+		{
+			NoticeCenter.Instance?.PushMomentary("연구시설이 없습니다. 연구시설을 먼저 건설해야 연구 창을 열 수 있습니다.", NoticeCenter.WarningColor);
+			return;
+		}
+		if (hasFacility && (Instance._facility == null || !facilities.Contains(Instance._facility))) Instance._facility = facilities[0]; // 처음 열 때는 카메라를 옮기지 않는다
 		Instance._moveSourceId = null;
+		// 보던 화면을 이어 연다 — 쓸 수 없는 쪽이면 다른 쪽으로 열린다.
+		if (Instance._view == View.Human && !humanOk) Instance._view = View.Research;
+		if (Instance._view == View.Research && !hasFacility) Instance._view = View.Human;
+		if (Instance._view == View.Human) Instance._human.EnsureValidTab();
 		ResourceManager rm = ResourceManager.Instance;
 		rm?.ResearchLedger.RefreshReveals(rm.ResearchWorld);
+		Instance._open = true;
+	}
+
+	// 연구시설 정보 패널의 [연구 열기] — 그 시설을 선택한 채 연구 화면을 연다(카메라는 이미 그 시설을 보고 있어 옮기지 않는다).
+	// 이 시설을 이미 보여 주는 중이면 닫는다. 다른 시설을 보던 중이거나 인류 화면이면 그 시설의 연구 화면으로 바꿔 보여 준다.
+	public static void ToggleFor(BuildingData facility)
+	{
+		if (Instance == null || facility == null) return;
+		if (Instance._open && Instance._view == View.Research && Instance._facility == facility) { Instance.CloseWindow(); return; }
+		Instance._facility = facility;
+		Instance._moveSourceId = null;
+		Instance._view = View.Research;
+		if (Instance._open) return;
+		ResourceManager rm = ResourceManager.Instance;
+		rm?.ResearchLedger.RefreshReveals(rm.ResearchWorld);
+		Instance._open = true;
+	}
+
+	// 현재 이 시설의 연구 화면이 열려 있는가 — 패널 버튼의 선택 표시용.
+	public static bool IsShowing(BuildingData facility)
+		=> Instance != null && Instance._open && Instance._view == View.Research && Instance._facility == facility;
+
+	// 다른 UI와 겹치지 않는 가운데 구역 —좌측 층 패널·우상단 자원 패널·상단 웨이브 게이지·하단 바 사이. 화면이 아주 작으면 최소 크기를 지키는 대신 일부 겹친다.
+	static Rect ComputePanelRect()
+	{
+		float left = BottomMenuBar.FloorPanelRightEdge + 8f;
+		float right = Screen.width - StatusInfoPanel.RightReservedWidth;
+		float top = (WaveGaugePanel.Instance != null ? WaveGaugePanel.Instance.GetReservedTopHeight() : 60f) + 6f;
+		float bottom = Screen.height - BottomMenuBar.BottomBarReservedHeight - 8f;
+		return new Rect(left, top, Mathf.Max(640f, right - left), Mathf.Max(300f, bottom - top));
 	}
 
 	public static bool IsMouseOverWindow() => IsOpen && GUIMouseUtil.IsMouseOverRect(Instance._panel);
@@ -44,64 +98,102 @@ public sealed class ResearchWindow : MonoBehaviour
 		ResourceManager.Instance?.ResearchLedger.MarkSeen(_visibleIds);
 		_visibleIds.Clear();
 		_moveSourceId = null;
+		_human.Reset();
 		_open = false;
 	}
 
 	void OnGUI()
 	{
 		if (!_open) return;
+		GUI.depth = -500; // 다른 OnGUI 패널보다 위에 그리고 마우스 입력도 먼저 받는다(알림 -600·자원 조절 창 -1000은 이 창 위에 뜬다)
 		ResourceManager rm = ResourceManager.Instance;
 		BuildingManager bm = BuildingManager.Instance;
 		if (rm == null || bm == null) { CloseWindow(); return; }
 
 		Event e = Event.current;
-		if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { CloseWindow(); e.Use(); return; }
+		// 인류 화면의 지도 정보창이 열려 있으면 Esc는 그 정보창만 닫는다(지도가 이 키를 받는다).
+		if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape && !(_view == View.Human && _human.HasPopup)) { CloseWindow(); e.Use(); return; }
 		EnsureStyles();
 
 		GlobalResearchLedger ledger = rm.ResearchLedger;
 		IResearchWorld world = rm.ResearchWorld;
 		List<BuildingData> facilities = bm.GetResearchFacilities();
-		if (facilities.Count == 0) { CloseWindow(); return; }
-		if (_facility == null || !facilities.Contains(_facility)) SelectFacility(facilities[0]);
+		bool hasFacility = facilities.Count > 0;
+		bool humanOk = HumanScreenUI.IsAvailable;
+		if (!hasFacility && !humanOk) { CloseWindow(); return; }
+		if (_view == View.Human && !humanOk) _view = View.Research;
+		if (_view == View.Research && !hasFacility) { _view = View.Human; _human.EnsureValidTab(); }
+		if (hasFacility && (_facility == null || !facilities.Contains(_facility))) SelectFacility(facilities[0]);
+		_numberById.Clear();
+		for (int i = 0; i < facilities.Count; i++) _numberById[facilities[i].FacilityId] = i + 1; // 목록은 시설 ID 순이라 순번이 곧 표시 번호(BuildingManager.GetResearchFacilityNumber와 같은 값)
 
-		_panel = new Rect(40f, 36f, Screen.width - 80f, Mathf.Max(300f, Screen.height - 150f));
-		GUIMenuStyleUtil.DrawPanelBox(_panel);
+		_panel = ComputePanelRect();
+		// 불투명 바탕 — 반투명 패널 박스만 쓰면 뒤의 월드·다른 UI가 비쳐 글자와 섞여 보인다.
+		GUI.color = new Color(0.05f, 0.05f, 0.07f, 1f);
+		GUI.DrawTexture(_panel, Texture2D.whiteTexture);
+		GUI.color = Color.white;
+		GUIMenuStyleUtil.DrawButtonBorder(_panel);
 
-		// 1행: 제목 · 시설 선택 · 닫기 — 시설을 전환하면 층·카메라와 다음에 예약할 시설이 함께 바뀐다(§3-1).
+		// 1행: [연구]·[인류 화면] 탭 · (연구 화면이면) 시설 선택 · 닫기 — 시설을 전환하면 층·카메라와 다음에 예약할 시설이 함께 바뀐다(§3-1).
 		float x = _panel.x + 12f, y = _panel.y + 8f;
-		GUI.Label(new Rect(x, y, 70f, 28f), "연구", _title);
-		x += 76f;
-		foreach (BuildingData f in facilities)
+		if (humanOk)
 		{
-			string label = $"연구시설 {bm.GetResearchFacilityNumber(f.FacilityId)} · {f.Position.z}층";
-			if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y, 128f, 28f), label, f == _facility)) SelectFacility(f);
-			x += 132f;
+			if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y, 84f, 28f), "연구", _view == View.Research, hasFacility)) _view = View.Research;
+			x += 88f;
+			if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y, 108f, 28f), "인류 화면", _view == View.Human) && _view != View.Human) { _view = View.Human; _human.EnsureValidTab(); }
+			x += 124f;
+		}
+		else
+		{
+			GUI.Label(new Rect(x, y, 70f, 28f), "연구", _title);
+			x += 76f;
+		}
+		if (_view == View.Research)
+		{
+			// 시설이 많거나 창이 좁으면 버튼 폭을 줄여 닫기 버튼 앞에서 끝낸다(글자는 …로 잘린다).
+			float facilityBtnW = Mathf.Clamp((_panel.xMax - 108f - x) / facilities.Count - 4f, 70f, 128f);
+			foreach (BuildingData f in facilities)
+			{
+				string label = $"연구시설 {FacilityNumberOf(f.FacilityId)} · {f.Position.z}층";
+				if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y, facilityBtnW, 28f), label, f == _facility)) SelectFacility(f);
+				x += facilityBtnW + 4f;
+			}
 		}
 		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(_panel.xMax - 92f, y, 80f, 28f), "닫기", false)) { CloseWindow(); return; }
 
-		// 2행: 네 분류 + 공통/문명
-		string civ = world.CivilizationOfFloor(_facility.Position.z);
-		if (civ == null) _civView = false;
-		x = _panel.x + 12f;
+		// 2행: (연구) 네 분류 + 공통/문명 / (인류 화면) 지도·출정 정보·방해
 		float y2 = _panel.y + 44f;
-		string[] categoryNames = { "유닛", "건물·함정", "운영·경제", "인류 진영" };
-		for (int i = 0; i < categoryNames.Length; i++)
-		{
-			if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y2, 108f, 28f), categoryNames[i], _category == (ResearchCategory)i)) { _category = (ResearchCategory)i; _treeScroll = Vector2.zero; }
-			x += 112f;
-		}
-		x += 20f;
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y2, 90f, 28f), "공통", !_civView)) { _civView = false; _treeScroll = Vector2.zero; }
-		x += 94f;
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y2, 190f, 28f), $"문명: {FloorCivilizationTable.DisplayName(civ)}", _civView, civ != null)) { _civView = true; _treeScroll = Vector2.zero; }
-
 		float bodyY = y2 + 38f;
 		float bodyH = _panel.yMax - bodyY - 8f;
-		var treeRect = new Rect(_panel.x + 8f, bodyY, _panel.width * 0.68f - 12f, bodyH);
-		var queueRect = new Rect(treeRect.xMax + 8f, bodyY, _panel.xMax - treeRect.xMax - 16f, bodyH);
+		if (_view == View.Human)
+		{
+			_human.DrawTabs(_panel.x + 12f, y2);
+			_human.DrawBody(new Rect(_panel.x + 8f, bodyY, _panel.width - 16f, bodyH));
+		}
+		else
+		{
+			string civ = world.CivilizationOfFloor(_facility.Position.z);
+			if (civ == null) _civView = false;
+			x = _panel.x + 12f;
+			string[] categoryNames = { "유닛", "건물·함정", "운영·경제", "인류 진영" };
+			for (int i = 0; i < categoryNames.Length; i++)
+			{
+				if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y2, 108f, 28f), categoryNames[i], _category == (ResearchCategory)i)) { _category = (ResearchCategory)i; _treeScroll = Vector2.zero; }
+				x += 112f;
+			}
+			x += 20f;
+			if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y2, 90f, 28f), "공통", !_civView)) { _civView = false; _treeScroll = Vector2.zero; }
+			x += 94f;
+			if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y2, 190f, 28f), $"문명: {FloorCivilizationTable.DisplayName(civ)}", _civView, civ != null)) { _civView = true; _treeScroll = Vector2.zero; }
 
-		DrawTree(treeRect, rm, bm, ledger, world, civ);
-		DrawQueues(queueRect, rm, bm, ledger, world, facilities);
+			var treeRect = new Rect(_panel.x + 8f, bodyY, _panel.width * 0.68f - 12f, bodyH);
+			var queueRect = new Rect(treeRect.xMax + 8f, bodyY, _panel.xMax - treeRect.xMax - 16f, bodyH);
+			DrawTree(treeRect, rm, bm, ledger, world, civ);
+			DrawQueues(queueRect, rm, bm, ledger, world, facilities);
+		}
+
+		// 창 위의 마우스 입력은 여기서 끝낸다 — 창 밑에 깔린 패널·층 버튼이 같은 클릭을 받지 않게.
+		if ((e.isMouse || e.type == EventType.ScrollWheel) && _panel.Contains(e.mousePosition)) e.Use();
 	}
 
 	void SelectFacility(BuildingData f)
@@ -174,7 +266,7 @@ public sealed class ResearchWindow : MonoBehaviour
 		foreach (ResearchDefinition d in visible)
 		{
 			Rect r = CardRect(layout[d.ResearchId]);
-			ResearchCardInfo info = ResearchViewModel.Describe(d, ledger, world, _facility.Position.z, id => bm.GetResearchFacilityNumber(id), bm.GetResearchWaitReason);
+			ResearchCardInfo info = ResearchViewModel.Describe(d, ledger, world, _facility.Position.z, FacilityNumberOf, bm.GetResearchWaitReason);
 			DrawCard(r, info);
 			if (r.Overlaps(view)) _visibleIds.Add(d.ResearchId);
 			if (view.Contains(e.mousePosition) && r.Contains(e.mousePosition)) hoverInfo = info;
@@ -316,12 +408,13 @@ public sealed class ResearchWindow : MonoBehaviour
 		{
 			bool isSelected = f == selected;
 			bool canSee = CanSeeFacilityState(f);
-			int number = bm.GetResearchFacilityNumber(f.FacilityId);
+			int number = FacilityNumberOf(f.FacilityId);
 			GUI.Label(new Rect(6f, y, w - 12f, 22f), isSelected ? $"▶ 연구시설 {number} · {f.Position.z}층 (선택)" : $"연구시설 {number} · {f.Position.z}층", _cardName);
 			y += 22f;
 			if (isSelected || canSee)
 			{
-				string state = canSee ? (string.IsNullOrEmpty(bm.GetResearchWaitReason(f.ResearchQueue)) ? "가동 가능" : "대기: " + bm.GetResearchWaitReason(f.ResearchQueue)) : "현재 상태를 볼 수 없습니다";
+				string waitReason = canSee ? bm.GetResearchWaitReason(f.ResearchQueue) : null;
+				string state = canSee ? (string.IsNullOrEmpty(waitReason) ? "가동 가능" : "대기: " + waitReason) : "현재 상태를 볼 수 없습니다";
 				GUI.Label(new Rect(6f, y, w - 12f, 20f), canSee ? $"{state} · 체력 {(f.MaxHp > 0f ? f.CurrentHp / f.MaxHp * 100f : 0f):0}%" : state, _cardSub);
 			}
 			else GUI.Label(new Rect(6f, y, w - 12f, 20f), "현재 상태를 볼 수 없습니다(점령 구역)", _cardSub);
@@ -358,7 +451,7 @@ public sealed class ResearchWindow : MonoBehaviour
 					foreach (BuildingData target in facilities)
 					{
 						if (target == f) continue;
-						if (GUIMenuStyleUtil.DrawFlatButton(new Rect(18f, y, w - 30f, 22f), $"→ 연구시설 {bm.GetResearchFacilityNumber(target.FacilityId)} · {target.Position.z}층으로 옮기기", false)) { MoveBetween(f, target, id, rm); _moveSourceId = null; y += 26f; goto nextFacility; }
+						if (GUIMenuStyleUtil.DrawFlatButton(new Rect(18f, y, w - 30f, 22f), $"→ 연구시설 {FacilityNumberOf(target.FacilityId)} · {target.Position.z}층으로 옮기기", false)) { MoveBetween(f, target, id, rm); _moveSourceId = null; y += 26f; goto nextFacility; }
 						y += 26f;
 					}
 				}

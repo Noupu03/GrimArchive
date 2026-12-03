@@ -58,7 +58,7 @@ public sealed class MinimapPresenter : MonoBehaviour
 		GameSession s = GameSession.Instance;
 		var cam = CameraController.Instance;
 		_visible = s != null && s.cmap?.map.floors != null && s.PlayerTerrain != null && cam != null && cam.CurrentFloor >= 0
-			&& cam.CurrentFloor < s.cmap.map.floors.Length && !HumanScreenUI.IsOpen;
+			&& cam.CurrentFloor < s.cmap.map.floors.Length;
 		if (!_visible) { _dragging = false; return; }
 
 		int floor = cam.CurrentFloor;

@@ -120,7 +120,7 @@ public class CameraController : MonoBehaviour
         if (GameInputScheme.MoveLeft)  pos.x -= move;
 
         float scroll = GameInputScheme.ZoomDelta;
-        if (scroll != 0.0f && !HumanScreenUI.IsOpen) // 인류 화면의 지도가 휠을 쓰는 동안 던전 카메라는 줌하지 않는다
+        if (scroll != 0.0f && !ResearchWindow.IsMouseOverWindow()) // 연구 창(인류 화면의 지도·연구 트리)이 휠을 쓰는 동안 던전 카메라는 줌하지 않는다
         {
             Camera.main.orthographicSize -= scroll * zoomSpeed;
             Camera.main.orthographicSize = Mathf.Clamp(Camera.main.orthographicSize, minZoom, maxZoom);

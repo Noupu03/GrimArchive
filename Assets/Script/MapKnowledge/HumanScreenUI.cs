@@ -1,104 +1,127 @@
 using UnityEngine;
 
-// 인류 화면(지도 설계명세서 v0.1 1-1·7장) — 층 전환 목록에서 들어가는 화면이다. 인류 화면의 다른 기능(도감·대응 장비·다음 파티 편성 확인)은 코어·점령 문서 소관이라 이 구현은 지도만 연다.
-// 해금: 인류 화면은 첫 코어 완전 활성화 뒤 연구(침공군 정찰 해석 — GlobalResearchLedger.IsHumanIntelUnlocked)로 열리고, 공용 지도는 별도 "인류 지도 열람" 연구(IsHumanMapViewUnlocked)를 마쳐야 연다.
+// 인류 화면(지도 설계명세서 v0.1 1-1·7장, 연구 명세 §10) — 연구 창의 [인류 화면] 탭 안에 그려지는 내용이다.
+// 예전의 독립 전체 화면과 좌측 층 패널의 "인류 화면" 항목은 없앴다(2026-12-03 사용자 요청: 연구 창에 같이 넣기) — 창 영역·불투명 배경·입력 차단은 ResearchWindow가 맡는다.
+// 하위 탭 [지도]·[출정 정보]·[방해]는 각각 별도 연구로 열린다. 잠긴 탭도 보이되 누르면 어떤 연구를 마쳐야 하는지 안내한다.
 // 열람 중에도 출정·이동·던전 시간은 계속 흐른다(Time.timeScale을 건드리지 않는다). 공용 기록의 생성은 열람 여부와 무관하게 진행되며, 연구 완료 시점에 이미 누적된 기록을 곧바로 볼 수 있다.
-[DefaultExecutionOrder(500)] // 다른 OnGUI UI 위에 그린다
-public sealed class HumanScreenUI : MonoBehaviour
+public sealed class HumanScreenUI
 {
-	public static HumanScreenUI Instance { get; private set; }
-	public static bool IsOpen => Instance != null && Instance._open;
+	enum Tab { Map, Dispatch, Disruption }
+	static readonly Tab[] AllTabs = { Tab.Map, Tab.Dispatch, Tab.Disruption };
+	static readonly string[] TabNames = { "지도", "출정 정보", "방해" };
 
-	bool _open, _mapOpen, _dispatchOpen, _disruptOpen;
+	Tab _tab = Tab.Map;
 	readonly HumanMapWindow _map = new HumanMapWindow();
 	readonly HumanDispatchPanel _dispatch = new HumanDispatchPanel(); // 출정 정보·방해(연구 명세 §10)
-	GUIStyle _title, _body;
+	GUIStyle _head, _body;
 
-	void Awake() { Instance = this; }
-	void OnDestroy() { if (Instance == this) Instance = null; }
-
+	// 인류 화면 자체의 해금 — 기존 정찰 연구(침공군 정찰 해석)를 마쳐야 연구 창에 [인류 화면] 탭이 나타난다.
 	public static bool IsAvailable
 		=> ResourceManager.Instance != null && ResourceManager.Instance.ResearchLedger.IsHumanIntelUnlocked;
 
 	public static bool IsMapUnlocked
 		=> ResourceManager.Instance != null && ResourceManager.Instance.ResearchLedger.IsHumanMapViewUnlocked;
 
-	public static void Toggle()
+	// 지도 정보창이 열려 있으면 Esc는 창 전체가 아니라 정보창을 먼저 닫는다(HumanMapWindow가 그 키를 받는다).
+	public bool HasPopup => _tab == Tab.Map && _map.HasPopup;
+
+	public void Reset() { _map.ClosePopup(); _dispatch.ClearSelection(); }
+
+	static bool IsUnlocked(Tab tab, GlobalResearchLedger ledger)
 	{
-		if (Instance == null) return;
-		if (Instance._open) Instance.Close();
-		else if (IsAvailable) Instance._open = true;
+		switch (tab)
+		{
+			case Tab.Map: return ledger.IsHumanMapViewUnlocked;
+			case Tab.Dispatch: return ledger.Effects.Has(HumanFeature.DispatchInfo);
+			default: return ledger.Effects.Has(HumanFeature.Disruption);
+		}
 	}
 
-	public void Close() { _open = false; _mapOpen = false; _dispatchOpen = false; _disruptOpen = false; _map.ClosePopup(); _dispatch.ClearSelection(); }
-
-	// 화면 전체를 덮는 동안은 월드 클릭(선택·이동 명령)이 새지 않게 한다 — BottomMenuBar.IsMouseOverUI가 합쳐 부른다.
-	public static bool IsMouseOverScreen() => IsOpen;
-
-	void OnGUI()
+	// 화면을 열 때 잠기지 않은 첫 탭으로 맞춘다 — 전부 잠겼으면 [지도]의 안내를 보여 준다.
+	public void EnsureValidTab()
 	{
-		if (!_open) return;
-		if (!IsAvailable) { Close(); return; }
-		EnsureStyles();
+		ResourceManager rm = ResourceManager.Instance;
+		if (rm == null || IsUnlocked(_tab, rm.ResearchLedger)) return;
+		_tab = Tab.Map;
+		foreach (Tab t in AllTabs)
+			if (IsUnlocked(t, rm.ResearchLedger)) { _tab = t; return; }
+	}
 
-		GUI.color = new Color(0f, 0f, 0f, 0.82f);
-		GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+	// 연구 창 2행에 그리는 하위 탭 — 연구 분류 탭과 같은 크기·간격이다.
+	public void DrawTabs(float x, float y)
+	{
+		ResourceManager rm = ResourceManager.Instance;
+		if (rm == null) return;
+		for (int i = 0; i < AllTabs.Length; i++)
+		{
+			Tab t = AllTabs[i];
+			string label = IsUnlocked(t, rm.ResearchLedger) ? TabNames[i] : TabNames[i] + " · 잠김";
+			if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y, 120f, 28f), label, _tab == t) && _tab != t)
+			{
+				Reset();
+				_tab = t;
+			}
+			x += 124f;
+		}
+	}
+
+	public void DrawBody(Rect content)
+	{
+		ResourceManager rm = ResourceManager.Instance;
+		if (rm == null) return;
+		EnsureStyles();
+		GlobalResearchLedger ledger = rm.ResearchLedger;
+
+		GUI.color = new Color(0f, 0f, 0f, 0.35f);
+		GUI.DrawTexture(content, Texture2D.whiteTexture);
 		GUI.color = Color.white;
 
-		var panel = new Rect(30f, 30f, Screen.width - 60f, Screen.height - 60f);
-		GUIMenuStyleUtil.DrawPanelBox(panel);
-		GUI.Label(new Rect(panel.x + 12f, panel.y + 6f, 300f, 28f), "인류 화면", _title);
+		if (!IsUnlocked(_tab, ledger)) { DrawLocked(content, ledger); return; }
 
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(panel.xMax - 92f, panel.y + 8f, 80f, 28f), "닫기", false)) { Close(); return; }
-
-		bool mapUnlocked = IsMapUnlocked;
-		ResearchEffectBook fx = ResourceManager.Instance.ResearchLedger.Effects;
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(panel.xMax - 184f, panel.y + 8f, 84f, 28f), "지도", _mapOpen, mapUnlocked))
-		{
-			_mapOpen = !_mapOpen;
-			_dispatchOpen = false; _disruptOpen = false;
-			if (!_mapOpen) _map.ClosePopup();
-		}
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(panel.xMax - 284f, panel.y + 8f, 94f, 28f), "출정 정보", _dispatchOpen, fx.Has(HumanFeature.DispatchInfo)))
-		{
-			_dispatchOpen = !_dispatchOpen;
-			_mapOpen = false; _disruptOpen = false; _map.ClosePopup();
-		}
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(panel.xMax - 346f, panel.y + 8f, 58f, 28f), "방해", _disruptOpen, fx.Has(HumanFeature.Disruption)))
-		{
-			_disruptOpen = !_disruptOpen;
-			_mapOpen = false; _dispatchOpen = false; _map.ClosePopup();
-		}
-
-		var content = new Rect(panel.x + 6f, panel.y + 42f, panel.width - 12f, panel.height - 48f);
 		GameSession s = GameSession.Instance;
-		if (_dispatchOpen && fx.Has(HumanFeature.DispatchInfo))
+		switch (_tab)
 		{
-			_dispatch.DrawDispatchInfo(content, s);
+			case Tab.Map:
+				if (s != null && s.MapSettlement != null && s.cmap?.map.floors != null) _map.Draw(content, s, s.MapSettlement.Shared);
+				break;
+			case Tab.Dispatch:
+				_dispatch.DrawDispatchInfo(content, s);
+				break;
+			default:
+				_dispatch.DrawDisruption(content, ledger.Effects);
+				break;
 		}
-		else if (_disruptOpen && fx.Has(HumanFeature.Disruption))
+	}
+
+	// 잠긴 탭 — 마쳐야 할 연구 이름과 열리는 내용을 알려 준다(연구 이름은 카탈로그에서 읽어 이름을 바꿔도 어긋나지 않는다).
+	void DrawLocked(Rect content, GlobalResearchLedger ledger)
+	{
+		string need, what;
+		switch (_tab)
 		{
-			_dispatch.DrawDisruption(content, fx);
+			case Tab.Map:
+				need = ledger.NameOf("res_human_map_view");
+				what = "인류가 던전 밖으로 전달한 공용 지도를 볼 수 있습니다.\n연구 전에도 인류는 탐사·보고·지도 활용을 계속하고, 연구를 마치면 이미 쌓인 공용 기록을 바로 볼 수 있습니다.";
+				break;
+			case Tab.Dispatch:
+				need = ledger.NameOf("res_human_dispatch_info");
+				what = "이번 출정 파티의 임무 종류와, 성문 앞 대원의 병종을 볼 수 있습니다.";
+				break;
+			default:
+				need = ledger.NameOf("res_human_disruption");
+				what = "다음 웨이브가 출정하기 전에 도착 지연·체력 약화·정신력 교란 중 한 종류를 쓸 수 있습니다.";
+				break;
 		}
-		else if (_mapOpen && mapUnlocked && s != null && s.MapSettlement != null && s.cmap?.map.floors != null)
-		{
-			_map.Draw(content, s, s.MapSettlement.Shared);
-		}
-		else
-		{
-			string text = mapUnlocked
-				? "[지도]를 눌러 인류 공용 지도를 엽니다. 인류가 던전 밖으로 전달한 보고만 기록됩니다."
-				: "공용 지도를 보려면 '인류 지도 열람' 연구를 마쳐야 합니다. 연구 전에도 인류는 탐사·보고·지도 활용을 계속하고, 연구를 마치면 이미 쌓인 공용 기록을 볼 수 있습니다.";
-			GUI.Label(new Rect(content.x + 16f, content.y + 16f, content.width - 32f, 80f), text, _body);
-		}
+		GUI.Label(new Rect(content.x + 16f, content.y + 16f, content.width - 32f, 26f), "아직 잠겨 있습니다", _head);
+		GUI.Label(new Rect(content.x + 16f, content.y + 48f, content.width - 32f, 120f), $"연구 탭에서 「{need}」 연구를 마치면 열립니다.\n{what}", _body);
 	}
 
 	void EnsureStyles()
 	{
-		if (_title != null) return;
-		_title = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
-		_title.normal.textColor = Color.white;
-		GUIMenuStyleUtil.LockStateColors(_title);
+		if (_body != null) return;
+		_head = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+		_head.normal.textColor = Color.white;
+		GUIMenuStyleUtil.LockStateColors(_head);
 		_body = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true };
 		_body.normal.textColor = Color.white;
 		GUIMenuStyleUtil.LockStateColors(_body);

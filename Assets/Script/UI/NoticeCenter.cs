@@ -138,6 +138,7 @@ public class NoticeCenter : MonoRoutine, ICustomPanel
     private void OnGUI()
     {
         if (_notices.Count == 0) return;
+        GUI.depth = -600; // 연구 창(-500) 같은 큰 창 위에도 알림이 보이게 — 창 안의 실패 사유가 가려지지 않는다.
 
         float x = (Screen.width - BoxWidth) / 2f;
         float y = TopMargin;

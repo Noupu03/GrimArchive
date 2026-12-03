@@ -797,20 +797,7 @@ public class TacticalFSMState : IFSMState
 
 		obj.IsInvestigated = true;
 		human.personalMap.OnObjectInvestigated(obj.Id);
-		// 조사 완료 정보도 NotifyInteractionStarted와 같이 일반 전파 조건(CanPropagate)을 거친다(00-07 정보 격리).
-		if (human.party != null)
-		{
-			// 범위 밖(CanPropagate 실패)이던 파티원도 나중에 TickOngoingObjectPropagation이 채우도록 등록한다.
-			human.party.KnownInvestigatedObjects[obj.Id] = obj.Position;
-			foreach (var m in human.party.Members)
-			{
-				if (m == null || m == human || m.hp <= 0) continue;
-				if (!PropagationSystem.CanPropagate(human, m)) continue;
-				if (!m.personalMap.IsObjectKnown(obj.Id))
-					m.personalMap.RegisterObject(obj, InfoType.Indirect, MapObservation.OriginalTimeOf(human, obj.Id));
-				m.personalMap.OnObjectInvestigated(obj.Id);
-			}
-		}
+		ShareInvestigatedWithParty(human, obj);
 
 		// 5-2장: 파티원 시체 조사로 사망 원인(간접) 확인.
 		if (obj.Tags.Contains("Human") && obj.Tags.Exists(t => t.Contains("Corpse")))
@@ -890,8 +877,14 @@ public class TacticalFSMState : IFSMState
 	{
 		obj.IsInvestigated = true;
 		human.personalMap.OnObjectInvestigated(obj.Id);
+		ShareInvestigatedWithParty(human, obj);
+	}
+
+	// 조사를 마친 오브젝트의 위치·상태를 같은 파티 대원에게 알린다 — 일반 전파 조건(CanPropagate)을 거치고(00-07 정보 격리), 범위 밖 대원은 파티 기록에 올려 TickOngoingObjectPropagation이 나중에 채우게 한다. 원래 관측 시각을 유지한다.
+	private static void ShareInvestigatedWithParty(Human human, InteractableObject obj)
+	{
 		if (human.party == null) return;
-		human.party.KnownInvestigatedObjects[obj.Id] = obj.Position; // 범위 밖 파티원은 TickOngoingObjectPropagation이 나중에 채운다
+		human.party.KnownInvestigatedObjects[obj.Id] = obj.Position;
 		foreach (var m in human.party.Members)
 		{
 			if (m == null || m == human || m.hp <= 0) continue;

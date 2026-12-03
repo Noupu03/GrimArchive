@@ -49,12 +49,10 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         if (gameObject.GetComponent<WorkStatusPanel>() == null)
             gameObject.AddComponent<WorkStatusPanel>();
 
-        // 던전 미니맵(지도 설계명세서 v0.1 9장)과 인류 화면(7장) — 같은 방식으로 런타임에 붙인다(새 프리팹 없음).
+        // 던전 미니맵(지도 설계명세서 v0.1 9장) — 같은 방식으로 런타임에 붙인다(새 프리팹 없음).
         if (gameObject.GetComponent<MinimapPresenter>() == null)
             gameObject.AddComponent<MinimapPresenter>();
-        if (gameObject.GetComponent<HumanScreenUI>() == null)
-            gameObject.AddComponent<HumanScreenUI>();
-        // 연구 창(연구 명세 v0.2 §3) — 같은 방식으로 런타임에 붙인다(새 프리팹 없음).
+        // 연구 창(연구 명세 v0.2 §3) — 같은 방식으로 런타임에 붙인다(새 프리팹 없음). 인류 화면(지도 v0.1 7장)도 이 창의 탭으로 보인다.
         if (gameObject.GetComponent<ResearchWindow>() == null)
             gameObject.AddComponent<ResearchWindow>();
 
@@ -89,6 +87,11 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
     private const float BarMarginX = 10f;
     private const float BarMarginY = 10f;
     private const float BarGap = 6f;
+    // DrawBar가 그리는 버튼 수 — GetBarRect(마우스 오버 판정)와 같은 값을 써야 마지막 버튼이 판정 밖으로 밀리지 않는다.
+    private const int BarButtonCount = 7;
+    // 큰 창(연구 창)이 좌측 층 패널·하단 바와 겹치지 않게 비워 둘 경계.
+    public const float FloorPanelRightEdge = BarMarginX + FloorPanelButtonWidth;
+    public const float BottomBarReservedHeight = BarMarginY + BarHeight;
 
     private const float SubmenuButtonHeight = 41f;
     private const float SubmenuButtonWidth = 235f;
@@ -111,7 +114,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         if (GUIMouseUtil.IsMouseOverRect(GetFloorPanelRect())) return true;
         if (_resourceWindow != null && _resourceWindow.IsMouseOver()) return true;
         if (ResearchWindow.IsMouseOverWindow()) return true; // 연구 창 위 입력이 월드 클릭으로 새지 않게
-        if (HumanScreenUI.IsMouseOverScreen() || MinimapPresenter.IsMouseOverMinimap()) return true; // 인류 화면·미니맵 위 입력이 월드 클릭(선택·이동 명령)으로 새지 않게
+        if (MinimapPresenter.IsMouseOverMinimap()) return true; // 미니맵 위 입력이 월드 클릭(선택·이동 명령)으로 새지 않게
         return _activeCategory != MenuCategory.None && GUIMouseUtil.IsMouseOverRect(GetSubmenuBoundingRect());
     }
 
@@ -129,8 +132,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
 
     private Rect GetBarRect()
     {
-        // "맵" 버튼이 상시 좌측 패널(DrawFloorPanel)로 빠지면서 5개로 줄었다.
-        int buttonCount = 5;
+        int buttonCount = BarButtonCount;
         float width = buttonCount * BarButtonWidth + (buttonCount - 1) * BarGap;
         return new Rect(BarMarginX, Screen.height - BarMarginY - BarHeight, width, BarHeight);
     }
@@ -216,6 +218,8 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         // 배치모드 토글 — 상위 메뉴가 아니다.
         DrawBarButton(ref x, y, "배치", _inputManager != null && _inputManager.IsPlacementModeActive, () => _inputManager?.TogglePlacementMode());
         DrawBarButton(ref x, y, "작업 현황", WorkStatusPanel.Instance != null && WorkStatusPanel.Instance.IsOpen, () => WorkStatusPanel.Instance?.Toggle(), cancelCommandMode: false);
+        // 연구 창(연구 명세 v0.2 §3) — 서브메뉴 없이 창을 바로 여닫는다. 연구시설이 없으면 안내만 띄운다.
+        DrawBarButton(ref x, y, "연구", ResearchWindow.IsOpen, () => { _activeCategory = MenuCategory.None; ResearchWindow.Toggle(); }, cancelCommandMode: false);
         DrawBarButton(ref x, y, "도감", _activeCategory == MenuCategory.Encyclopedia, () => ToggleCategory(MenuCategory.Encyclopedia));
         DrawBarButton(ref x, y, "debug", _activeCategory == MenuCategory.Debug, () => ToggleCategory(MenuCategory.Debug), cancelCommandMode: false);
     }
@@ -238,6 +242,8 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
     private void ToggleCategory(MenuCategory category)
     {
         _activeCategory = (_activeCategory == category) ? MenuCategory.None : category;
+        // 서브메뉴가 연구 창 밑에 깔려 안 보이는 일이 없게, 다른 메뉴를 열면 연구 창은 닫는다(열어 둔 탭·시설은 기억한다).
+        if (_activeCategory != MenuCategory.None) ResearchWindow.Instance?.CloseWindow();
     }
 
     // 활성 카테고리의 블록들을 순서대로 그린다 — 블록마다 실제로 쓴 열 수만큼 다음 블록 시작 열을 밀어 겹치지 않게 한다.
@@ -436,7 +442,6 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
     {
         int revealedCount = CountRevealedFloors();
         if (revealedCount == 0) return new Rect(0f, 0f, 0f, 0f);
-        if (HumanScreenUI.IsAvailable) revealedCount++; // 층 전환 목록 맨 아래의 "인류 화면" 항목
 
         float height = revealedCount * FloorPanelButtonHeight + (revealedCount - 1) * FloorPanelGap;
         float y = (Screen.height - height) * 0.5f;
@@ -491,13 +496,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
             }
             y += FloorPanelButtonHeight + FloorPanelGap;
         }
-
-        // 인류 화면(지도 설계명세서 v0.1 1-1·7장) — 침공군 정찰 해석 연구를 마치면 층 전환 목록에서 들어간다.
-        if (HumanScreenUI.IsAvailable)
-        {
-            Rect rect = new Rect(panelRect.x, y, FloorPanelButtonWidth, FloorPanelButtonHeight);
-            if (GUIMenuStyleUtil.DrawFlatButton(rect, "인류 화면", HumanScreenUI.IsOpen)) HumanScreenUI.Toggle();
-        }
+        // 인류 화면은 연구 창의 [인류 화면] 탭에서 연다(2026-12-03 사용자 요청 — 이 층 패널에는 두지 않는다).
     }
 
     // =====================================================
