@@ -99,6 +99,7 @@ public enum BuildBlock
 	SoulUnlockRequired,
 	Occupied,
 	FrontZone,
+	CountLimit, // 이 층의 해당 시설 최대 건설 수량에 도달(연구 명세 §1·§9)
 }
 
 public partial class BuildingManager : NativeRoutine
@@ -205,6 +206,10 @@ public partial class BuildingManager : NativeRoutine
 		if (requireOwnership && kind == FacilityKind.Research && resourceManager != null && !resourceManager.IsSoulShardSpendUnlocked)
 			return BuildBlock.SoulUnlockRequired;
 
+		// 층별 종류 한도 — 새 건설·계획에만 적용하고 같은 층 안의 시설 이동·회전(ignore)은 한 개로 유지한다(연구 명세 §9 "분해·운반 중에도 같은 시설 한 개").
+		if (requireOwnership && ignore == null && ResearchSettings.BuildLimitEnabled && !CanBuildMoreOfKind(kind, pos.z))
+			return BuildBlock.CountLimit;
+
 		foreach (Vector3Int tile in FootprintTiles(pos, footprint))
 		{
 			BuildBlock block = CheckInstallSingleTile(tile, requireOwnership, ignore);
@@ -229,6 +234,7 @@ public partial class BuildingManager : NativeRoutine
 		BuildBlock.SoulUnlockRequired => "최초 코어 완전 활성화 이후에 연구시설을 건설할 수 있습니다.",
 		BuildBlock.FrontZone => "생산시설의 정면 출현 구역(2칸)에 벽·시설·시체가 있거나 다른 생산시설 구역과 겹쳐 지정할 수 없습니다.",
 		BuildBlock.Occupied => "시체나 분해된 시설이 있어 지정할 수 없습니다. 먼저 치운 뒤 다시 지정하세요.",
+		BuildBlock.CountLimit => "이 층의 해당 시설 최대 건설 수량에 도달했습니다. 건설 수량 증가 연구로 한도를 늘릴 수 있습니다.",
 		_ => string.Empty,
 	};
 
@@ -447,7 +453,7 @@ public partial class BuildingManager : NativeRoutine
 				? (availableRules ?? ProductionRule.CreateDefaultPlayerUnitRules())
 				: null,
 			LifeEnergyCycle = new LifeEnergyCycleTracker(DefaultCycleIntervalSeconds, DefaultCycleBasePayout),
-			ResearchQueue = resourceManager != null ? new FacilityResearchQueue(id, resourceManager.ResearchLedger) : null,
+			ResearchQueue = resourceManager != null ? new FacilityResearchQueue(id, resourceManager.ResearchLedger) { FacilityFloor = pos.z } : null,
 		};
 		return b;
 	}
@@ -537,10 +543,24 @@ public partial class BuildingManager : NativeRoutine
 		NoticeCenter.Instance?.PushMomentary("수리를 취소하고 지불한 수리비를 환급했습니다.", NoticeCenter.WarningColor);
 	}
 
+	// 개별 강화 자격(연구 명세 §9-1) — 연구로 해금한 단계까지만 강화 명령을 낼 수 있다. 사유가 없으면 null.
+	public string GetUpgradeBlockReason(BuildingData b)
+	{
+		if (b == null || resourceManager == null || !ResearchSettings.UpgradeGateEnabled) return null;
+		if (resourceManager.ResearchLedger.Effects.IsUpgradeUnlocked(b.Kind, b.UpgradeTier + 1)) return null;
+		return $"{b.DisplayName}의 개별 강화는 연구로 해금해야 합니다.";
+	}
+
 	public bool TryStartFacilityUpgrade(BuildingData b)
 	{
 		if (b == null || !b.IsFormallyInstalled || resourceManager == null)
 			return false;
+		string upgradeBlock = GetUpgradeBlockReason(b);
+		if (upgradeBlock != null)
+		{
+			NoticeCenter.Instance?.PushMomentary(upgradeBlock, NoticeCenter.WarningColor);
+			return false;
+		}
 		if (b.ActiveFieldTask == FacilityFieldTaskKind.Repair && b.ActiveRepair != null)
 		{
 			// 수리에서 강화로 바꿀 때는 수리 환급분을 포함해 새 비용을 검사한다. 성공하면 수리를 취소 정산하고 교체, 부족하면 기존 수리를 유지한다(건설 명세 1-2-표2).
@@ -1703,6 +1723,19 @@ public partial class BuildingManager : NativeRoutine
 		// 2. 코어 수복 작업 진행
 		session?.Core?.TickActiveRestores(dt, session.units);
 
+		// 2-1. 연구 틱 시작 — 가동 판정 카운터를 올리고(일시정지 중엔 위에서 이미 반환했다), 공개 조건을 갱신하며, 서로 반대되는 특화의 같은 순간 착수를 최초 예약 순서로 중재한다(연구 명세 §7).
+		if (resourceManager != null)
+		{
+			GlobalResearchLedger researchLedger = resourceManager.ResearchLedger;
+			researchLedger.BeginTick();
+			if (now - _lastResearchRevealRefresh >= 1.0)
+			{
+				_lastResearchRevealRefresh = now;
+				researchLedger.RefreshReveals(resourceManager.ResearchWorld);
+			}
+			ResearchStartArbiter.Resolve(researchLedger, CanResearchStartNow);
+		}
+
 		// 3. 개별 시설 틱 (건설·업그레이드·수리·철거·분해·생명 에너지·자동 정제·연구·유닛 생산 진행)
 		var buildingsSnapshot = _tickBuildingSnapshot;
 		buildingsSnapshot.Clear();
@@ -1741,13 +1774,14 @@ public partial class BuildingManager : NativeRoutine
 
 			if (b.Kind == FacilityKind.LifeEnergy && resourceManager != null)
 			{
-				double earned = b.LifeEnergyCycle.Advance(dt, lifeWorkerBuffer, operational, 0.0, dmgE);
+				double earned = b.LifeEnergyCycle.Advance(dt, lifeWorkerBuffer, operational, resourceManager.ResearchLedger.Effects.Rate(EconomyTarget.LifeEnergyOutput), dmgE);
 				if (earned > 0.0)
 					resourceManager.AddResource(ResourceType.LifeEnergy, earned, ResourceCreditSource.FacilityProduction);
 			}
 			else if (b.Kind == FacilityKind.CorpseRefinery && resourceManager != null)
 			{
-				b.Refinery.TickAutoRefine(dt, operational, dmgE, resourceManager.Accounts, null, dmgE);
+				ResearchEffectBook fx = resourceManager.ResearchLedger.Effects;
+				b.Refinery.TickAutoRefine(dt, operational, dmgE * (1.0 + fx.Rate(EconomyTarget.RefinerySpeed)), resourceManager.Accounts, null, dmgE * (1.0 + fx.Rate(EconomyTarget.RefineryReward)));
 			}
 			else if (b.Kind == FacilityKind.Research && resourceManager != null && b.ResearchQueue != null)
 			{
@@ -1755,7 +1789,7 @@ public partial class BuildingManager : NativeRoutine
 					dt,
 					internalSpeedBuffer,
 					operational,
-					dmgE,
+					dmgE * (1.0 + resourceManager.ResearchLedger.Effects.Rate(EconomyTarget.ResearchSpeed)),
 					1.0,
 					resourceManager.Accounts,
 					facilityDestroyedOnSameTick: false,
@@ -1765,11 +1799,18 @@ public partial class BuildingManager : NativeRoutine
 			}
 			else if (b.Kind == FacilityKind.UnitProduction && resourceManager != null)
 			{
-				b.ProductionQueue.TickProduction(dt, now, operational, dmgE, 1.0, resourceManager.Accounts);
+				ResearchEffectBook prodFx = resourceManager.ResearchLedger.Effects;
+				double prodCostMultiplier = Math.Max(0.0, 1.0 - prodFx.DiscountRate(EconomyTarget.ProductionCost, ResourceType.LifeEnergy)); // 생산 대기열은 자원별 할인이 아니라 하나의 배율만 받는다 — 생명 에너지 할인율을 쓴다
+				b.ProductionQueue.TickProduction(dt, now, operational, dmgE * (1.0 + prodFx.Rate(EconomyTarget.ProductionSpeed)), prodCostMultiplier, resourceManager.Accounts);
 				if (b.ProductionQueue.HasWaitingSpawnCandidate && session != null && session.roomGrid.TryGetValue(b.Position, out Room prodRoom) && prodRoom != null)
 					roomsWithReadyProduction.Add(prodRoom);
 			}
 		}
+
+		// 3-1. 반대 특화가 시작돼 자동 취소된 예약을 알린다 — 플레이어가 필요하면 다시 등록한다(연구 명세 §7).
+		if (resourceManager != null)
+			foreach (string cancelledId in resourceManager.ResearchLedger.DrainAutoCancelNotices())
+				NoticeCenter.Instance?.PushMomentary($"반대 특화가 시작되어 '{resourceManager.ResearchLedger.NameOf(cancelledId)}' 예약이 취소되었습니다. 필요하면 다시 등록하세요.", NoticeCenter.WarningColor);
 
 		// 4. 방 단위 다중 생산시설 100% 출현 중재(10-표3)
 		if (session != null && roomsWithReadyProduction.Count > 0)
@@ -2033,13 +2074,100 @@ public partial class BuildingManager : NativeRoutine
 		LogHelper.Log(LogHelper.GAME, $"[유닛 출현] {spec.DisplayName} 출현 완료: ({spawnOrigin.x},{spawnOrigin.y},F{b.Position.z})");
 	}
 
+	// ── 연구 연동(연구 명세 §1·§7·§9) ──
+
+	private double _lastResearchRevealRefresh = double.NegativeInfinity;
+	private readonly List<float> _arbiterSpeeds = new List<float>(4);
+	private readonly List<WorkerContributionInput> _arbiterLife = new List<WorkerContributionInput>(4);
+
+	// 이 연구시설이 지금 새 연구를 착수할 수 있는가(가동 + 작업자 있음) — 특화 착수 중재가 쓴다.
+	private bool CanResearchStartNow(FacilityResearchQueue queue)
+	{
+		for (int i = 0; i < _allBuildings.Count; i++)
+		{
+			BuildingData b = _allBuildings[i];
+			if (b == null || b.ResearchQueue != queue) continue;
+			if (!b.IsOperational) return false;
+			GatherInsideWorkers(b, _arbiterSpeeds, _arbiterLife);
+			return _arbiterSpeeds.Count > 0;
+		}
+		return false;
+	}
+
+	// 이 층에 이미 있거나 계획 확정된 해당 종류 시설 수(분해·운반 중인 시설도 한 개로 센다).
+	public int CountBuildingsOfKind(FacilityKind kind, int floor)
+	{
+		int count = 0;
+		for (int i = 0; i < _allBuildings.Count; i++)
+		{
+			BuildingData b = _allBuildings[i];
+			if (b != null && !b.IsDummy && b.Kind == kind && b.Position.z == floor) count++;
+		}
+		return count;
+	}
+
+	public int MaxBuildingsOfKind(FacilityKind kind)
+		=> BuildLimitTable.MaxFor(kind, resourceManager?.ResearchLedger.Effects);
+
+	public bool CanBuildMoreOfKind(FacilityKind kind, int floor)
+		=> BuildLimitTable.CanBuildMore(CountBuildingsOfKind(kind, floor), MaxBuildingsOfKind(kind));
+
+	// 정식 설치된 연구시설 목록 — 시설 ID 순(연구 창의 시설 번호 순서).
+	public List<BuildingData> GetResearchFacilities()
+	{
+		var list = new List<BuildingData>();
+		for (int i = 0; i < _allBuildings.Count; i++)
+		{
+			BuildingData b = _allBuildings[i];
+			if (b != null && b.Kind == FacilityKind.Research && b.IsFormallyInstalled && b.ResearchQueue != null) list.Add(b);
+		}
+		list.Sort((a, b) => a.FacilityId.CompareTo(b.FacilityId));
+		return list;
+	}
+
+	// 연구 창에 표시하는 시설 번호(1부터) — 층이 달라도 서로 구별된다(연구 명세 §3-1). 목록에 없으면 시설 ID를 그대로 쓴다.
+	public int GetResearchFacilityNumber(int facilityId)
+	{
+		List<BuildingData> list = GetResearchFacilities();
+		for (int i = 0; i < list.Count; i++) if (list[i].FacilityId == facilityId) return i + 1;
+		return facilityId;
+	}
+
+	public BuildingData FindResearchFacility(FacilityResearchQueue queue)
+	{
+		for (int i = 0; i < _allBuildings.Count; i++)
+			if (_allBuildings[i] != null && _allBuildings[i].ResearchQueue == queue) return _allBuildings[i];
+		return null;
+	}
+
+	// 이 시설 대기열이 지금 연구를 진행하지 못하는 시설 쪽 이유 — 작업자 부재·코어 정지·수리 등(연구 명세 §3-1-표1). 진행 중이면 빈 문자열.
+	public string GetResearchWaitReason(FacilityResearchQueue queue)
+	{
+		BuildingData b = FindResearchFacility(queue);
+		if (b == null) return string.Empty;
+		if (!BuildingManager.AreCoreFunctionsActive(b.Position.z)) return "코어 정지(수복 대기)";
+		if (b.FieldWorkActive) return !string.IsNullOrEmpty(b.WaitReason) ? b.WaitReason : "시설 현장 작업 중";
+		GatherInsideWorkers(b, _arbiterSpeeds, _arbiterLife);
+		if (_arbiterSpeeds.Count == 0) return "작업자 없음";
+		if (b.CurrentHp <= 0f) return "시설 파괴";
+		return string.Empty;
+	}
+
+	// 건설 화면 표시 — "현재 수량/최대 수량"(연구 명세 §9). 한도가 없는 종류는 빈 문자열.
+	public string DescribeBuildCount(FacilityKind kind, int floor)
+	{
+		int max = MaxBuildingsOfKind(kind);
+		if (max == int.MaxValue) return string.Empty;
+		return $"{CountBuildingsOfKind(kind, floor)}/{max}";
+	}
+
 	private void ApplyCompletedResearchToExistingUnits(ResearchDefinition completedDef)
 	{
 		if (completedDef == null || GameSession.Instance?.units == null || resourceManager == null) return;
 		foreach (var u in GameSession.Instance.units)
 		{
-			if (u != null && u.hp > 0f && u.IsPlayerMonsterFaction)
-				resourceManager.ResearchLedger.ApplyCompletedSpeciesUpgradesToUnit(u);
+			if (u != null && u.IsPlayerMonsterFaction)
+				resourceManager.ResearchLedger.ApplyCompletedSpeciesUpgradesToUnit(u); // hp가 0 아래인 같은 순간의 개체도 포함 — 사망 판정은 GameSession이 연구 반영 뒤에 한다(연구 명세 §8-1)
 		}
 		NoticeCenter.Instance?.PushMomentary($"연구 완료: {completedDef.DisplayName}", NoticeCenter.QuestCompleteColor);
 	}

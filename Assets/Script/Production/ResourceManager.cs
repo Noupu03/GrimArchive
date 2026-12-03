@@ -47,6 +47,10 @@ public class ResourceManager : NativeRoutine
 
 	public GlobalResearchLedger ResearchLedger { get; } = new GlobalResearchLedger();
 
+	// 연구 예약·공개 검사가 읽는 세계 상태 어댑터(코어 활성화·종류 획득·층별 문명).
+	private ResourceResearchWorld _researchWorld;
+	public IResearchWorld ResearchWorld => _researchWorld ??= new ResourceResearchWorld(this);
+
 	// debug 전용 영혼 파편 사용 강제 해금 스위치
 	public bool DebugForceUnlockSoulShard { get; set; }
 

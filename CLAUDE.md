@@ -1020,3 +1020,23 @@ Unity 플레이 검증을 하지 못했다(컴파일 + 순수 함수 테스트 2
 
 ### 알려진 한계 / 미검증
 컴파일(오류 0·경고 71)과 순수 판정 단위 테스트(`CarryAndFacilityAttackTests`)까지만 확인했다. 시설 점수는 흥미도가 시설별로 없어 거리만 가르는 단순형(자리표시자), 피해량 20/초·유예 0.6초·5초 경계는 모두 자리표시자다. **실제 플레이(인류가 시설을 부수고 회수물을 3개까지 들고 나가는 흐름, 시체 회수 흐름, 소지 한도 초과 전파)는 확인하지 못했다.**
+
+
+## 연구와 오브젝트 업그레이드 (연구 명세 v0.2, 2026-12-03)
+
+`Assets/문서/공식문서/연구12.02/`(설계명세서 v0.2 = 구현 대상)의 구현이다. 구현현황·자리표시자 표·미완 목록은 `Assets/문서/구현현황/구현중/연구_구현현황_2026-12-03.txt` — 다시 손댈 때 그 문서부터 확인한다. 이 절은 자원경제 절의 "연구시설 대기열·선행 예약 허용" 서술을 대체한다. **사용자 확정(2026-12-03)**: 인류 진영 = 연구 구조 + 출정 정보·방해(야전도감 화면 없음), 건설 한도 시스템 신설, 층별 문명 자리표시자 + 샘플 연구, 새 연구 창(IMGUI).
+
+### 구조 (이걸 다시 손댈 때 먼저 볼 것)
+- 코드는 `Assets/Script/Research/`다. 연구 정의·전역 원장·시설 대기열은 `ResearchEngine.cs`(예전 `ResearchAndEvolutionEngine.cs`에서 이동 — 개체 진화만 그 파일에 남았다), 순수 규칙은 `ResearchRules`(공개·선행 AND/OR·배타·층·할인)·`ResearchStartArbiter`(특화 같은 순간 착수 중재)·`ResearchReservationService`(예약 옮기기), 효과는 `ResearchEffectBook`(완료 연구가 열어 둔 능력치·최대 체력·건설 한도·강화 해금·경제 배율·할인·인류 기능), 샘플 콘텐츠와 검증기는 `ResearchCatalog`(값은 전부 자리표시자 — 실제 연구명·수치는 후속 기획).
+- **선행은 '완료' 기준이다**(명세 §2-1·§13-1). 예전 "선행이 예약·진행 중이면 후속 예약 허용" 규칙은 폐기됐다 — 되살리지 말 것. 예약 검사 순서는 공개 → 층 → 선행 완료 → 배타 → 중복 → 자원이고, 미정 값(비용·작업량 비어 있음)은 무료·즉시로 해석하지 않고 거부한다(`ResearchDefinition.IsDefined`). 구 `TryEnqueue` 시그니처는 래퍼로 남아 있다.
+- **원장 틱**: `BuildingManager.UpdateProcess`가 일시정지가 아닌 프레임마다 `GlobalResearchLedger.BeginTick()` → 공개 갱신 → `ResearchStartArbiter.Resolve`를 부른다. 특화의 '가동 중' 판정(`IsRunning`)은 이 카운터라서 일시정지 중엔 호출하지 말 것(연구 중단으로 세지 않는다 — §7).
+- **특화(서로 반대)**: 착수하면 반대의 미시작 예약을 자동 취소(선점 해제 + 알림, 플레이어가 재등록)하고, 반대가 착수 후 **가동 중**일 때만 임시 차단(내부 해석 — 중단하면 풀림), 완료하면 반대를 영구 차단하고 반대의 실제 지불액을 한 번 환급한다. 같은 순간 착수는 최초 예약 순번이 빠른 쪽(시설을 옮긴 예약은 순번 유지, 취소 후 재등록은 새 순번).
+- **최대 체력 연구**는 `DetailStat`에 없어 `Unit.ApplyResearchMaxHp`(출처별 1회) → `pendingMaxHpBonus` → `GameSession.UpdateProcess`가 **사망 판정 직전**에 hp·maxHp를 같은 양 올린다. 피해가 hp를 0 아래로도 깎기 때문에 "연구 → 피해 → 사망" 순서가 성립한다(사례 6).
+- **건설 한도**: `BuildLimitTable`(연구시설 층당 2, 나머지는 넉넉한 자리표시자) + `BuildBlock.CountLimit`(`CheckInstallAt`는 새 건설에서만 검사, 이동·회전(`ignore`)은 제외). 수량 증가 연구는 생산·운영 묶음에만 작동하고 연구시설은 제외. 건설 메뉴 라벨에 현재 층의 현재/최대가 붙는다. 방어 건물·함정 묶음은 소비처가 없어 값 저장만. 스위치 `ResearchSettings.BuildLimitEnabled`.
+- **개별 강화 게이트**: `BuildingManager.GetUpgradeBlockReason`이 연구로 해금한 단계(`ResearchEffectBook.IsUpgradeUnlocked`)까지만 강화 명령을 허용한다 — 예전엔 누구나 강화할 수 있었다. 스위치 `ResearchSettings.UpgradeGateEnabled`.
+- **경제 배율**은 `BuildingManager` 틱의 기존 인자(생명 에너지 산출 비율·정제 속도/산출·생산 속도/비용·연구 속도)에 주입되고, 연구 비용 할인은 자원별 합산 후 `CommitAll`의 올림 한 번이다(생산 대기열은 자원별 할인을 받지 못해 생명 에너지 할인율 하나만 쓴다).
+- **연구 창**(`ResearchWindow`, IMGUI, `BottomMenuBar`가 부착, 연구시설 패널의 [연구 열기]로 엶)과 순수 `ResearchViewModel`(카드 상태)·`ResearchTreeLayout`(열 = 공개된 선행 깊이). 미공개 연구는 그리지 않고, 새 점은 실제 화면에 보인 항목만 창을 닫을 때 지운다. 점령 구역(인류 장치가 결합된 방) 시설의 상태는 `PlayerKnownTerrain`으로 안 보이면 숨기고 미시작 예약만 취소·이동할 수 있다.
+- **인류 진영**: `IntelView`(기존 정찰 연구)·`MapView`·`FieldGuide`(플래그만)·`DispatchInfo`(`HumanScreenUI` [출정 정보] — 성문 앞 대원의 병종, 장비는 '미정')·`Disruption`(`HumanDisruptionSystem` — 웨이브당 한 종류, 도착 지연·체력 약화·정신력 교란을 `HumanWaveManager.OnDungeonEntranceArrivedAtStairs`에서 적용, 수치는 자리표시자).
+
+### 알려진 한계 / 미확인
+저장·불러오기, 스킬·특성 효과 적용, 문명 기록·타이틀 수집, 야전도감 화면, 인류 장비 데이터는 구현하지 않았다. **연구 창·인류 화면 확장의 OnGUI 모습과 조작, 최대 체력 연구의 실제 플레이 반영, 인류 방해의 실제 적용, 개별 강화 게이트로 기존 강화 흐름이 막히는 점은 Unity 플레이로 확인하지 못했다.**

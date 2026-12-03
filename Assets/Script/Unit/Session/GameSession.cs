@@ -203,6 +203,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         public override async UniTask Initialize(CancellationToken cts)
     {
         Haare.Util.Logger.LogHelper.Log(Haare.Util.Logger.LogHelper.GAME, "GameSession: Initialize START");
+        HumanDisruptionSystem.Reset(); // 인류 방해: 이전 세션의 웨이브별 사용 기록을 비운다
         OutsideExitSystem.Reset(); // 지도 보고: 이전 세션의 퇴장 대기 대원 이름을 비운다
         try {
             // UIManager는 Haare ICustomPanel로 편입되어 VContainer에 등록되지 않는다
@@ -644,6 +645,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         for (int i = units.Count - 1; i >= 0; i--)
         {
             var u = units[i];
+            if (u != null && u.pendingMaxHpBonus != 0f) u.ConsumePendingMaxHpBonus(); // 최대 체력 연구를 사망 판정보다 먼저 반영한다(연구 명세 §8-1)
             if (u == null || u.Health.hp <= 0)
             {
                 RemoveDeadUnit(i, u);

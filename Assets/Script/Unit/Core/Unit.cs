@@ -60,6 +60,26 @@ public abstract class Unit : ScriptableObject {
     // 코드 전역에서 bare 이름으로 쓰이는 필드들. 실제 데이터는 컴포넌트에 있고 여기서 위임만 한다.
     public float hp               { get => Health.hp;                          set => Health.hp = value; }
     public float maxHp            { get => Health.maxHp;                       set => Health.maxHp = value; }
+
+	// 최대 체력 연구(연구 명세 §8-1) — 최대·현재 체력을 같은 양만 올린다. 출처별로 한 번만 받고(같은 연구를 거듭 적용하지 않는다), 실제 반영은 GameSession이 사망 판정 직전에 한다 — 같은 순간의 피해는 hp를 0 아래로도 깎으므로 "연구 효과 → 피해 차감 → 사망 판정" 순서가 그대로 성립한다.
+	public readonly Dictionary<string, float> appliedMaxHpSources = new Dictionary<string, float>();
+	public float pendingMaxHpBonus;
+
+	public void ApplyResearchMaxHp(string sourceKey, float delta)
+	{
+		if (delta == 0f || string.IsNullOrEmpty(sourceKey) || appliedMaxHpSources.ContainsKey(sourceKey)) return;
+		appliedMaxHpSources[sourceKey] = delta;
+		pendingMaxHpBonus += delta;
+	}
+
+	public void ConsumePendingMaxHpBonus()
+	{
+		if (pendingMaxHpBonus == 0f) return;
+		float bonus = pendingMaxHpBonus;
+		pendingMaxHpBonus = 0f;
+		Health.maxHp += bonus;
+		Health.hp += bonus;
+	}
     public float HPRegen          { get => BaseStat.HPRegen;                   set => BaseStat.HPRegen = value; }
     public float spotting         { get => VisionStat.spotting;                set => VisionStat.spotting = value; }
     public float physicalAttack   { get => CombatStat.physicalAttack;          set => CombatStat.physicalAttack = value; }

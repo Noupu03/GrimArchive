@@ -54,6 +54,9 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
             gameObject.AddComponent<MinimapPresenter>();
         if (gameObject.GetComponent<HumanScreenUI>() == null)
             gameObject.AddComponent<HumanScreenUI>();
+        // 연구 창(연구 명세 v0.2 §3) — 같은 방식으로 런타임에 붙인다(새 프리팹 없음).
+        if (gameObject.GetComponent<ResearchWindow>() == null)
+            gameObject.AddComponent<ResearchWindow>();
 
         // debug "자원 조절" 떠 있는 창 — 같은 방식으로 런타임에 붙인다(새 프리팹 없음).
         _resourceWindow = gameObject.GetComponent<DebugResourceWindow>();
@@ -107,6 +110,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         if (GUIMouseUtil.IsMouseOverRect(GetBarRect())) return true;
         if (GUIMouseUtil.IsMouseOverRect(GetFloorPanelRect())) return true;
         if (_resourceWindow != null && _resourceWindow.IsMouseOver()) return true;
+        if (ResearchWindow.IsMouseOverWindow()) return true; // 연구 창 위 입력이 월드 클릭으로 새지 않게
         if (HumanScreenUI.IsMouseOverScreen() || MinimapPresenter.IsMouseOverMinimap()) return true; // 인류 화면·미니맵 위 입력이 월드 클릭(선택·이동 명령)으로 새지 않게
         return _activeCategory != MenuCategory.None && GUIMouseUtil.IsMouseOverRect(GetSubmenuBoundingRect());
     }
@@ -391,13 +395,23 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
 
         return new List<SubmenuItem>
         {
-            new SubmenuItem("유닛 생산 건물", unitActive, true, () => ToggleBuildSubMode(unitActive, () => _inputManager?.EnterUnitBuildMode(), "유닛 생산 건물")),
-            new SubmenuItem("생명 에너지 시설", resourceActive, true, () => ToggleBuildSubMode(resourceActive, () => _inputManager?.EnterResourceBuildMode(), "생명 에너지 시설")),
-            new SubmenuItem("시체 보관·정제 시설", refineryActive, true, () => ToggleBuildSubMode(refineryActive, () => _inputManager?.EnterRefineryBuildMode(), "시체 보관·정제 시설")),
-            new SubmenuItem("연구 시설", researchActive, true, () => ToggleBuildSubMode(researchActive, () => _inputManager?.EnterResearchBuildMode(), "연구 시설")),
+            new SubmenuItem(WithBuildCount("유닛 생산 건물", FacilityKind.UnitProduction), unitActive, true, () => ToggleBuildSubMode(unitActive, () => _inputManager?.EnterUnitBuildMode(), "유닛 생산 건물")),
+            new SubmenuItem(WithBuildCount("생명 에너지 시설", FacilityKind.LifeEnergy), resourceActive, true, () => ToggleBuildSubMode(resourceActive, () => _inputManager?.EnterResourceBuildMode(), "생명 에너지 시설")),
+            new SubmenuItem(WithBuildCount("시체 보관·정제 시설", FacilityKind.CorpseRefinery), refineryActive, true, () => ToggleBuildSubMode(refineryActive, () => _inputManager?.EnterRefineryBuildMode(), "시체 보관·정제 시설")),
+            new SubmenuItem(WithBuildCount("연구 시설", FacilityKind.Research), researchActive, true, () => ToggleBuildSubMode(researchActive, () => _inputManager?.EnterResearchBuildMode(), "연구 시설")),
             new SubmenuItem("함정", trapActive, true, () => ToggleBuildSubMode(trapActive, () => _inputManager?.EnterTrapPlacementMode(), "함정")),
             new SubmenuItem("문 재설치", doorRepairActive, true, () => ToggleBuildSubMode(doorRepairActive, () => _inputManager?.EnterDoorRepairPlacementMode(), "문 재설치")),
         };
+    }
+
+    // 건설 화면의 "현재 층의 현재 수량/최대 수량" 표시(연구 명세 §9) — 한도가 없는 종류는 이름만.
+    private static string WithBuildCount(string label, FacilityKind kind)
+    {
+        CameraController cam = CameraController.Instance;
+        BuildingManager bm = BuildingManager.Instance;
+        if (cam == null || bm == null || cam.CurrentFloor < 0) return label;
+        string count = bm.DescribeBuildCount(kind, cam.CurrentFloor);
+        return string.IsNullOrEmpty(count) ? label : $"{label} ({count})";
     }
 
     // wasActive면(재클릭) 취소, 아니면 enterMode로 진입 — 배치류 버튼이 공유하는 재클릭 취소 규칙.

@@ -730,38 +730,10 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
         }
 
         GUILayout.Space(4f);
-        Body("연구 목록");
-        foreach (var kv in ledger.Catalog)
-        {
-            ResearchDefinition def = kv.Value;
-            if (ledger.IsCompleted(def.ResearchId))
-            {
-                Caption($"✓ {def.DisplayName} (완료)");
-                continue;
-            }
-
-            bool preservedPaid = ledger.HasPreservedPayment(def.ResearchId);
-            string costText = preservedPaid ? "재개 무료(지불 보존)" : $"생명 {def.BaseLifeEnergyCost:F0}, 영혼 {def.BaseSoulShardCost:F0}";
-            bool prev = GUI.enabled;
-            GUI.enabled = prev && b.CanTakeReservations && !ledger.IsQueuedAnywhere(def.ResearchId); // 코어 파괴 중에도 연구 선택 가능(건설 명세 1-7-표1)
-            if (Btn($"{def.DisplayName} ({costText})"))
-            {
-                bool reqFloorActivated = !def.RequiredActivatedFloor.HasValue
-                    || (GameSession.Instance?.Core?.IsFloorCoreEverActivated(def.RequiredActivatedFloor.Value) ?? false);
-
-                ResearchEnqueueBlock block = b.ResearchQueue.TryEnqueue(
-                    def,
-                    _resourceManager.Accounts,
-                    _resourceManager.IsSoulShardSpendUnlocked,
-                    reqFloorActivated,
-                    reserveCostMultiplier: 1.0,
-                    out string failMsg);
-
-                if (block != ResearchEnqueueBlock.None && !string.IsNullOrEmpty(failMsg))
-                    NoticeCenter.Instance?.PushMomentary(failMsg, NoticeCenter.WarningColor);
-            }
-            GUI.enabled = prev;
-        }
+        // 연구 목록·트리는 연구 창(연구 명세 §3)에서 본다 — 시설 패널엔 [연구] 버튼과 위의 대기열 요약만 둔다.
+        if (Btn("연구 열기", ResearchWindow.IsOpen, true))
+            ResearchWindow.Open(b);
+        Caption("공통·문명별 연구 목록, 선행 관계, 예약 옮기기는 연구 창에서 다룹니다.");
     }
 
     // ── 방 정보 ──

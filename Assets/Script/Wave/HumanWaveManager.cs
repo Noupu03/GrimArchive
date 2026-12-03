@@ -452,7 +452,7 @@ namespace GrimArchive.Wave
         }
 
         // 지금 출발하는 파티가 속한 웨이브 번호 — 입구 시퀀스가 StartWave(번호 증가)보다 먼저 끝날 수 있어 아직 Running이 아니면 다음 번호다.
-        private int DepartingWaveNumber => currentState == WaveState.Running ? WaveNumber : WaveNumber + 1;
+        public int DepartingWaveNumber => currentState == WaveState.Running ? WaveNumber : WaveNumber + 1;
 
         // 이전 웨이브 생존자까지 합류해 인원이 많아져도 한 행·한 칸에 겹쳐 서지 않도록, 중심에서 반경을 넓혀 가며 비어 있는 바닥 칸을 고른다(숨은 청크 안만 — 벽 칸·다른 유닛이 선 칸 제외). 이전엔 같은 행에서 무작위 5칸만 시도하고 실패하면 중앙 한 칸에 몰렸다.
         private Vector2Int FindSpawnPosInHiddenChunk(int rowY)
@@ -474,13 +474,17 @@ namespace GrimArchive.Wave
 
             int targetFloor = targetSpawner.waveData.targetFloor;
             Party arrivedParty = null;
+            // 인류 방해(연구 명세 §10-1) — 도착 지연은 계단 이동 시작을 늦추고, 체력 약화·정신력 교란은 성문을 떠난 뒤 던전에 도착하기 전 이 시점에 적용한다. 인원은 그대로다.
+            float arrivalDelay = HumanDisruptionSystem.ArrivalDelayFor(DepartingWaveNumber);
+            HumanDisruptionSystem.ApplyToDepartingMembers(members, DepartingWaveNumber);
             foreach (var member in members)
             {
                 if (member == null) continue;
-                member.pendingStairTargetFloor = targetFloor;
+                if (arrivalDelay <= 0f) member.pendingStairTargetFloor = targetFloor;
                 stagingUnits.Add(member);
                 if (arrivedParty == null) arrivedParty = member.party;
             }
+            if (arrivalDelay > 0f) DelayStairTargetAsync(new List<Human>(members), targetFloor, arrivalDelay).Forget();
 
             // 지도 보고(지도 설계명세서 v0.1 11-1장): 출정 직전 접수분을 마감하고 출정 시점의 공용 지도를 지급한 뒤 출발을 확정한다.
             if (arrivedParty != null) MapSortieSystem.DepartParty(GameSession.Instance?.MapSettlement, arrivedParty, DepartingWaveNumber);
@@ -492,6 +496,14 @@ namespace GrimArchive.Wave
                 GetOrCreateRun(arrivedParty, arrivedPlan);
             }
             exitAreaPos = floor1StairPos;
+        }
+
+        // 도착 지연 방해 — 게임 배속을 따라 늦춘 뒤 계단 이동을 시작시킨다.
+        private async UniTaskVoid DelayStairTargetAsync(List<Human> members, int targetFloor, float seconds)
+        {
+            await UniTask.Delay(System.TimeSpan.FromSeconds(seconds));
+            foreach (var m in members)
+                if (m != null && m.hp > 0f && !m.pendingStairTargetFloor.HasValue) m.pendingStairTargetFloor = targetFloor;
         }
 
         // WaveState.Running 동안 매 프레임 호출 — 계단 이동은 개인 FSM+BT가 전담하고, 여기서는 목표 층 도착 파티원을 stagingUnits에서 빼는 것과 시간 초과 강제 이동만 담당한다.

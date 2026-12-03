@@ -9,8 +9,9 @@ public sealed class HumanScreenUI : MonoBehaviour
 	public static HumanScreenUI Instance { get; private set; }
 	public static bool IsOpen => Instance != null && Instance._open;
 
-	bool _open, _mapOpen;
+	bool _open, _mapOpen, _dispatchOpen, _disruptOpen;
 	readonly HumanMapWindow _map = new HumanMapWindow();
+	readonly HumanDispatchPanel _dispatch = new HumanDispatchPanel(); // 출정 정보·방해(연구 명세 §10)
 	GUIStyle _title, _body;
 
 	void Awake() { Instance = this; }
@@ -29,7 +30,7 @@ public sealed class HumanScreenUI : MonoBehaviour
 		else if (IsAvailable) Instance._open = true;
 	}
 
-	public void Close() { _open = false; _mapOpen = false; _map.ClosePopup(); }
+	public void Close() { _open = false; _mapOpen = false; _dispatchOpen = false; _disruptOpen = false; _map.ClosePopup(); _dispatch.ClearSelection(); }
 
 	// 화면 전체를 덮는 동안은 월드 클릭(선택·이동 명령)이 새지 않게 한다 — BottomMenuBar.IsMouseOverUI가 합쳐 부른다.
 	public static bool IsMouseOverScreen() => IsOpen;
@@ -51,15 +52,35 @@ public sealed class HumanScreenUI : MonoBehaviour
 		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(panel.xMax - 92f, panel.y + 8f, 80f, 28f), "닫기", false)) { Close(); return; }
 
 		bool mapUnlocked = IsMapUnlocked;
+		ResearchEffectBook fx = ResourceManager.Instance.ResearchLedger.Effects;
 		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(panel.xMax - 184f, panel.y + 8f, 84f, 28f), "지도", _mapOpen, mapUnlocked))
 		{
 			_mapOpen = !_mapOpen;
+			_dispatchOpen = false; _disruptOpen = false;
 			if (!_mapOpen) _map.ClosePopup();
+		}
+		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(panel.xMax - 284f, panel.y + 8f, 94f, 28f), "출정 정보", _dispatchOpen, fx.Has(HumanFeature.DispatchInfo)))
+		{
+			_dispatchOpen = !_dispatchOpen;
+			_mapOpen = false; _disruptOpen = false; _map.ClosePopup();
+		}
+		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(panel.xMax - 346f, panel.y + 8f, 58f, 28f), "방해", _disruptOpen, fx.Has(HumanFeature.Disruption)))
+		{
+			_disruptOpen = !_disruptOpen;
+			_mapOpen = false; _dispatchOpen = false; _map.ClosePopup();
 		}
 
 		var content = new Rect(panel.x + 6f, panel.y + 42f, panel.width - 12f, panel.height - 48f);
 		GameSession s = GameSession.Instance;
-		if (_mapOpen && mapUnlocked && s != null && s.MapSettlement != null && s.cmap?.map.floors != null)
+		if (_dispatchOpen && fx.Has(HumanFeature.DispatchInfo))
+		{
+			_dispatch.DrawDispatchInfo(content, s);
+		}
+		else if (_disruptOpen && fx.Has(HumanFeature.Disruption))
+		{
+			_dispatch.DrawDisruption(content, fx);
+		}
+		else if (_mapOpen && mapUnlocked && s != null && s.MapSettlement != null && s.cmap?.map.floors != null)
 		{
 			_map.Draw(content, s, s.MapSettlement.Shared);
 		}
