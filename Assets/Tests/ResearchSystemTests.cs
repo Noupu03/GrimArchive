@@ -717,5 +717,63 @@ public class ResearchSystemTests
 		}
 		finally { UnityEngine.Object.DestroyImmediate(full); UnityEngine.Object.DestroyImmediate(hurt); HumanDisruptionSystem.Reset(); }
 	}
+
+	// 도착 지연은 쓰는 순간 웨이브 타이머를 되돌려 게이지가 뒤로 밀리고, 파티가 성문을 떠나면 방해는 닫힌다.
+	[Test]
+	public void ArrivalDelay_PushesTheWaveGaugeBack_AndClosesAfterDeparture()
+	{
+		HumanDisruptionSystem.Reset();
+		var data = UnityEngine.ScriptableObject.CreateInstance<GrimArchive.Wave.WaveData>();
+		try
+		{
+			data.waveCooldown = 60f;
+			var manager = new GrimArchive.Wave.HumanWaveManager { targetSpawner = new GrimArchive.Wave.WaveSpawner { waveData = data } };
+			manager.cooldownTimer = 30f;
+			Assert.AreEqual(0.5f, manager.WaveProgress01, 1e-4);
+
+			Assert.IsTrue(manager.TryUseDisruption(HumanDisruptionKind.ArrivalDelay, true, out _));
+			Assert.AreEqual(30f + HumanDisruptionSystem.ArrivalDelaySeconds, manager.cooldownTimer, 1e-4);
+			Assert.AreEqual(1f / 3f, manager.WaveProgress01, 1e-4, "게이지가 뒤로 밀린다");
+			Assert.IsFalse(manager.TryUseDisruption(HumanDisruptionKind.ArrivalDelay, true, out _), "웨이브당 한 번");
+			Assert.AreEqual(40f, manager.cooldownTimer, 1e-4, "두 번 밀리지 않는다");
+
+			HumanDisruptionSystem.Reset();
+			var departed = typeof(GrimArchive.Wave.HumanWaveManager).GetMethod("OnDungeonEntranceArrivedAtStairs",
+				System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+			departed.Invoke(manager, new object[] { new List<Human>() });
+			Assert.IsFalse(manager.TryUseDisruption(HumanDisruptionKind.WeakenHp, true, out _), "성문을 떠난 뒤에는 쓸 수 없다");
+
+			manager.currentState = GrimArchive.Wave.WaveState.Running;
+			Assert.IsFalse(manager.CanUseDisruption, "진행 중인 웨이브에는 쓸 수 없다");
+		}
+		finally { UnityEngine.Object.DestroyImmediate(data); HumanDisruptionSystem.Reset(); }
+	}
+
+	// 입구 시퀀스 중에 지연을 쓰면 계단으로 나서는 시점도 같은 만큼 늦어진다.
+	[Test]
+	public void ArrivalDelay_ExtendsTheEntranceWait()
+	{
+		var session = new GameSession();
+		var human = UnityEngine.ScriptableObject.CreateInstance<Human>();
+		try
+		{
+			human.maxHp = 100f; human.hp = 100f;
+			var party = new Party("p", "테스트 파티");
+			party.Members.Add(human);
+			human.party = party;
+
+			int departures = 0;
+			System.Action<List<Human>> onDeparture = _ => departures++;
+			var entrance = new GrimArchive.Wave.DungeonEntranceSystem();
+			entrance.Begin(session, party, 6, 24, 40);
+			entrance.Update(session, 1000f, 100f, onDeparture); // 집결 상한을 넘겨 대기 단계로
+			entrance.Delay(10f);
+			entrance.Update(session, GrimArchive.Wave.DungeonEntranceSystem.WaitSeconds + 9.9f, 100f, onDeparture);
+			Assert.AreEqual(0, departures, "늘어난 대기가 끝나기 전에는 나서지 않는다");
+			entrance.Update(session, 0.2f, 100f, onDeparture);
+			Assert.AreEqual(1, departures);
+		}
+		finally { UnityEngine.Object.DestroyImmediate(human); }
+	}
 }
 #endif

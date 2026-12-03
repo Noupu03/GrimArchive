@@ -18,6 +18,7 @@ namespace GrimArchive.Wave
         // 같은 값(6초)이지만, 이 클래스는 HumanWaveManager를 참조하지 않으므로 별도 상수로 둔다.
         private const float PrepareNoticeLeadSeconds = 6f;
         private const string EntranceNoticeKey = "DungeonEntranceSequence";
+        private const string WalkingInNotice = "인간 파티가 던전 입구로 이동 중입니다...";
 
         // 집결 시간 상한 — 가장 먼 유닛이 걸어갈 시간의 2배 + 여유. 막혀서 못 서는 유닛이 있어도 파티 전체가 영원히 기다리지 않는다(집결의 미집결자 상한과 같은 발상).
         private const float MinGatherTimeoutSeconds = 8f;
@@ -36,6 +37,7 @@ namespace GrimArchive.Wave
         private Phase _phase = Phase.Idle;
         private readonly List<Member> _members = new List<Member>();
         private float _waitTimer;
+        private float _extraWaitSeconds; // 도착 지연 방해로 늘어난 대기
         private float _gatherTimer;
         private float _gatherTimeout;
         private int _targetX;
@@ -56,6 +58,7 @@ namespace GrimArchive.Wave
             _targetX = roomEntryX;
             _phase = Phase.Gathering;
             _gatherTimer = 0f;
+            _extraWaitSeconds = 0f;
             _prepareNoticeShown = false;
 
             AssignSlots(session);
@@ -67,10 +70,20 @@ namespace GrimArchive.Wave
                 m.Unit.SetMoveCommand(m.Slot.Value, false, false);
             }
 
-            NoticeCenter.Instance?.PushFixed(EntranceNoticeKey, "인간 파티가 던전 입구로 이동 중입니다...", NoticeCenter.InfoColor);
+            NoticeCenter.Instance?.PushFixed(EntranceNoticeKey, WalkingInNotice, NoticeCenter.InfoColor);
 
             // Waiting이 끝나는 순간 계단 접근 이동 명령에 쓸 목적지를 미리 저장해둔다.
             _pendingStairApproachX = stairApproachX;
+        }
+
+        // 도착 지연 방해 — 대기를 늘려 계단으로 나서는 시점을 늦춘다. '진입 준비' 문구가 이미 떴으면 이동 문구로 되돌리고 기준 시점에 다시 띄운다.
+        public void Delay(float seconds)
+        {
+            if (!IsActive || seconds <= 0f) return;
+            _extraWaitSeconds += seconds;
+            if (!_prepareNoticeShown) return;
+            _prepareNoticeShown = false;
+            NoticeCenter.Instance?.PushFixed(EntranceNoticeKey, WalkingInNotice, NoticeCenter.InfoColor);
         }
 
         // 매 프레임 호출. 대기가 끝나 전원에게 계단 접근 명령을 내린 순간 onArrivedAtStairs를 1회 호출한다(HumanWaveManager가 activeParty/exitAreaPos/stagingUnits/pendingStairTargetFloor를 세팅 — 실제 계단 통과는 이후 개인 FSM+BT가 이어받아 미리 세팅해도 안전). cooldownTimerRemaining은 '진입 준비' 문구 표시 기준이다.
@@ -102,7 +115,7 @@ namespace GrimArchive.Wave
                 case Phase.Waiting:
                     FaceForward(session);
                     _waitTimer += deltaTime;
-                    if (_waitTimer >= WaitSeconds)
+                    if (_waitTimer >= WaitSeconds + _extraWaitSeconds)
                     {
                         NoticeCenter.Instance?.PushFixed(EntranceNoticeKey, "인간 파티가 던전으로 진입합니다!", NoticeCenter.WarningColor);
 

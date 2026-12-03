@@ -10,8 +10,8 @@ public enum HumanDisruptionKind
 	DisruptMental, // 정신력이 가득 찬 대원의 정신력을 낮춘다
 }
 
-// 인류 방해(연구 명세 §10-1) — 연구로 기능을 연 뒤 다음 웨이브가 출정하기 전에 인류 진영 화면에서 한 종류를 쓴다. 웨이브 전체에 최대 한 번이고 출전 대원은 제거하지 않는다.
-// 도착 지연은 이동시간을 늘리고, 체력 약화·정신력 교란은 성문을 떠난 뒤 던전에 도착하기 전 이동 중(HumanWaveManager.OnDungeonEntranceArrivedAtStairs)에 적용한다.
+// 인류 방해(연구 명세 §10-1) — 연구로 기능을 연 뒤 다음 웨이브가 출정하기 전에 인류 진영 화면에서 한 종류를 쓴다. 웨이브 전체에 최대 한 번이고 출전 대원은 제거하지 않는다. 화면은 HumanWaveManager.TryUseDisruption을 거친다(출정 전인지 확인).
+// 도착 지연은 쓰는 순간 웨이브 타이머·입구 대기를 늘려 게이지가 뒤로 밀리고, 체력 약화·정신력 교란은 성문을 떠난 뒤 던전에 도착하기 전 이동 중(HumanWaveManager.OnDungeonEntranceArrivedAtStairs)에 적용한다.
 // 지연량·감소율·비용·사건 연출은 문서가 후속 밸런싱·컨셉 작업으로 미뤄 아래 수치는 전부 자리표시자다.
 public static class HumanDisruptionSystem
 {
@@ -56,7 +56,7 @@ public static class HumanDisruptionSystem
 
 	public static bool IsMentalFull(float rawMental) => MentalMath.ToRatioPercent(rawMental) >= FullMentalRatioPercent;
 
-	// 출정하는 파티의 대원들에게 체력 약화·정신력 교란을 적용한다 — 도착 지연은 호출부(HumanWaveManager)가 ArrivalDelayFor로 처리한다. 인원은 그대로다.
+	// 출정하는 파티의 대원들에게 체력 약화·정신력 교란을 적용한다 — 도착 지연은 여기서 다루지 않는다(HumanWaveManager.TryUseDisruption). 인원은 그대로다.
 	public static int ApplyToDepartingMembers(IEnumerable<Human> members, int wave)
 	{
 		HumanDisruptionKind kind = PlannedKindFor(wave);

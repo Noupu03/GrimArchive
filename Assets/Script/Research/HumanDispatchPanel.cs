@@ -105,8 +105,10 @@ public sealed class HumanDispatchPanel
 		HumanDisruptionKind planned = HumanDisruptionSystem.PlannedKindFor(wave);
 		bool unlocked = fx.Has(HumanFeature.Disruption);
 
+		bool open = wm.CanUseDisruption;
+
 		float x0 = content.x + Pad, y = content.y + Pad, w = content.width - Pad * 2f;
-		GUI.Label(new Rect(x0, y, w, 26f), $"다음 출정(웨이브 {wave}) 방해", _head);
+		GUI.Label(new Rect(x0, y, w, 26f), open ? $"다음 출정(웨이브 {wave}) 방해" : $"웨이브 {wave} 방해", _head);
 		y += 28f;
 		GUI.Label(new Rect(x0, y, w, 22f), "웨이브당 한 종류만 쓸 수 있고, 출정 대원의 인원은 줄지 않습니다.", _sub);
 		y += 32f;
@@ -114,26 +116,28 @@ public sealed class HumanDispatchPanel
 		const float gap = 10f;
 		float cardW = Mathf.Min(320f, (w - gap * 2f) / 3f);
 		float x = x0;
-		DrawKind(ref x, y, cardW, gap, "도착 지연", $"출정 파티의 이동시간이 늘어 던전 도착이 {HumanDisruptionSystem.ArrivalDelaySeconds:0}초 늦어집니다.", HumanDisruptionKind.ArrivalDelay, planned, unlocked, wave);
-		DrawKind(ref x, y, cardW, gap, "체력 약화", $"성문을 떠난 뒤 체력이 가득 찬 대원의 체력이 최대 체력의 {HumanDisruptionSystem.HpReductionRate * 100f:0}%만큼 줄어듭니다.", HumanDisruptionKind.WeakenHp, planned, unlocked, wave);
-		DrawKind(ref x, y, cardW, gap, "정신력 교란", $"정신력이 가득 찬 대원의 정신력이 정신력 범위의 {HumanDisruptionSystem.MentalReductionRate * 100f:0}%만큼 줄어듭니다.", HumanDisruptionKind.DisruptMental, planned, unlocked, wave);
+		DrawKind(ref x, y, cardW, gap, "도착 지연", $"출정 파티의 이동시간이 늘어 웨이브 게이지가 뒤로 밀리고 던전 도착이 {HumanDisruptionSystem.ArrivalDelaySeconds:0}초 늦어집니다.", HumanDisruptionKind.ArrivalDelay, planned, unlocked, wm);
+		DrawKind(ref x, y, cardW, gap, "체력 약화", $"성문을 떠난 뒤 체력이 가득 찬 대원의 체력이 최대 체력의 {HumanDisruptionSystem.HpReductionRate * 100f:0}%만큼 줄어듭니다.", HumanDisruptionKind.WeakenHp, planned, unlocked, wm);
+		DrawKind(ref x, y, cardW, gap, "정신력 교란", $"정신력이 가득 찬 대원의 정신력이 정신력 범위의 {HumanDisruptionSystem.MentalReductionRate * 100f:0}%만큼 줄어듭니다.", HumanDisruptionKind.DisruptMental, planned, unlocked, wm);
 		y += KindCardH + 14f;
 
-		string status = planned == HumanDisruptionKind.None
-			? "아직 사용하지 않았습니다. 출정 전에 한 종류를 고르면 그 웨이브에만 적용됩니다."
-			: $"이번 웨이브에는 '{Label(planned)}'을(를) 사용했습니다. 출전 대원의 인원은 그대로입니다.";
+		string status = planned != HumanDisruptionKind.None
+			? $"이번 웨이브에는 '{Label(planned)}'을(를) 사용했습니다. 출전 대원의 인원은 그대로입니다."
+			: open
+				? "아직 사용하지 않았습니다. 출정 전에 한 종류를 고르면 그 웨이브에만 적용됩니다."
+				: "이번 출정은 이미 시작됐습니다. 웨이브가 끝난 뒤 다음 출정에 쓸 수 있습니다.";
 		GUI.Label(new Rect(x0, y, w, 60f), status, _body);
 	}
 
-	void DrawKind(ref float x, float y, float cardW, float gap, string label, string description, HumanDisruptionKind kind, HumanDisruptionKind planned, bool unlocked, int wave)
+	void DrawKind(ref float x, float y, float cardW, float gap, string label, string description, HumanDisruptionKind kind, HumanDisruptionKind planned, bool unlocked, HumanWaveManager wm)
 	{
 		var card = new Rect(x, y, cardW, KindCardH);
 		GUIMenuStyleUtil.DrawPanelBox(card);
-		// 이미 한 종류를 골랐으면 다른 종류는 눌러도 소용없으니 비활성으로 보여 준다(고른 종류는 선택 표시).
-		bool canPress = unlocked && (planned == HumanDisruptionKind.None || planned == kind);
+		// 출정이 시작됐거나 이미 한 종류를 골랐으면 눌러도 소용없으니 비활성으로 보여 준다(고른 종류는 선택 표시).
+		bool canPress = unlocked && wm.CanUseDisruption && (planned == HumanDisruptionKind.None || planned == kind);
 		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(card.x + 8f, card.y + 8f, card.width - 16f, 30f), label, planned == kind, canPress))
 		{
-			if (!HumanDisruptionSystem.TryPlan(kind, wave, unlocked, out string msg)) NoticeCenter.Instance?.PushMomentary(msg, NoticeCenter.WarningColor);
+			if (!wm.TryUseDisruption(kind, unlocked, out string msg)) NoticeCenter.Instance?.PushMomentary(msg, NoticeCenter.WarningColor);
 		}
 		GUI.Label(new Rect(card.x + 10f, card.y + 46f, card.width - 20f, card.height - 52f), description, _body);
 		x += cardW + gap;
