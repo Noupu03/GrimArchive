@@ -15,6 +15,8 @@
 
 Unity 6 (6000.3.12f1) · URP 2D · C# · VContainer (DI) · UniTask · R3 · Addressables · Input System · Unity Test Framework
 
+해당 프레임워크 사용 https://github.com/kirihara-unity/HaareFramework
+
 ## 주요 구현
 
 - **인류 AI 판단**: 이해도·위험도·흥미도 3종 가중치, 시야–인지–반응, 소리와 전파를 통한 간접 정보
