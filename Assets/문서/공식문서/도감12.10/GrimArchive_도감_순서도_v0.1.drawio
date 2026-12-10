@@ -1,0 +1,117 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="field-report" name="생환 보고와 야전도감 본문">
+    <mxGraphModel dx="900" dy="700" grid="1" gridSize="10" page="1" pageWidth="800" pageHeight="415" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="f1" parent="1" vertex="1" value="인류 대원이 사실을 관찰하거나 전달받음" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#FAF8FC;strokeColor=#9A8EA3;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;">
+          <mxGeometry x="30" y="8" width="422" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="f2" parent="1" vertex="1" value="그 사실을 아는 대원이&#10;던전 밖에서 보고했는가?" style="rhombus;whiteSpace=wrap;html=0;fillColor=#F1EAF6;strokeColor=#78588A;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;fontStyle=1;">
+          <mxGeometry x="12" y="80" width="458" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="f3" parent="1" vertex="1" value="현재 공용 기록에&#10;추가할 보고 없음" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#F4F3F5;strokeColor=#A7A1A9;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;">
+          <mxGeometry x="547" y="91" width="232" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="f4" parent="1" vertex="1" value="같은 사건을 병합하고 새 사실과 이해도 반영" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#FAF8FC;strokeColor=#9A8EA3;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;">
+          <mxGeometry x="30" y="183" width="422" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="f5" parent="1" vertex="1" value="이 글에 필요한 관찰 보고와&#10;이해도를 모두 갖췄는가?" style="rhombus;whiteSpace=wrap;html=0;fillColor=#F1EAF6;strokeColor=#78588A;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;fontStyle=1;">
+          <mxGeometry x="12" y="254" width="458" height="75" as="geometry"/>
+        </mxCell>
+        <mxCell id="f6" parent="1" vertex="1" value="보고한 사실 보존&#10;해당 글은 공개 대기" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#F4F3F5;strokeColor=#A7A1A9;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;">
+          <mxGeometry x="547" y="265" width="232" height="55" as="geometry"/>
+        </mxCell>
+        <mxCell id="f7" parent="1" vertex="1" value="해당 야전기록 공개" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#E8DEEF;strokeColor=#6D4A81;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;fontStyle=1;">
+          <mxGeometry x="30" y="359" width="422" height="46" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-e0" parent="1" edge="1" source="f1" target="f2" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=0.500;exitY=1.000;entryX=0.500;entryY=0.000;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-e1" parent="1" edge="1" source="f2" target="f3" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=1.000;exitY=0.493;entryX=0.000;entryY=0.473;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-label1" vertex="1" parent="1" value="아니요" style="text;html=0;strokeColor=none;fillColor=#FFFFFF;fontFamily=Noto Sans CJK KR;fontSize=13;fontColor=#5D5266;align=center;verticalAlign=middle;">
+          <mxGeometry x="487" y="92" width="44" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-e2" parent="1" edge="1" source="f2" target="f4" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=0.500;exitY=1.000;entryX=0.500;entryY=0.000;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-label2" vertex="1" parent="1" value="예" style="text;html=0;strokeColor=none;fillColor=#FFFFFF;fontFamily=Noto Sans CJK KR;fontSize=13;fontColor=#5D5266;align=center;verticalAlign=middle;">
+          <mxGeometry x="239" y="159" width="44" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-e3" parent="1" edge="1" source="f4" target="f5" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=0.500;exitY=1.000;entryX=0.500;entryY=0.000;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-e4" parent="1" edge="1" source="f5" target="f6" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=1.000;exitY=0.493;entryX=0.000;entryY=0.473;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-label4" vertex="1" parent="1" value="아니요" style="text;html=0;strokeColor=none;fillColor=#FFFFFF;fontFamily=Noto Sans CJK KR;fontSize=13;fontColor=#5D5266;align=center;verticalAlign=middle;">
+          <mxGeometry x="487" y="266" width="44" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-e5" parent="1" edge="1" source="f5" target="f7" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=0.500;exitY=1.000;entryX=0.500;entryY=0.000;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="field-report-label5" vertex="1" parent="1" value="예" style="text;html=0;strokeColor=none;fillColor=#FFFFFF;fontFamily=Noto Sans CJK KR;fontSize=13;fontColor=#5D5266;align=center;verticalAlign=middle;">
+          <mxGeometry x="239" y="334" width="44" height="18" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="player-entry" name="플레이어 인류 도감의 등록">
+    <mxGraphModel dx="900" dy="700" grid="1" gridSize="10" page="1" pageWidth="800" pageHeight="346" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="p1" parent="1" vertex="1" value="플레이어가 인류 측 대상을 확인" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#FAF8FC;strokeColor=#9A8EA3;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;">
+          <mxGeometry x="203" y="4" width="394" height="43" as="geometry"/>
+        </mxCell>
+        <mxCell id="p2" parent="1" vertex="1" value="확인한 대상은&#10;인류 유닛인가?" style="rhombus;whiteSpace=wrap;html=0;fillColor=#F1EAF6;strokeColor=#78588A;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;fontStyle=1;">
+          <mxGeometry x="201" y="69" width="398" height="72" as="geometry"/>
+        </mxCell>
+        <mxCell id="p3" parent="1" vertex="1" value="조우한 전투가 끝나면&#10;해당 유닛 종류의 그림 등록" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#FAF8FC;strokeColor=#9A8EA3;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;">
+          <mxGeometry x="12" y="178" width="350" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p4" parent="1" vertex="1" value="완공된 인류 시설의 외형을&#10;실제로 확인했을 때 등록" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#FAF8FC;strokeColor=#9A8EA3;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;">
+          <mxGeometry x="438" y="178" width="350" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="p5" parent="1" vertex="1" value="전투에서 확인한 사실로&#10;능력치·스킬의 공개 조건 판정" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#E8DEEF;strokeColor=#6D4A81;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;fontStyle=1;">
+          <mxGeometry x="12" y="276" width="350" height="58" as="geometry"/>
+        </mxCell>
+        <mxCell id="p6" parent="1" vertex="1" value="비전투 중에는 확인 즉시 표시&#10;전투 중에는 전투 종료 후 표시" style="rounded=1;arcSize=12;whiteSpace=wrap;html=0;fillColor=#E8DEEF;strokeColor=#6D4A81;strokeWidth=1.6;fontFamily=Noto Sans CJK KR;fontSize=17;fontColor=#292331;align=center;verticalAlign=middle;fontStyle=1;">
+          <mxGeometry x="438" y="276" width="350" height="58" as="geometry"/>
+        </mxCell>
+        <mxCell id="player-entry-e0" parent="1" edge="1" source="p1" target="p2" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=0.500;exitY=1.000;entryX=0.500;entryY=0.000;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="player-entry-e1" parent="1" edge="1" source="p2" target="p3" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=0.000;exitY=0.500;entryX=0.500;entryY=0.000;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="187" y="105"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="player-entry-label1" vertex="1" parent="1" value="유닛" style="text;html=0;strokeColor=none;fillColor=#FFFFFF;fontFamily=Noto Sans CJK KR;fontSize=13;fontColor=#5D5266;align=center;verticalAlign=middle;">
+          <mxGeometry x="126" y="131" width="44" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="player-entry-e2" parent="1" edge="1" source="p2" target="p4" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=1.000;exitY=0.500;entryX=0.500;entryY=0.000;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="613" y="105"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="player-entry-label2" vertex="1" parent="1" value="시설" style="text;html=0;strokeColor=none;fillColor=#FFFFFF;fontFamily=Noto Sans CJK KR;fontSize=13;fontColor=#5D5266;align=center;verticalAlign=middle;">
+          <mxGeometry x="630" y="131" width="44" height="18" as="geometry"/>
+        </mxCell>
+        <mxCell id="player-entry-e3" parent="1" edge="1" source="p3" target="p5" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=0.500;exitY=1.000;entryX=0.500;entryY=0.000;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="player-entry-e4" parent="1" edge="1" source="p4" target="p6" style="edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;rounded=0;html=0;endArrow=block;endFill=1;strokeColor=#776B7E;strokeWidth=1.7;exitX=0.500;exitY=1.000;entryX=0.500;entryY=0.000;">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
