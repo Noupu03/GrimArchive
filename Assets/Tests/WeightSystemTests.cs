@@ -349,6 +349,23 @@ public class WeightSystemTests
 		Assert.AreEqual(0.25f, observer.personalWeights[understandingKey].StoredValue, 0.0001f);
 	}
 
+	// 7-1장: 특수 유닛 이해도 = 종별(최대 50) + 개별(최대 50) — 한 사건이 양쪽에 쌓여야 50을 넘길 수 있다.
+	[Test]
+	public void SpecialUnit_Understanding_AccumulatesToSpeciesAndIndividual()
+	{
+		var kb = new HumanKnowledgeBase();
+		var observer = ScriptableObject.CreateInstance<Human>();
+		observer.name = "관찰자";
+		const string boss = "보스 골렘_1_1_1";
+
+		for (int i = 0; i < 8; i++) // 이해도 +0.25 × 8
+			kb.RecordEventByKey(EventId.E_MONSTER_KILL_INDIRECT, observer, boss, true, InfoType.Indirect, "INC_BOSS_" + i, "보스 골렘");
+		kb.DeliverRecords(observer);
+
+		Assert.AreEqual(2f, kb.PeekUnderstanding("보스 골렘", null), 0.0001f, "종별");
+		Assert.AreEqual(4f, kb.PeekUnderstanding("보스 골렘", boss), 0.0001f, "종별 2 + 개별 2");
+	}
+
 	// ── 02번 문서 9번 항목: 공격 원인까지 확인된 피격은 예상 피해량을 실측치로 통째 교체(직접경험=0%
 	// 오차)한다 — 시딩값이 있든 없든 결과는 동일해야 한다.
 	[Test]

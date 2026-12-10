@@ -60,7 +60,7 @@ public class BuildPlacementController
         LogHelper.Log(LogHelper.GAME, $"{name} 배치 모드 진입 (생명 에너지 {cost} 선점)");
     }
 
-    private static string BuildingSpriteKey(FacilityKind kind)
+    public static string BuildingSpriteKey(FacilityKind kind)
         => kind == FacilityKind.UnitProduction ? AssetKeys.UnitBuildingSprite : AssetKeys.ResourceBuildingSprite;
 
     private static bool RotatePressedThisFrame() => GameInputScheme.RotatePressedThisFrame;

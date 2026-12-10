@@ -117,6 +117,7 @@ public static class FacilityAttackSystem
 		mgr.ApplyDamageToBuilding(b, FacilityAttackMath.DamagePerSecond * deltaTime);
 		if (b.CurrentHp > 0f) return;
 
+		CodexSystem.OnFacilityDestroyed(h, b);
 		h.Session.SpawnFacilityLoot(origin, footprint);
 		h.ClearFacilityAttack();
 	}

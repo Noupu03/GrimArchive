@@ -77,6 +77,7 @@ public sealed class CoreSalvage
 	{
 		if (carrier == null || !carrier.carriesCoreSalvage) return;
 		carrier.carriesCoreSalvage = false;
+		CodexSystem.OnCoreSalvageExported(carrier);
 		int wave = HumanWaveManager.Instance != null ? HumanWaveManager.Instance.WaveNumber : 0;
 		_exportWaves.Add(wave);
 		LogHelper.Log(LogHelper.GAME, $"[코어] 코어 잔해 반출 성공(웨이브 {wave}) — 부산물 장치 연구는 반출 뒤 정규 2웨이브, 반입은 3번째 웨이브부터(미구현)");

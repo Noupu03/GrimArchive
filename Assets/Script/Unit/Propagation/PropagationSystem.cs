@@ -337,7 +337,8 @@ public static class PropagationSystem
 
 		discoverer.Knowledge.RecordEventByKey(EventId.E_MONSTER_KILL_INDIRECT, discoverer,
 			corpse.MonsterIsSpecialUnit ? corpse.MonsterIndividualKey : corpse.MonsterSpeciesKey,
-			corpse.MonsterIsSpecialUnit, InfoType.Indirect, corpse.Id);
+			corpse.MonsterIsSpecialUnit, InfoType.Indirect, corpse.Id,
+			corpse.MonsterIsSpecialUnit ? corpse.MonsterSpeciesKey : null);
 	}
 
 	// ═══════════════════════════ 일반 전파 조건 (6장) ═══════════════════════════

@@ -62,6 +62,7 @@ public static class MapObservation
 	{
 		BuildingData b = BuildingManager.Instance != null ? BuildingManager.Instance.GetBuildingAt(tile) : null;
 		if (b == null || b.IsDummy) return;
+		CodexSystem.OnFacilitySeen(h, b);
 		string id = FacilityFactId(b);
 		bool knewBefore = h.personalMap.Facts.TryGetObject(id, out ObjectFactRecord rec) && rec.State == MapObjectState.Present;
 		if (knewBefore && rec.Tile == b.Position && now - rec.ObservedAt < RefreshSeconds) return;

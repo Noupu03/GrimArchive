@@ -181,6 +181,7 @@ public class CoreSystem
 		if (claimant.HasValue)
 			VFXManager.SpawnCoreCaptureVfx(claimant.Value, visual != null ? visual.transform.position : new Vector3(core.Position.x + 0.5f, core.Position.y + 0.5f, 0f));
 
+		CodexSystem.OnCoreDestroyed(killer);
 		Salvage.Spawn(core.Position);
 		// 코어 파괴 임무 수량 — 조사 완료와 별개 사건이다.
 		if (Session?.parties != null)

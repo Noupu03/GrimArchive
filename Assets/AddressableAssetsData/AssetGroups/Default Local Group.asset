@@ -195,6 +195,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9140d371c25173f44b5e1f7029598e60
+    m_Address: Data/codex_manuscripts
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 92fb58826d023964eac213b533d14682
     m_Address: obj/fog
     m_ReadOnly: 0

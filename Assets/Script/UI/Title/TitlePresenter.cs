@@ -46,6 +46,7 @@ public class TitlePresenter : IPresenter
             panel.QuitButton.Onclicked.AsObservable().Subscribe(_ => QuitGame()).AddTo(disposables);
 
         panel.OpenPanel();
+        CodexWindow.AttachToTitle(panel); // 누적 도감 버튼(도감 명세 v0.1 1장)
     }
 
     private const string TitleSceneName = "Title";
@@ -56,6 +57,7 @@ public class TitlePresenter : IPresenter
     private void StartGame()
     {
         LogHelper.Log(LogHelper.GAME, "[TitlePresenter] 게임 시작 -> ssh.unity 로드");
+        CodexWindow.DetachFromTitle();
         SceneTransitionFade.EnsureInstance().LoadSceneWithCoverAsync(GameSceneName, TitleSceneName).Forget();
     }
 

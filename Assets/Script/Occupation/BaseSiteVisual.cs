@@ -228,6 +228,9 @@ public sealed class BaseSiteVisual : MonoBehaviour
 		_structure.transform.localScale = Vector3.one * _structureScale;
 	}
 
+	// 완성된 망루 그림(도감용).
+	public static Sprite GetDefenseEmblemSprite() => GetStructureSprite(true, BaseSiteMath.StructureStages - 1);
+
 	// 방어 시설 오브젝트(GameSession.SpawnObject가 전리품 스프라이트를 주황으로 칠해 만든 자리표시자)의 비주얼을 망루로 바꾼다 — 기초 상징물이 천막이듯 방어 거점의 상징물은 오브젝트 자신이다.
 	// 건설물 스프라이트는 밑변 중앙이 기준점이라 오브젝트 루트(타일 중심)를 아래로 내려 현장 건설물과 같은 자리에 앉히고, 현장과 같은 배율로 키운다(radius = 현장 영역 반경, 폴백 칸은 0).
 	public static void ApplyDefenseEmblem(GameObject objectVisual, int radius)

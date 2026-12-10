@@ -582,9 +582,7 @@ public class TacticalFSMState : IFSMState
 			human.UI?.ShowFloatingTextAt(resultTextPos, "성공", Color.green, 1f);
 			human.Session.CollectObject(trap.TrapPosition);
 			trap.PenaltyActive           = false;
-			// 9-5장: 해제 성공 시에만 도감에 기록한다(우회·파괴·통과는 기록 안 함). 함정 종류별 도감
-			// ID 체계가 아직 없어 오브젝트 고유 Id를 그대로 넘긴다.
-			Game.Encyclopedia.EncyclopediaManager.Instance?.UnlockEntry(trap.TrapObjectId);
+			CodexSystem.OnTrapDisarmed(human);
 			TrapPartySystem.EndResponse(human, TrapEndReason.Resolved);
 			human.currentAlertSearch = null; // 03문서 4-5장: 낡은 경계 상태 잔재 정리
 			return BTStatus.Success;
@@ -651,6 +649,7 @@ public class TacticalFSMState : IFSMState
 		if (obj.TrapHp > 0f) return BTStatus.Running;
 		LogHelper.Log(LogHelper.GAME, $"{unit.unitType.typeName}가 함정을 파괴했습니다.");
 		unit.Session.CollectObject(trap.TrapPosition);
+		CodexSystem.OnTrapDestroyed(unit as Human);
 		TrapPartySystem.EndResponse(unit, TrapEndReason.Destroyed);
 		unit.currentAlertSearch = null; // 03문서 4-5장: 낡은 경계 상태 잔재 정리
 		return BTStatus.Success;
@@ -1655,6 +1654,7 @@ public class TacticalFSMState : IFSMState
 
 		party.InvestigatedCoreIds.Add(core.Id);
 		party.CoreInvestigationWaitSince.Remove(core.Id);
+		CodexSystem.OnCoreInvestigated(human);
 		inv.PenaltyActive = false;
 		LogHelper.Log(LogHelper.GAME, $"{PartyDiagnostics.TagOf(party)} [코어] {human.name}이(가) 코어 조사를 마쳤습니다 — 파티원 전원이 코어를 공격합니다(조사 완료일 뿐 코어는 아직 파괴되지 않았다)");
 		return BTStatus.Success;

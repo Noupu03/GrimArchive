@@ -41,11 +41,14 @@ public class HumanKnowledgeBase
 	// observer: 사건을 겪은/목격한 인류 유닛(개인 판단 즉시 갱신). target: 이해도/위험도 대상(주로 몬스터).
 	// incidentId: 여러 유닛이 같은 사건을 공유할 때 묶는 키 — 호출부가 사건 1건당 하나 발급해 전달한다.
 	public void RecordEvent(EventId id, Unit observer, Unit target, InfoType infoType, string incidentId)
-		=> RecordEventByKey(id, observer, ResolveTargetKey(target), target.isSpecialUnit, infoType, incidentId);
+		=> RecordEventByKey(id, observer, ResolveTargetKey(target), target.isSpecialUnit, infoType, incidentId,
+			target.isSpecialUnit ? target.unitType.typeName : null);
 
 	// target이 이미 Destroy됐거나 Unity 네이티브 프로퍼티에 안전히 접근 못 할 때를 위한 경로 — 호출부가
 	// 살아있을 때 미리 스냅샷한 종/개체 키를 직접 넘긴다. RecordEvent는 이 메서드의 얇은 래퍼다.
-	public void RecordEventByKey(EventId id, Unit observer, string targetKey, bool isIndividualTarget, InfoType infoType, string incidentId)
+	// speciesKeyOfIndividual: 개별 대상(특수 유닛)의 종 키.
+	public void RecordEventByKey(EventId id, Unit observer, string targetKey, bool isIndividualTarget, InfoType infoType, string incidentId,
+		string speciesKeyOfIndividual = null)
 	{
 		if (!WeightEventTable.TryGet(id, out var delta))
 		{
@@ -56,12 +59,17 @@ public class HumanKnowledgeBase
 		MentalErrorState mentalState = GetMentalState(observer);
 
 		if (delta.Understanding != 0f)
+		{
 			RecordEventForWeight(id, observer, targetKey, isIndividualTarget, WeightType.Understanding, delta.Understanding, infoType, mentalState, incidentId);
+			// 7-1장: 특수 유닛 이해도 = 종별(최대 50) + 개별(최대 50)이므로 종별에도 함께 쌓는다. 위험도는 두 누적을 그대로 더하는 식이라 개별에만 쌓는다.
+			if (isIndividualTarget && !string.IsNullOrEmpty(speciesKeyOfIndividual))
+				RecordEventForWeight(id, observer, speciesKeyOfIndividual, false, WeightType.Understanding, delta.Understanding, infoType, mentalState, incidentId);
+		}
 		if (delta.Danger != 0f)
 			RecordEventForWeight(id, observer, targetKey, isIndividualTarget, WeightType.Danger, delta.Danger, infoType, mentalState, incidentId);
 	}
 
-	// 일반 유닛은 종별 누적(4-3장/7장), 특수 유닛은 개별 누적(7-1장)을 쓰므로 키도 갈라야 한다 —
+	// 일반 유닛은 종별 누적(4-3장/7장), 특수 유닛은 개별 누적(7-1장, 이해도는 종별도 함께)을 쓰므로 키도 갈라야 한다 —
 	// target.name은 스폰마다 유일한 인스턴스명이라 종별 키로 쓰면 unitType.typeName 조회와 어긋난다.
 	private static string ResolveTargetKey(Unit target) => target.isSpecialUnit ? target.name : target.unitType.typeName;
 
@@ -300,9 +308,17 @@ public class HumanKnowledgeBase
 	// 7-1장: 특수 유닛 최종 이해도 조회 (종별 50 + 개별 50 캡)
 	public float GetUnderstanding(string speciesKey, string individualIdOrNull)
 	{
-		float speciesApplied = WeightMath.AppliedValue(GetOrCreateSpecies(speciesKey).UnderstandingStored);
+		GetOrCreateSpecies(speciesKey);
+		if (!string.IsNullOrEmpty(individualIdOrNull)) GetOrCreateIndividual(individualIdOrNull);
+		return PeekUnderstanding(speciesKey, individualIdOrNull);
+	}
+
+	// 도감용 조회 — 기록이 없는 대상에 항목을 만들지 않는다(GetUnderstanding은 만들어서 이해도 감소 후보에 끼어든다).
+	public float PeekUnderstanding(string speciesKey, string individualIdOrNull)
+	{
+		float speciesApplied = _species.TryGetValue(speciesKey, out var s) ? WeightMath.AppliedValue(s.UnderstandingStored) : 0f;
 		if (string.IsNullOrEmpty(individualIdOrNull)) return speciesApplied;
-		float individualApplied = WeightMath.AppliedValue(GetOrCreateIndividual(individualIdOrNull).UnderstandingStored);
+		float individualApplied = _individuals.TryGetValue(individualIdOrNull, out var ind) ? WeightMath.AppliedValue(ind.UnderstandingStored) : 0f;
 		return WeightMath.ComposeUnderstanding(speciesApplied, individualApplied, isSpecialUnit: true);
 	}
 

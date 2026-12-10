@@ -83,6 +83,7 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 - 코드 `Script/Unit/Weight/`. 전역 기록 `HumanKnowledgeBase`(순수 C# 싱글턴), 개인 기록 `PersonalMapKnowledge`, 계산 `WeightMath`, 이벤트 표 `Data/weight_events.json`.
 - 전역 반영은 생존자가 던전 밖으로 나갈 때 `DeliverRecords`(사건 단위 중복 제거). `OnWaveEnd`는 항상 호출.
 - **판단용 랜덤 오차는 전부 꺼져 있다**(`WeightMath.JudgementErrorEnabled=false`). 다시 넣지 않는다.
+- 특수 유닛은 이해도를 종별·개별 양쪽에, 위험도를 개별에만 쌓는다.
 - 위험도 단계(`DangerStage` 5단계 vs 후퇴 6단계)와 정신력 단계는 두 벌씩 있다. 임의로 합치지 않는다.
 
 ## 시야 · 인지 · 전파 · 소리
@@ -246,6 +247,14 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 - `GlobalResearchLedger.BeginTick()`은 일시정지 중 호출하지 않는다.
 - 연구 창 진입은 하단 바 [연구]와 연구시설 패널 두 곳 — 둘 다 유지. 인류 화면은 연구 창의 탭.
 - 인류 방해는 출정 전에만(`HumanWaveManager.TryUseDisruption`). 도착 지연은 웨이브 게이지가 밀리는 방식(사용자 선택).
+
+## 도감
+
+문서: `도감12.10/`. 현황: `도감_구현현황_2026-12-10.txt`.
+
+- 코드 `Script/Codex/`(`codexSystemEnabled`). 게임 사건은 `CodexSystem` 훅으로만 넘긴다. **기록 전용**(게임 상태·AI 변경 금지).
+- 야전도감은 생환 보고를 한 대원이 아는 것만 반영하고, 한 번 연 글은 다시 잠그지 않는다.
+- 원고는 `Data/codex_manuscripts.json`. 시설은 본 것을 조사로 간주한다(사용자 확정).
 
 ## UI (IMGUI)
 

@@ -272,6 +272,9 @@ public abstract class Unit : ScriptableObject {
 	// 무관하게 "마지막 피해자"가 필요한 곳(방 소속 전환/처치 보상)은 이 필드를 쓴다.
 	public Unit lastDamageDealer;
 
+	// 도감: 이 유닛(플레이어 몬스터)을 마지막으로 때린 인류의 스킬 이름 — 사망하면 그 스킬의 처치로 센다.
+	public string codexLastHumanSkill;
+
 	// "수상한 타일"로 추적 중인 적(관찰자) 수 — O(N) 순회 대신 O(1) 조회를 위해 ForceRollPerception이 증감시킨다.
 	protected int _suspiciousObserverCount;
 	public void IncrementSuspiciousObserverCount() => _suspiciousObserverCount++;
@@ -866,6 +869,9 @@ public class Human : UnitFunction
 	// 개인 지도(오브젝트/몬스터 목격/방 위험도·흥미도) — "지도는 인류만 갖고 있어야 한다"는 지침에 따라 Human에만 둔다.
 	public PersonalMapKnowledge personalMap => Memory.personalMap;
 	public List<string> collectedObjects    => Memory.collectedObjects;
+
+	// 도감: 이 대원이 보았거나 들은 사실. 살아서 던전 밖으로 나가야 야전도감에 오른다.
+	public readonly HashSet<CodexFact> codexFacts = new HashSet<CodexFact>();
 
 	// 이 유닛에 한정된 파티(있다면) — GameSession.CreateParty()가 채워준다. 파티 없이 스폰된 인류는 null로 남아 파티 관련 산정에서 자연히 제외된다.
 	public Party party { get => UnitParty.party; set => UnitParty.party = value; }

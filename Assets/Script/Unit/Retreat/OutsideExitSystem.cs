@@ -73,6 +73,7 @@ public static class OutsideExitSystem
 		_pending.Remove(h.name);
 
 		h.Knowledge?.DeliverRecords(h);
+		CodexSystem.OnReport(h); // 도감: 위에서 반영한 이해도로 글 공개를 판정한다
 
 		MapSettlementSystem settlement = h.Session?.MapSettlement;
 		if (settlement != null)

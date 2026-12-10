@@ -205,6 +205,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         Haare.Util.Logger.LogHelper.Log(Haare.Util.Logger.LogHelper.GAME, "GameSession: Initialize START");
         HumanDisruptionSystem.Reset(); // 인류 방해: 이전 세션의 웨이브별 사용 기록을 비운다
         OutsideExitSystem.Reset(); // 지도 보고: 이전 세션의 퇴장 대기 대원 이름을 비운다
+        CodexSystem.BeginRun(this); // 도감: 저장 파일을 이어받고 이번 회차의 야전도감을 비운다
         try {
             // UIManager는 Haare ICustomPanel로 편입되어 VContainer에 등록되지 않는다
             // (GameUIPresenter.BootSequence가 로드) — 여기서 Resolve<UIManager>()하면 예외가 난다.
@@ -218,6 +219,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
                 LoadObjectSpritesAsync(),
                 _doorSystem.LoadAssetsAsync(),
                 _fogOfWarSystem.LoadAssetsAsync(),
+                CodexCatalog.LoadAsync().AsUniTask(),
                 VFXManager.PreloadAsync());
 
             TextAsset mapTextAsset = await GameAssets.LoadAsync<TextAsset>(AssetKeys.Map);
@@ -277,6 +279,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     public override async UniTask Finalize()
     {
         _isShuttingDown = true;
+        CodexSystem.Flush();
         ClearRoomPopulationLabels();
         await base.Finalize();
     }
@@ -623,6 +626,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     {
         base.OnApplicationQuit();
         _isShuttingDown = true;
+        CodexSystem.Flush();
         ClearRoomPopulationLabels();
     }
 
@@ -713,6 +717,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         Occupation?.Tick(Time.deltaTime);
         Defense?.Tick(Time.unscaledDeltaTime); // 일시정지 중에도 건설 예약 충돌을 점검한다
         PlayerTerrain?.Tick(this); // 플레이어가 아는 방(소유·아군·인접)을 실시간 간격으로 갱신한다
+        CodexSystem.Tick(Time.deltaTime);
         TickCoreRegen();
     }
 
@@ -830,6 +835,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     private void RemoveDeadUnit(int index, Unit u)
     {
         if (u != null) _combatEventService?.RecordKillWeightEvent(u, units);
+        CodexSystem.OnUnitDied(u); // 도감: 처치 기록(사망자 정리 전이라 시야·원인 정보가 남아 있다)
         Defense?.OnUnitDied(u); // 방어 위치·예약 제거
         if (u is Human deadHumanForMap && deadHumanForMap.hp <= 0f) OutsideExitSystem.OnMemberDied(deadHumanForMap); // 지도 보고: 퇴장 전 사망은 미전달 — 정산엔 결과 결정으로 알린다
         
@@ -1238,6 +1244,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             victim.lastTrapAttacker = trap;
         }
         PropagationSystem.EmitSound(this, SoundType.TrapActivation, new Vector2Int(trap.Position.x, trap.Position.y), trap.Position.z, null);
+        CodexSystem.OnTrapActivated(victim, trap.Position);
         victim.TakeDamage(trap.TrapDamageMax);
         TrapPartySystem.InterruptDisarmersOf(trap.Id, units);
     }

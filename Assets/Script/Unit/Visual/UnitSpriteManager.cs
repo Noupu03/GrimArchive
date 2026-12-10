@@ -46,13 +46,17 @@ public class UnitSpriteManager
         // 아직 LoadAsync 전이면 "아이콘 없음"을 캐시하지 않는다 — 로드가 끝난 뒤 다시 물으면 채워진다.
         if (prefab == null && !_loaded) return null;
 
-        Sprite icon = null;
-        Transform visual = prefab != null ? prefab.transform.Find("Visual") : null;
-        SpriteRenderer sr = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
-        if (sr != null) icon = sr.sprite;
-
+        Sprite icon = IconOf(prefab);
         _iconCache[unitTypeName] = icon;
         return icon;
+    }
+
+    // 세션이 없는 화면(타이틀 도감)은 프리팹을 직접 불러 이것으로 아이콘을 꺼낸다.
+    public static Sprite IconOf(GameObject prefab)
+    {
+        Transform visual = prefab != null ? prefab.transform.Find("Visual") : null;
+        SpriteRenderer sr = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
+        return sr != null ? sr.sprite : null;
     }
 
     public List<SkillAction> GetSkills(string unitTypeName)

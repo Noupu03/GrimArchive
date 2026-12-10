@@ -1232,6 +1232,7 @@ namespace GrimArchive.Wave
             // 이미 밖으로 나간 인원은 이탈 때 기록을 전달했다(후퇴도주 문서 10장). 생존자가 없어도(전원 이탈·전멸) 웨이브 번호·전멸 흔적 수명은 올라가야 하므로 항상 부른다.
             var knowledgeBase = _knowledge ?? (_endedSurvivors.Count > 0 ? _endedSurvivors[0].Knowledge : null);
             knowledgeBase?.OnWaveEnd(new List<Unit>(_endedSurvivors));
+            CodexSystem.OnWaveEnd(knowledgeBase); // 던전에 남은 생존자는 보고한 것이 아니라 새 사실은 넣지 않고 이해도만 다시 본다
             _endedSurvivors.Clear();
 
             LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 웨이브 정리 완료({(isSuccess ? "성공" : "실패")}). 다음 웨이브까지 {waveCooldown}초 대기.");

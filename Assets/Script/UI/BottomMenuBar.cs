@@ -55,6 +55,9 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         // 연구 창(연구 명세 v0.2 §3) — 같은 방식으로 런타임에 붙인다(새 프리팹 없음). 인류 화면(지도 v0.1 7장)도 이 창의 탭으로 보인다.
         if (gameObject.GetComponent<ResearchWindow>() == null)
             gameObject.AddComponent<ResearchWindow>();
+        // 도감 창(도감 명세 v0.1) — 인류 도감·야전도감을 한 창의 탭으로 본다.
+        if (gameObject.GetComponent<CodexWindow>() == null)
+            gameObject.AddComponent<CodexWindow>();
 
         // debug "자원 조절" 떠 있는 창 — 같은 방식으로 런타임에 붙인다(새 프리팹 없음).
         _resourceWindow = gameObject.GetComponent<DebugResourceWindow>();
@@ -79,7 +82,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
 
     // 모드 진입/전환 안내는 NoticeCenter.Push(자동 소멸)로 통일 — PushPersistent로 계속 띄워두지 않는다.
 
-    private enum MenuCategory { None, Command, Build, Encyclopedia, Debug }
+    private enum MenuCategory { None, Command, Build, Debug }
     private MenuCategory _activeCategory = MenuCategory.None;
 
     private const float BarHeight = 60f;
@@ -114,6 +117,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         if (GUIMouseUtil.IsMouseOverRect(GetFloorPanelRect())) return true;
         if (_resourceWindow != null && _resourceWindow.IsMouseOver()) return true;
         if (ResearchWindow.IsMouseOverWindow()) return true; // 연구 창 위 입력이 월드 클릭으로 새지 않게
+        if (CodexWindow.IsMouseOverWindow()) return true;
         if (MinimapPresenter.IsMouseOverMinimap()) return true; // 미니맵 위 입력이 월드 클릭(선택·이동 명령)으로 새지 않게
         return _activeCategory != MenuCategory.None && GUIMouseUtil.IsMouseOverRect(GetSubmenuBoundingRect());
     }
@@ -157,7 +161,6 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         {
             case MenuCategory.Command: groups.Add(BuildCommandItems()); break;
             case MenuCategory.Build: groups.Add(BuildBuildItems()); break;
-            case MenuCategory.Encyclopedia: groups.Add(BuildEncyclopediaItems()); break;
             case MenuCategory.Debug:
                 var primary = BuildDebugPrimaryItems();
                 if (primary.Count > 0) groups.Add(primary);
@@ -219,8 +222,8 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         DrawBarButton(ref x, y, "배치", _inputManager != null && _inputManager.IsPlacementModeActive, () => _inputManager?.TogglePlacementMode());
         DrawBarButton(ref x, y, "작업 현황", WorkStatusPanel.Instance != null && WorkStatusPanel.Instance.IsOpen, () => WorkStatusPanel.Instance?.Toggle(), cancelCommandMode: false);
         // 연구 창(연구 명세 v0.2 §3) — 서브메뉴 없이 창을 바로 여닫는다. 연구시설이 없으면 안내만 띄운다.
-        DrawBarButton(ref x, y, "연구", ResearchWindow.IsOpen, () => { _activeCategory = MenuCategory.None; ResearchWindow.Toggle(); }, cancelCommandMode: false);
-        DrawBarButton(ref x, y, "도감", _activeCategory == MenuCategory.Encyclopedia, () => ToggleCategory(MenuCategory.Encyclopedia));
+        DrawBarButton(ref x, y, "연구", ResearchWindow.IsOpen, () => { _activeCategory = MenuCategory.None; CodexWindow.Instance?.CloseWindow(); ResearchWindow.Toggle(); }, cancelCommandMode: false);
+        DrawBarButton(ref x, y, "도감", CodexWindow.IsOpen, () => { _activeCategory = MenuCategory.None; CodexWindow.Toggle(); }, cancelCommandMode: false);
         DrawBarButton(ref x, y, "debug", _activeCategory == MenuCategory.Debug, () => ToggleCategory(MenuCategory.Debug), cancelCommandMode: false);
     }
 
@@ -242,8 +245,12 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
     private void ToggleCategory(MenuCategory category)
     {
         _activeCategory = (_activeCategory == category) ? MenuCategory.None : category;
-        // 서브메뉴가 연구 창 밑에 깔려 안 보이는 일이 없게, 다른 메뉴를 열면 연구 창은 닫는다(열어 둔 탭·시설은 기억한다).
-        if (_activeCategory != MenuCategory.None) ResearchWindow.Instance?.CloseWindow();
+        // 서브메뉴가 큰 창 밑에 깔려 안 보이는 일이 없게, 다른 메뉴를 열면 연구 창·도감 창은 닫는다(열어 둔 탭·시설은 기억한다).
+        if (_activeCategory != MenuCategory.None)
+        {
+            ResearchWindow.Instance?.CloseWindow();
+            CodexWindow.Instance?.CloseWindow();
+        }
     }
 
     // 활성 카테고리의 블록들을 순서대로 그린다 — 블록마다 실제로 쓴 열 수만큼 다음 블록 시작 열을 밀어 겹치지 않게 한다.
@@ -257,12 +264,6 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
             DrawVerticalSubmenu(group, columnOffset);
             columnOffset += Mathf.CeilToInt((float)group.Count / maxRows);
         }
-    }
-
-    // 도감 서브메뉴 — 아직 기능이 없어 비활성 버튼 1개("구현 예정")만 둔다.
-    private List<SubmenuItem> BuildEncyclopediaItems()
-    {
-        return new List<SubmenuItem> { new SubmenuItem("구현 예정", false, false, null) };
     }
 
     private struct SubmenuItem

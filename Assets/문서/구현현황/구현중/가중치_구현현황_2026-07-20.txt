@@ -2,6 +2,11 @@ GrimArchive 대표 가중치 3종(이해도/위험도/흥미도) 구현 현황 �
 기준 문서: GrimArchive_대표가중치_연산공식_v0.7_양식정리.docx (1).md
          (Assets/문서/공식문서/가중치 관련/ — "(1)" 개정판이 최신본)
 작성일: 2026-07-20 (이전 버전은 구현현황/지난거/가중치_구현현황_2026-07-09.txt)
+2026-12-11 추가 반영(7-1장 수정, 사용자 승인): 특수 유닛의 이해도 이벤트가 개별에만 쌓여 합산 이해도가
+50을 넘지 못했다(종별 최대 50 + 개별 최대 50인데 종별이 안 쌓임). RecordEventByKey가 개별 대상이면
+종 키에도 같은 이해도를 쌓는다(speciesKeyOfIndividual). 위험도는 두 누적을 그대로 더하는 식이라 개별만.
+영향: 보스 흥미도가 더 낮아질 수 있고, 특수 유닛 이해도는 총량 한도(검증용 200)를 두 배로 쓴다.
+테스트 WeightSystemTests.SpecialUnit_Understanding_AccumulatesToSpeciesAndIndividual.
 동반 문서: 같은 폴더의 `가중치_수정예정_2026-07-20.txt` — 이번 재검증에서 찾은 보류 항목 1개.
 2026-08-05 추가 반영: 아래 "다음 우선순위 구현 후보" 4번(소리/전파 INDIRECT 이벤트 연결)이 완료돼
 3-1장의 E_HIT_HEAVY_INDIRECT/E_MONSTER_KILL_INDIRECT가 이제 ✅발동으로 바뀌었다 — 해당 항목과

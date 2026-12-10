@@ -81,7 +81,7 @@ public sealed class ResearchWindow : MonoBehaviour
 		=> Instance != null && Instance._open && Instance._view == View.Research && Instance._facility == facility;
 
 	// 다른 UI와 겹치지 않는 가운데 구역 —좌측 층 패널·우상단 자원 패널·상단 웨이브 게이지·하단 바 사이. 화면이 아주 작으면 최소 크기를 지키는 대신 일부 겹친다.
-	static Rect ComputePanelRect()
+	public static Rect ComputePanelRect()
 	{
 		float left = BottomMenuBar.FloorPanelRightEdge + 8f;
 		float right = Screen.width - StatusInfoPanel.RightReservedWidth;

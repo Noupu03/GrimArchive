@@ -145,6 +145,7 @@ public abstract class SkillAction
 			// 즉시 공격 실행: 시전 대기 없이 바로 공격 및 방어/피해 연산
 			try
 			{
+				CodexSystem.OnSkillActivated(unit, skillName);
 				effectAction?.Invoke();
 				attackAction?.Invoke();
 				unit.TriggerAttackVisibilityBoost(); // 공격 후 가시성 상승, 재공격 시 지속시간 초기화
@@ -168,6 +169,7 @@ public abstract class SkillAction
 			{
 				try
 				{
+					CodexSystem.OnSkillActivated(unit, skillName); // 취소된 시전은 pendingAttack이 불리지 않아 세지 않는다
 					effectAction?.Invoke();
 					attackAction?.Invoke();
 					unit.TriggerAttackVisibilityBoost();

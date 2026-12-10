@@ -53,15 +53,6 @@ public class GameUIPresenter : UIPresenter
                 LogHelper.Error(LogHelper.GAME, $"[UI] StatusInfoPanel 로드 실패: {e.Message}");
             }
 
-            try
-            {
-                await _coreUIManager.LoadPanel<Game.Encyclopedia.UI.UI_Encyclopedia>(_resolver, null, false, false);
-            }
-            catch (System.Exception e)
-            {
-                LogHelper.Error(LogHelper.GAME, $"[UI] UI_Encyclopedia 로드 실패: {e.Message}");
-            }
-
             // 웨이브 시각화(2026-08-19 신규) — 화면 상단 웨이브 게이지, 항상 켜져 있어야 하므로
             // StatusInfoPanel과 동일하게 부팅 즉시 OpenPanel한다.
             try

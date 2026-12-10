@@ -1,0 +1,609 @@
+{
+  "humanUnits": [
+    {
+      "typeName": "기사형",
+      "order": 10
+    },
+    {
+      "typeName": "성기사",
+      "order": 20
+    },
+    {
+      "typeName": "전사",
+      "order": 30
+    },
+    {
+      "typeName": "무도가",
+      "order": 40
+    },
+    {
+      "typeName": "도적",
+      "order": 50
+    },
+    {
+      "typeName": "아처형",
+      "order": 60
+    },
+    {
+      "typeName": "마법사",
+      "order": 70
+    },
+    {
+      "typeName": "주술사",
+      "order": 80
+    },
+    {
+      "typeName": "사제",
+      "order": 90
+    },
+    {
+      "typeName": "음유시인",
+      "order": 100
+    }
+  ],
+  "humanFacilities": [
+    {
+      "key": "HumanDoor",
+      "name": "인류의 문",
+      "category": "인류 시설",
+      "order": 10
+    },
+    {
+      "key": "HumanFence",
+      "name": "목책",
+      "category": "인류 시설",
+      "order": 20
+    },
+    {
+      "key": "HumanWatchtower",
+      "name": "망루",
+      "category": "인류 시설",
+      "order": 30
+    }
+  ],
+  "fieldPages": [
+    {
+      "kind": "Monster",
+      "key": "근접 탱커",
+      "variant": "",
+      "name": "근접 탱커",
+      "order": 10,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 확인된 외형 특징"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 1,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 기본 설명"
+        },
+        {
+          "id": "stage2",
+          "stage": 2,
+          "testimony": false,
+          "requires": [
+            "fought"
+          ],
+          "text": "(원고 미작성) 2단계 기록 — 교전 보고가 필요한 글"
+        },
+        {
+          "id": "stage3",
+          "stage": 3,
+          "testimony": false,
+          "requires": [
+            "killed"
+          ],
+          "text": "(원고 미작성) 3단계 기록 — 처치 보고가 필요한 글"
+        }
+      ]
+    },
+    {
+      "kind": "Monster",
+      "key": "놀",
+      "variant": "",
+      "name": "놀",
+      "order": 20,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 확인된 외형 특징"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 1,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 기본 설명"
+        },
+        {
+          "id": "stage2",
+          "stage": 2,
+          "testimony": false,
+          "requires": [
+            "fought"
+          ],
+          "text": "(원고 미작성) 2단계 기록 — 교전 보고가 필요한 글"
+        },
+        {
+          "id": "stage3",
+          "stage": 3,
+          "testimony": false,
+          "requires": [
+            "killed"
+          ],
+          "text": "(원고 미작성) 3단계 기록 — 처치 보고가 필요한 글"
+        }
+      ]
+    },
+    {
+      "kind": "Monster",
+      "key": "고블린 후드",
+      "variant": "",
+      "name": "고블린 후드",
+      "order": 30,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 확인된 외형 특징"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 1,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 기본 설명"
+        },
+        {
+          "id": "stage2",
+          "stage": 2,
+          "testimony": false,
+          "requires": [
+            "fought"
+          ],
+          "text": "(원고 미작성) 2단계 기록 — 교전 보고가 필요한 글"
+        },
+        {
+          "id": "stage3",
+          "stage": 3,
+          "testimony": false,
+          "requires": [
+            "killed"
+          ],
+          "text": "(원고 미작성) 3단계 기록 — 처치 보고가 필요한 글"
+        }
+      ]
+    },
+    {
+      "kind": "Monster",
+      "key": "인형 기사",
+      "variant": "",
+      "name": "인형 기사",
+      "order": 40,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 확인된 외형 특징"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 1,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 기본 설명"
+        },
+        {
+          "id": "stage2",
+          "stage": 2,
+          "testimony": false,
+          "requires": [
+            "fought"
+          ],
+          "text": "(원고 미작성) 2단계 기록 — 교전 보고가 필요한 글"
+        },
+        {
+          "id": "stage3",
+          "stage": 3,
+          "testimony": false,
+          "requires": [
+            "killed"
+          ],
+          "text": "(원고 미작성) 3단계 기록 — 처치 보고가 필요한 글"
+        }
+      ]
+    },
+    {
+      "kind": "Monster",
+      "key": "야생 몬스터 A",
+      "variant": "",
+      "name": "야생 몬스터 A",
+      "order": 50,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 확인된 외형 특징"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 1,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 기본 설명"
+        },
+        {
+          "id": "stage2",
+          "stage": 2,
+          "testimony": false,
+          "requires": [
+            "fought"
+          ],
+          "text": "(원고 미작성) 2단계 기록 — 교전 보고가 필요한 글"
+        },
+        {
+          "id": "stage3",
+          "stage": 3,
+          "testimony": false,
+          "requires": [
+            "killed"
+          ],
+          "text": "(원고 미작성) 3단계 기록 — 처치 보고가 필요한 글"
+        }
+      ]
+    },
+    {
+      "kind": "Unique",
+      "key": "보스 골렘",
+      "variant": "",
+      "name": "보스 골렘",
+      "order": 100,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 확인된 외형 특징"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 1,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 기본 설명"
+        },
+        {
+          "id": "stage2",
+          "stage": 2,
+          "testimony": false,
+          "requires": [
+            "fought"
+          ],
+          "text": "(원고 미작성) 2단계 기록 — 교전 보고가 필요한 글"
+        },
+        {
+          "id": "stage3",
+          "stage": 3,
+          "testimony": false,
+          "requires": [
+            "killed"
+          ],
+          "text": "(원고 미작성) 3단계 기록 — 처치 보고가 필요한 글"
+        }
+      ]
+    },
+    {
+      "kind": "Trap",
+      "key": "trap",
+      "variant": "",
+      "name": "함정",
+      "order": 10,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "seen"
+          ],
+          "text": "(원고 미작성) 확인된 외형 특징"
+        }
+      ],
+      "texts": [
+        {
+          "id": "activated",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "activated"
+          ],
+          "text": "(원고 미작성) 발동을 본 대원의 증언"
+        },
+        {
+          "id": "damaged",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "damaged"
+          ],
+          "text": "(원고 미작성) 직접 피해를 입은 대원의 증언"
+        },
+        {
+          "id": "disarmed",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "disarmed"
+          ],
+          "text": "(원고 미작성) 해제에 성공한 대원의 증언"
+        },
+        {
+          "id": "destroyed",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "destroyed"
+          ],
+          "text": "(원고 미작성) 파괴한 대원의 증언"
+        }
+      ]
+    },
+    {
+      "kind": "Core",
+      "key": "core",
+      "variant": "",
+      "name": "코어",
+      "order": 10,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사로 확인한 외형"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사로 확인한 기본 설명"
+        },
+        {
+          "id": "destroyed",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "investigated",
+            "destroyed"
+          ],
+          "text": "(원고 미작성) 파괴한 대원의 증언"
+        },
+        {
+          "id": "salvaged",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "investigated",
+            "salvaged"
+          ],
+          "text": "(원고 미작성) 잔해를 반출한 대원의 증언"
+        }
+      ]
+    },
+    {
+      "kind": "Facility",
+      "key": "LifeEnergy",
+      "variant": "",
+      "name": "생명 에너지 시설",
+      "order": 10,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사로 확인한 기능"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사 기록"
+        },
+        {
+          "id": "destroyed",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "investigated",
+            "destroyed"
+          ],
+          "text": "(원고 미작성) 파괴한 대원의 증언"
+        }
+      ]
+    },
+    {
+      "kind": "Facility",
+      "key": "UnitProduction",
+      "variant": "",
+      "name": "유닛 생산 시설",
+      "order": 20,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사로 확인한 기능"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사 기록"
+        },
+        {
+          "id": "destroyed",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "investigated",
+            "destroyed"
+          ],
+          "text": "(원고 미작성) 파괴한 대원의 증언"
+        }
+      ]
+    },
+    {
+      "kind": "Facility",
+      "key": "CorpseRefinery",
+      "variant": "",
+      "name": "시체 보관·정제 통합시설",
+      "order": 30,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사로 확인한 기능"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사 기록"
+        },
+        {
+          "id": "destroyed",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "investigated",
+            "destroyed"
+          ],
+          "text": "(원고 미작성) 파괴한 대원의 증언"
+        }
+      ]
+    },
+    {
+      "kind": "Facility",
+      "key": "Research",
+      "variant": "",
+      "name": "연구 시설",
+      "order": 40,
+      "features": [
+        {
+          "id": "feature",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사로 확인한 기능"
+        }
+      ],
+      "texts": [
+        {
+          "id": "basic",
+          "stage": 0,
+          "testimony": false,
+          "requires": [
+            "investigated"
+          ],
+          "text": "(원고 미작성) 조사 기록"
+        },
+        {
+          "id": "destroyed",
+          "stage": 0,
+          "testimony": true,
+          "requires": [
+            "investigated",
+            "destroyed"
+          ],
+          "text": "(원고 미작성) 파괴한 대원의 증언"
+        }
+      ]
+    }
+  ]
+}

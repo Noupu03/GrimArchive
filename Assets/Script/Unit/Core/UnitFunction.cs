@@ -108,6 +108,7 @@ public abstract class UnitFunction : Unit
 		string incidentId = (++_incidentIdCounter).ToString();
 		lastAttacker = attacker;
 		lastTrapAttacker = null; // 4-14장: 몬스터 피격이 더 최근이면 함정 원인 기록을 덮어써 무효화한다.
+		CodexSystem.OnHit(this, attacker);
 
 		// E_HIT_HEAVY_INDIRECT 연결용 — 공격자 정체 인지 게이팅은 피격 당사자 기준이라 여기엔 적용하지
 		// 않는다(간접 확인은 별도 관찰자가 나중에 스스로 인지, TryConfirmIndirectHit).
@@ -125,6 +126,8 @@ public abstract class UnitFunction : Unit
 			bool attackerIdentified = IsAttackerIdentified(attacker);
 			if (attackerIdentified)
 			{
+				CodexSystem.OnFought(this as Human, attacker);
+
 				if (appliedDamage >= BaseStat.heavyHitThreshold)
 				{
 					this.Knowledge.RecordEvent(EventId.E_HIT_HEAVY_SELF, this, attacker, InfoType.DirectExperience, incidentId);
@@ -161,6 +164,7 @@ public abstract class UnitFunction : Unit
 			// 이 RecordEvent 자체는 게이팅 대상이 아니지만(attacker=인류가 이미 자기 대상을 앎), 몬스터(this)
 			// 쪽 인지 판정도 "피격 시 재판정" 트리거를 받아야 하므로 게이팅 없이 재판정만 수행한다.
 			ForceReidentifyAttacker(attacker);
+			CodexSystem.OnFought(attacker as Human, this);
 			this.Knowledge.RecordEvent(EventId.E_MONSTER_HIT_SELF, attacker, this, InfoType.DirectExperience, incidentId);
 			BroadcastWitnessEvent(EventId.E_MONSTER_HIT_SEEN, attacker, this, incidentId);
 		}
@@ -586,6 +590,7 @@ public abstract class UnitFunction : Unit
 	public void RecordSpottedEnemyKnowledge(Unit enemy, Vector3Int tile, int roomId)
 	{
 		if (!(this is Human human) || human.Knowledge == null || enemy == null) return;
+		CodexSystem.OnMonsterSpotted(human, enemy);
 
 		float danger = human.Knowledge.GetPersonalDanger(human, enemy);
 		float interest = human.Knowledge.GetPersonalInterest(human, enemy);
@@ -738,14 +743,20 @@ public abstract class UnitFunction : Unit
 								if (objKind == PerceptionTargetKind.WipeoutTrace && !string.IsNullOrEmpty(obj.TraceId))
 									terrainObserver.Knowledge?.OnWipeoutTraceReflected(obj.TraceId);
 								if (objKind == PerceptionTargetKind.Trap)
+								{
 									TrapPartySystem.OnTrapDiscovered(terrainObserver, obj);
+									CodexSystem.OnTrapSeen(terrainObserver);
+								}
 								if (objKind == PerceptionTargetKind.Corpse && obj.Tags.Contains("Human"))
 									PartyDeathSystem.OnCorpseDiscovered(terrainObserver, obj);
 								if (objKind == PerceptionTargetKind.Corpse && obj.Tags.Contains("Monster"))
 									PropagationSystem.OnMonsterCorpseDiscovered(terrainObserver, obj);
 								// 코어 공격은 TacticalFSMState.HasCoreAttackTarget이 방 단위로 직접 확인해 발견 이벤트가 필요 없지만, 리더 보고(03번 3항)는 별도 전파가 필요하다.
 								if (objKind == PerceptionTargetKind.Core)
+								{
 									PartyCoreReportSystem.OnCoreDiscovered(terrainObserver, obj);
+									CodexSystem.OnCoreSeen(terrainObserver);
+								}
 							}
 						}
 						else if (!_reachedPerceptionThisPass.ContainsKey(obj.Id) && !visionNonEmpty.Contains(revealedTile))
@@ -1327,6 +1338,7 @@ public abstract class UnitFunction : Unit
 					if (targetObj.TrapHp <= 0f)
 					{
 						Session.CollectObject(targetPos); // 함정 오브젝트 자체를 제거.
+						CodexSystem.OnTrapDestroyed(this as Human);
 						ClearAttackObjectTarget();
 					}
 				}
