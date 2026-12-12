@@ -694,7 +694,7 @@ public class TacticalFSMState : IFSMState
 		{
 			human.currentInvestigation = human.FindInvestigateTarget();
 			if (human.currentInvestigation == null) return BTStatus.Failure;
-			if (!human.currentInvestigation.IsTileOnly) MissionSystem.OnRecoverTargetChosen(human, human.currentInvestigation.TargetPosition);
+			MissionSystem.OnRecoverTargetChosen(human, human.currentInvestigation);
 		}
 		var inv = human.currentInvestigation;
 

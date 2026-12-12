@@ -1274,14 +1274,8 @@ public partial class BuildingManager : NativeRoutine
 		u.pendingDismantledPackagePickup = null;
 		u.pickupHoldStartedAt = null;
 
-		u.corpseBreakTarget = null;
 		u.combatDroppedAt = null; // 새 명령은 바로 줍는다
-		if (u.salvagePickupQueue.Count > 0 || u.carriedSalvage.Count > 0)
-		{
-			u.salvagePickupQueue.Clear();
-			DropSalvage(u);
-			u.targetRefineryForCarry = null;
-		}
+		if (AbandonSalvageTasks(u)) u.targetRefineryForCarry = null;
 	}
 
 	// 작업자·운반자 피격 처리(건설 명세 1-5, 2-6-표2, 2-8-표2) - 작업자는 배정·진행·지불·목적지를 보존하며 전투 참여와 10초 경계 뒤 재개는 FSM과 TickWorkerResume이 맡는다.
@@ -1381,9 +1375,7 @@ public partial class BuildingManager : NativeRoutine
 
 		Vector3Int deathTile = new Vector3Int(deadUnit.position.x, deadUnit.position.y, deadUnit.currentFloor);
 
-		deadUnit.corpseBreakTarget = null;
-		deadUnit.salvagePickupQueue.Clear();
-		DropSalvage(deadUnit);
+		AbandonSalvageTasks(deadUnit);
 
 		if (deadUnit.carriedCorpse != null)
 		{
@@ -2200,8 +2192,11 @@ public partial class BuildingManager : NativeRoutine
 				}
 
 				bool besideCorpse = targetObj.IsAdjacentTo(u.position, 1) || (u.position.x == targetObj.Position.x && u.position.y == targetObj.Position.y);
-				if (!besideCorpse && CarrySystem.Enabled) ResumeCarryMove(u, new Vector2Int(targetObj.Position.x, targetObj.Position.y), Vector2Int.one);
-				if (besideCorpse && CanRegrab(u))
+				if (!besideCorpse)
+				{
+					if (CarrySystem.Enabled) ResumeCarryMove(u, new Vector2Int(targetObj.Position.x, targetObj.Position.y), Vector2Int.one);
+				}
+				else if (CanRegrab(u))
 				{
 					CarrySystem.Remove(session, targetObj);
 					CarrySystem.Spill(session, targetObj); // 시체를 들면 남아 있던 물품은 그 자리에 떨어진다

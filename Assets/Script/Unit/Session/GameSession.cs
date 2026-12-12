@@ -841,11 +841,8 @@ public class GameSession : NativeRoutine, IOffenseQuery
         if (u != null) _combatEventService?.RecordKillWeightEvent(u, units);
         CodexSystem.OnUnitDied(u); // 도감: 처치 기록(사망자 정리 전이라 시야·원인 정보가 남아 있다)
         Defense?.OnUnitDied(u); // 방어 위치·예약 제거
-        if (u is Human deadHumanForMap && deadHumanForMap.hp <= 0f)
-        {
-            OutsideExitSystem.OnMemberDied(deadHumanForMap); // 지도 보고: 퇴장 전 사망은 미전달 — 정산엔 결과 결정으로 알린다
-        }
-        
+        if (u is Human deadHumanForMap && deadHumanForMap.hp <= 0f) OutsideExitSystem.OnMemberDied(deadHumanForMap); // 지도 보고: 퇴장 전 사망은 미전달 — 정산엔 결과 결정으로 알린다
+
         if (u != null && u.Health.hp <= 0)
         {
             // lastAttacker가 아니라 lastDamageDealer를 넘긴다 — lastAttacker는 인류-몬스터 교차 히트
@@ -915,7 +912,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
 
                 // 인류에게 죽은 몬스터만 '몬스터 처치' 공통 임무 수량에 반영한다(01번 2장) — 파티별이 아니라 웨이브 전체 집계(HumanWaveManager).
                 HumanWaveManager.Instance?.OnMonsterKilled(objId, corpse.MonsterSpeciesKey);
-                MissionSystem.OnMonsterKilled(u, (Human)u.lastAttacker, objId, corpse.MonsterSpeciesKey); // 소탕 임무는 마지막 타격 파티에만 센다
+                MissionSystem.OnMonsterKilled(u, MissionSystem.FinalBlowHuman(u), objId, corpse.MonsterSpeciesKey); // 소탕 임무는 숨통을 끊은 대원의 파티에만 센다(아군 몬스터가 끝냈으면 아무도 안 센다)
             }
 
             // 사망 판정 즉시 시체 오브젝트를 만들고 Death VFX를 발동한다 — 킬 이벤트/파티 사망
@@ -1334,6 +1331,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         bool isLoot = obj.Tags != null && obj.Tags.Exists(t => t.Contains("Loot"));
         bool isSalvage = obj.Tags != null && obj.Tags.Contains(CoreSalvage.Tag);
         bool isDefenseFacility = obj.Tags != null && obj.Tags.Contains(OccupationSystem.DefenseFacilityTag);
+        bool isFacilityLoot = !string.IsNullOrEmpty(obj.FacilityLootKey); // 인류가 부순 시설의 회수물 — 길을 막는다
         // 여기서는 기본 열림(door_open) 스프라이트로 그리지만 DoorSystem이 곧바로 닫힘으로 교체하고, 이후 개폐는 DoorSystem.UpdateProcess가 관리한다.
         bool isDoor = obj.Tags != null && obj.Tags.Contains(DoorSystem.DoorTag);
         bool isFence = DoorSystem.IsFence(obj);
@@ -1369,6 +1367,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             sr.sprite = sprite;
             sr.sortingOrder = 5;
             if (isSalvage) sr.color = new Color(0.55f, 1f, 1f, 1f);
+            if (isFacilityLoot) sr.color = CarrySystem.SalvageTint; // 통행을 막는 회수물을 일반 전리품과 구분
             if (isDefenseFacility) sr.color = new Color(1f, 0.6f, 0.2f, 1f); // 방어 시설 자리표시자 — 전용 아트가 생기면 교체
         }
 
@@ -1779,7 +1778,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     }
 
     // 인류가 시설을 부수면 그 자리에 회수물이 남는다(회의록 12.02) — 풋프린트가 2×2 이상이면 2개분(CarryMath). 풋프린트 안 빈 칸 → 둘레 빈 칸 순으로 놓는다.
-    public InteractableObject SpawnFacilityLoot(Vector3Int origin, Vector2Int footprint, string facilityKey = null, Dictionary<ResourceType, int> originalCost = null)
+    public InteractableObject SpawnFacilityLoot(Vector3Int origin, Vector2Int footprint, string facilityKey = null, Dictionary<ResourceType, int> originalCost = null, bool fromDefense = false)
     {
         if (cmap == null || cmap.map.floors == null) return null;
         Vector3Int? spot = FindFacilityLootSpot(origin, footprint);
@@ -1790,6 +1789,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         obj.CarryUnits = CarryMath.FacilityLootUnits(footprint);
         obj.FacilityLootKey = facilityKey; // 같은 시설 종류는 같은 품목을 남긴다 — 반출하면 그 시설의 이해도에 반영
         obj.FacilityLootCost = originalCost;
+        obj.FacilityLootFromDefense = fromDefense; // 방어 건물의 반출은 이해도 +1(문서 9-1)
         SpawnObject(obj, Color.magenta);
         return obj;
     }

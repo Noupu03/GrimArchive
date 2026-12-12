@@ -58,13 +58,13 @@ public static class MissionRules
 	public static MissionRulesData Normalize(MissionRulesData d)
 	{
 		d ??= new MissionRulesData();
-		if (d.exploreTargets == null || d.exploreTargets.Length == 0) d.exploreTargets = new[] { 60, 70, 80 };
-		if (d.mopUpTargets == null || d.mopUpTargets.Length == 0) d.mopUpTargets = new[] { 5, 6, 7 };
-		if (d.specificTargets == null || d.specificTargets.Length == 0) d.specificTargets = new[] { 3, 4, 5 };
-		if (d.recoverTargets == null || d.recoverTargets.Length == 0) d.recoverTargets = new[] { 5, 6, 7 };
+		d.exploreTargets = OrDefault(d.exploreTargets, new[] { 60, 70, 80 });
+		d.mopUpTargets = OrDefault(d.mopUpTargets, new[] { 5, 6, 7 });
+		d.specificTargets = OrDefault(d.specificTargets, new[] { 3, 4, 5 });
+		d.recoverTargets = OrDefault(d.recoverTargets, new[] { 5, 6, 7 });
 		if (d.offTargetKillCount <= 0f) d.offTargetKillCount = 0.5f;
-		if (d.mopUpBonusUnderstanding == null || d.mopUpBonusUnderstanding.Length == 0) d.mopUpBonusUnderstanding = new[] { 5f };
-		if (d.exploreRewards == null || d.exploreRewards.Length == 0) d.exploreRewards = new[] { new ExploreRewardDef { kind = nameof(ExploreRewardKind.Vision), value = 1f } };
+		d.mopUpBonusUnderstanding = OrDefault(d.mopUpBonusUnderstanding, new[] { 5f });
+		d.exploreRewards = OrDefault(d.exploreRewards, new[] { new ExploreRewardDef { kind = nameof(ExploreRewardKind.Vision), value = 1f } });
 		if (d.facilityCapBase <= 0f) d.facilityCapBase = 240f;
 		if (d.facilityCapPerExplore <= 0f) d.facilityCapPerExplore = 10f;
 		if (d.facilityExportUnderstanding <= 0f) d.facilityExportUnderstanding = 10f;
@@ -75,6 +75,8 @@ public static class MissionRules
 		d.upperUnits ??= new UpperUnitDef[0];
 		return d;
 	}
+
+	static T[] OrDefault<T>(T[] value, T[] fallback) => value == null || value.Length == 0 ? fallback : value;
 
 	public static bool TryGetTrack(MissionKind kind, out MissionTrack track)
 	{

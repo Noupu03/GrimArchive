@@ -124,7 +124,7 @@ public static class FacilityAttackSystem
 		if (b.CurrentHp > 0f) return;
 
 		CodexSystem.OnFacilityDestroyed(h, b);
-		h.Session.SpawnFacilityLoot(origin, footprint, b.Kind.ToString(), OriginalCostOf(b));
+		h.Session.SpawnFacilityLoot(origin, footprint, b.Kind.ToString(), OriginalCostOf(b), CarrySystem.IsDefenseFacility(b.Kind));
 		h.ClearFacilityAttack();
 	}
 }

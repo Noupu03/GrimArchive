@@ -14,13 +14,31 @@ public static class CarrySystem
 	public const double SalvageRefundRate = 0.2;
 	public const float BurdenFraction = -0.4f;
 	public const string BurdenSource = "carry_burden";
+	// 길을 막는 시설 회수물의 스프라이트 색조 — 일반 전리품과 같은 그림이라 색으로 구분한다. 전용 아트가 생기면 교체.
+	public static readonly Color SalvageTint = new Color(1f, 0.4f, 0.4f, 1f);
 
 	static int _dropSerial;
+
+	// 방어 건물(문서 9-1: 반출 이해도 +1, 비전투 시설 총량 한도에서 제외)인가. 지금은 전투 건물 종류가 없어 모두 아니다 — 방어 건물 종류를 추가할 때 여기서 true로 돌려준다.
+	public static bool IsDefenseFacility(FacilityKind kind) => false;
 
 	public static bool IsCorpse(InteractableObject obj)
 		=> obj?.Tags != null && obj.Tags.Exists(t => t.Contains("Corpse"));
 
 	public static bool IsSalvage(InteractableObject obj) => obj != null && !obj.IsCollected && !string.IsNullOrEmpty(obj.FacilityLootKey);
+
+	// 같은 칸에 겹쳐 놓인 시설 회수물 — 대표 오브젝트가 시체면 우클릭이 시체로만 가므로, 시체를 회수할 수 없을 때 이쪽을 집는다.
+	public static InteractableObject FindBuriedSalvage(InteractableObject head)
+	{
+		if (!Enabled || head?.CoexistingObjects == null) return null;
+		foreach (var o in head.CoexistingObjects)
+			if (IsSalvage(o)) return o;
+		return null;
+	}
+
+	// 인류가 회수 대상으로 보는 바닥의 전리품·시체.
+	public static bool IsLootOrCorpse(InteractableObject obj)
+		=> obj?.Tags != null && obj.Tags.Exists(t => t.Contains("Loot") || t.Contains("Corpse"));
 
 	// 인류가 들 때 차지하는 개분 — 시체(몫)는 손이 꽉 찬다.
 	public static int UnitsOf(InteractableObject obj)
@@ -43,6 +61,14 @@ public static class CarrySystem
 	}
 
 	public static string NextDropId(InteractableObject obj) => (obj.ItemId ?? obj.Id) + "~" + (++_dropSerial);
+
+	// 바닥에서 집었던 실물과 같은 것(ItemId 유지)을 새 Id로 tile에 다시 놓는다.
+	public static InteractableObject PlaceCopy(GameSession session, InteractableObject source, Vector3Int tile)
+	{
+		InteractableObject copy = source.CloneForDrop(NextDropId(source), tile);
+		Place(session, copy);
+		return copy;
+	}
 
 	// 점유 영역에 붙은 빈 바닥(상하좌우 먼저, 그다음 대각선). 없으면 false이고 tile은 선 자리다.
 	public static bool TryFindDropTile(GameSession session, Vector2Int origin, Vector2Int footprint, int floor, out Vector3Int tile)
@@ -110,7 +136,7 @@ public static class CarrySystem
 		if (session == null || corpse?.ContainedItems == null) return;
 		var items = corpse.ContainedItems;
 		corpse.ContainedItems = null;
-		foreach (var inner in items) Place(session, inner.CloneForDrop(NextDropId(inner), corpse.Position));
+		foreach (var inner in items) PlaceCopy(session, inner, corpse.Position);
 	}
 
 	// ── 인류의 줍기 ──
@@ -127,27 +153,28 @@ public static class CarrySystem
 	// 집는다(CanTakeSomething 확인 뒤). 대상이 바닥에서 사라졌으면 true — 물품만 꺼냈거나 몫을 떼어 시체가 남으면 false.
 	public static bool PickUp(Human h, InteractableObject obj)
 	{
-		if (Enabled)
-		{
-			if (TakeContainedItems(h, obj)) return false;
-
-			CorpseRecord record = obj.CorpseEconomyData;
-			if (record != null && obj.Tags.Contains("Monster") && record.Portions > 1)
-			{
-				CorpseRecord portion = record.SplitOnePortion(CorpseHpPerPortion);
-				InteractableObject piece = obj.CloneForDrop(portion.CorpseId, obj.Position);
-				piece.ItemId = portion.CorpseId;
-				piece.CorpseEconomyData = portion;
-				piece.ContainedItems = null;
-				MissionSystem.OnItemPicked(h, piece);
-				return false;
-			}
-		}
+		bool rules = Enabled;
+		if (rules && (TakeContainedItems(h, obj) || TryTakePortion(h, obj))) return false;
 
 		if (h.Session != null) Remove(h.Session, obj);
 		obj.IsCollected = true;
-		if (Enabled) Spill(h.Session, obj);
+		if (rules) Spill(h.Session, obj);
 		MissionSystem.OnItemPicked(h, obj);
+		return true;
+	}
+
+	// 여러 몫인 몬스터 시체는 한 몫만 떼어 든다 — 남는 시체는 그 자리에 있다. 마지막 1몫이거나 몬스터 시체가 아니면 false(통째로 집는다).
+	static bool TryTakePortion(Human h, InteractableObject obj)
+	{
+		CorpseRecord record = obj.CorpseEconomyData;
+		if (record == null || !obj.Tags.Contains("Monster") || record.Portions <= 1) return false;
+
+		CorpseRecord portion = record.SplitOnePortion(CorpseHpPerPortion);
+		InteractableObject piece = obj.CloneForDrop(portion.CorpseId, obj.Position);
+		piece.ItemId = portion.CorpseId;
+		piece.CorpseEconomyData = portion;
+		piece.ContainedItems = null;
+		MissionSystem.OnItemPicked(h, piece);
 		return true;
 	}
 
@@ -203,25 +230,27 @@ public static class CarrySystem
 	// 운반자 사망 — 물품은 그 시체에 남고, 들고 있던 시체·몫은 곁에 떨어진다.
 	public static void OnHumanDied(Human h, InteractableObject corpse)
 	{
-		if (Enabled)
+		if (Enabled) ScatterCarriedItems(h, corpse);
+		MissionSystem.OnCarrierDied(h);
+	}
+
+	static void ScatterCarriedItems(Human h, InteractableObject corpse)
+	{
+		foreach (var item in h.carriedItems)
 		{
-			foreach (var item in h.carriedItems)
+			if (item.Object == null) continue;
+			bool isBody = item.Kind == CarriedKind.HumanCorpse || item.Kind == CarriedKind.MonsterCorpse;
+			if (!isBody && corpse != null)
 			{
-				if (item.Object == null) continue;
-				bool isBody = item.Kind == CarriedKind.HumanCorpse || item.Kind == CarriedKind.MonsterCorpse;
-				if (!isBody && corpse != null)
-				{
-					corpse.ContainedItems ??= new List<InteractableObject>();
-					corpse.ContainedItems.Add(ToWorldObject(item, corpse.Position));
-				}
-				else if (h.Session != null)
-				{
-					TryFindDropTile(h.Session, h.position, h.FootprintSize, h.currentFloor, out Vector3Int tile);
-					Place(h.Session, ToWorldObject(item, tile));
-				}
+				corpse.ContainedItems ??= new List<InteractableObject>();
+				corpse.ContainedItems.Add(ToWorldObject(item, corpse.Position));
+			}
+			else if (h.Session != null)
+			{
+				TryFindDropTile(h.Session, h.position, h.FootprintSize, h.currentFloor, out Vector3Int tile);
+				Place(h.Session, ToWorldObject(item, tile));
 			}
 		}
-		MissionSystem.OnCarrierDied(h);
 	}
 
 	// ── 교전 ──
@@ -235,22 +264,23 @@ public static class CarrySystem
 		{
 			Unit u = units[i];
 			if (u == null || u.hp <= 0f) continue;
-			bool burdened = false;
-			if (enabled && u.IsFighting)
-			{
-				if (u is Human h)
-				{
-					if (h.carriedItems.Count > 0)
-					{
-						if (TryFindDropTile(session, h.position, h.FootprintSize, h.currentFloor, out Vector3Int tile)) DropAll(h, tile);
-						else burdened = true;
-					}
-				}
-				else if (u.IsPlayerMonsterFaction && !u.workPriorityActive && (u.carriedCorpse != null || u.carriedSalvage.Count > 0))
-					burdened = BuildingManager.Instance != null && !BuildingManager.Instance.TryDropLoadForCombat(u);
-			}
-			SetBurden(u, burdened);
+			SetBurden(u, enabled && u.IsFighting && !DropLoadForCombat(session, u));
 		}
+	}
+
+	// 교전 중인 운반자가 짐을 내려놓는다. 내려놓았거나 내려놓을 짐이 없으면 true, 놓을 칸이 없어 든 채 싸우면 false.
+	static bool DropLoadForCombat(GameSession session, Unit u)
+	{
+		if (u is Human h)
+		{
+			if (h.carriedItems.Count == 0) return true;
+			if (!TryFindDropTile(session, h.position, h.FootprintSize, h.currentFloor, out Vector3Int tile)) return false;
+			DropAll(h, tile);
+			return true;
+		}
+		if (u.IsPlayerMonsterFaction && !u.workPriorityActive && (u.carriedCorpse != null || u.carriedSalvage.Count > 0))
+			return BuildingManager.Instance == null || BuildingManager.Instance.TryDropLoadForCombat(u);
+		return true;
 	}
 
 	// 어떤 능력치인지는 사용자 확정 — 공격력·방어력·걷는 속도.

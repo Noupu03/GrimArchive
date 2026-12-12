@@ -778,7 +778,7 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
         }
         if (CarrySystem.Enabled && CarrySystem.IsSalvage(obj))
         {
-            Body($"시설 회수물 {Mathf.Max(1, obj.CarryUnits)}개분 — 놓인 칸은 지나갈 수 없습니다.");
+            Body($"시설 회수물 {CarrySystem.UnitsOf(obj)}개분 — 놓인 칸은 지나갈 수 없습니다.");
             Caption("아군을 고른 뒤 우클릭해 보관·정제 시설까지 옮기면 원래 시설 비용의 20%를 얻습니다.");
         }
 

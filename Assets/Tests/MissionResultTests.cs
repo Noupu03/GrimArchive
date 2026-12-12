@@ -568,6 +568,74 @@ public class MissionResultTests
 		Assert.IsTrue(mixedSeen, "파티마다 따로 추첨하므로 한 웨이브에 다른 임무가 섞일 수 있다");
 	}
 
+	// 사례 2 보강 — 숨통을 끊은 쪽이 아군 몬스터면, 앞서 때린 인류 파티에 처치를 세지 않는다
+	[Test]
+	public void FinalBlowHuman_FollowsTheLastDamageDealer_NotTheLastHumanAttacker()
+	{
+		var human = NewHuman("human");
+		var ally = ScriptableObject.CreateInstance<Monster>();
+		var victim = ScriptableObject.CreateInstance<Monster>();
+
+		victim.lastAttacker = human; // 인류↔몬스터 교차 피격 기록
+		victim.lastDamageDealer = human;
+		Assert.AreSame(human, MissionSystem.FinalBlowHuman(victim));
+
+		victim.lastDamageDealer = ally; // 그 뒤 아군 몬스터가 숨통을 끊었다
+		Assert.IsNull(MissionSystem.FinalBlowHuman(victim));
+		Assert.IsNull(MissionSystem.FinalBlowHuman(null));
+	}
+
+	// 문서 9-1 — 방어 건물 반출은 이해도 +1이고 비전투 시설 총량 한도를 쓰지 않는다
+	[Test]
+	public void DefenseFacilityExport_GivesOnePoint_AndSkipsTheNonCombatTotal()
+	{
+		var ledger = new MissionLedger();
+		var defense = FacilitySalvage("d1", new Vector3Int(3, 3, 1));
+		defense.FacilityLootKey = "Turret";
+		defense.FacilityLootFromDefense = true;
+		var plain = FacilitySalvage("p1", new Vector3Int(4, 4, 1));
+
+		var defenseResult = ledger.Export(CarriedItem.From(defense), null);
+		Assert.AreEqual(MissionRules.Data.defenseExportUnderstanding, defenseResult.FacilityUnderstanding);
+		Assert.AreEqual(0f, ledger.NonCombatFacilityUnderstandingTotal(), "방어 건물은 총량 한도에 들어가지 않는다");
+
+		var plainResult = ledger.Export(CarriedItem.From(plain), null);
+		Assert.AreEqual(MissionRules.Data.facilityExportUnderstanding, plainResult.FacilityUnderstanding);
+		Assert.AreEqual(plainResult.FacilityUnderstanding, ledger.NonCombatFacilityUnderstandingTotal());
+		Assert.AreEqual(2, ledger.CumulativeExports, "방어 건물도 누적 반출량 +1");
+	}
+
+	[Test]
+	public void DefenseFlag_ReachesTheCarriedItem_AndNoCurrentKindIsDefense()
+	{
+		var obj = FacilitySalvage("s1", new Vector3Int(2, 2, 1));
+		obj.FacilityLootFromDefense = true;
+		Assert.IsTrue(CarriedItem.From(obj).FromDefenseFacility);
+		Assert.IsFalse(CarriedItem.From(FacilitySalvage("s2", new Vector3Int(2, 3, 1))).FromDefenseFacility);
+		foreach (FacilityKind kind in Enum.GetValues(typeof(FacilityKind)))
+			Assert.IsFalse(CarrySystem.IsDefenseFacility(kind), kind + ": 전투 건물 종류가 생기면 이 단정과 분류를 함께 고친다");
+	}
+
+	// 우클릭이 시체로만 가던 문제 — 시체 아래 깔린 시설 회수물을 찾을 수 있다
+	[Test]
+	public void FindBuriedSalvage_FindsSalvageUnderACorpse()
+	{
+		var session = FieldSession();
+		var pos = new Vector3Int(7, 7, 1);
+		var corpse = MonsterCorpse("c1", 1, pos);
+		var salvage = FacilitySalvage("s1", pos);
+		CarrySystem.Place(session, corpse);
+		CarrySystem.Place(session, salvage);
+
+		Assert.AreSame(corpse, session.objectGrid[pos], "먼저 놓인 시체가 대표다");
+		Assert.AreSame(salvage, CarrySystem.FindBuriedSalvage(corpse));
+		Assert.IsNull(CarrySystem.FindBuriedSalvage(salvage), "대표 자신은 깔린 것이 아니다");
+
+		CarrySystem.Remove(session, corpse);
+		Assert.AreSame(salvage, session.objectGrid[pos], "시체를 치우면 회수물이 대표가 된다");
+		Assert.IsNull(CarrySystem.FindBuriedSalvage(salvage));
+	}
+
 	[Test]
 	public void RegularPlan_SharedMode_KeepsOneGeneralMissionPerWave()
 	{

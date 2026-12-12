@@ -459,7 +459,9 @@ public class InputManager : MonoBehaviour
 				foreach (var sel in selectedUnits)
 				{
 					if (sel == null || sel.Health.hp <= 0f || !sel.IsPlayerMonsterFaction) continue;
-					_buildingManager.TryCommandCorpseRetrieve(sel, _buildingManager.PickFloorCorpseAt(obj, sel) ?? obj); // 겹쳐 놓인 시체는 영혼 파편 → 생명 에너지 → 먼저 놓인 순(건설 명세 2-8-표2)
+					if (_buildingManager.TryCommandCorpseRetrieve(sel, _buildingManager.PickFloorCorpseAt(obj, sel) ?? obj)) return true; // 겹쳐 놓인 시체는 영혼 파편 → 생명 에너지 → 먼저 놓인 순(건설 명세 2-8-표2)
+					InteractableObject buried = CarrySystem.FindBuriedSalvage(obj); // 시체를 회수할 수 없으면 같은 칸에 깔린 시설 회수물을 집는다
+					if (buried != null) _buildingManager.TryCommandSalvageRetrieve(sel, buried);
 					return true;
 				}
 			}

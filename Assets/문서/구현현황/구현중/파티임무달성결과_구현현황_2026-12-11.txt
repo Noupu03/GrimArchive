@@ -85,6 +85,22 @@ Assets/Script/Building/BuildingManager.Salvage.cs  플레이어 몬스터의 회
 · 창 없는 실제 씬(ssh) 실행: 회수물 생성·차단 → 내 몬스터가 옮겨 20% 지급, 시체 부수기, 시체 운반 중 피격 → 내려놓기 → 다시 주워 입고, 짐 든 인류의 교전 시 내려놓기, 운반자 사망 시 시체에 물품 남음. 이어서 약 4분(게임 시간) 방치 동안 예외 0.
 · 실제 씬에서 확인하지 못한 것: 생환 보고로 단계가 오르는 전체 흐름(테스트로만), 몫 손질의 AI 흐름, 몬스터의 40% 감소, 화면 모양.
 
+■ 리팩토링 (2026-12-12, 동작 불변)
+──────────────────────────────────────────────────────────────────
+· 중복 정리: 든 회수물 내려놓기(DropSalvage가 놓인 실물을 돌려줘 교전·새 명령·사망이 함께 쓴다), AbandonSalvageTasks, CarrySystem.PlaceCopy·IsLootOrCorpse, 가까운 한가한 몬스터 탐색(FindNearestIdleMonster).
+· 긴 함수 분리: CarrySystem.PickUp/OnHumanDied/Tick, MissionSystem.OnOutside(→ExportCarried), MissionLedger.Report/Export(→IsTargetReported·CountForCarrierMission·AddCorpseUnderstanding).
+· 이전 커밋의 잡음 제거(GameSession 중괄호, UpdateFOV 들여쓰기), PartyPlanner.PickSpecies·MissionRules.Normalize 단순화.
+· 검증: 컴파일 오류 0·경고 71, 전체 테스트 1434 통과/33 실패 — 실패 33건의 이름이 변경 전과 같다. 공개 함수 시그니처는 그대로(테스트 수정 없음).
+
+■ 문서 대조 후속 수정 (2026-12-12, 사용자 "다 고쳐")
+──────────────────────────────────────────────────────────────────
+1. 마지막 타격 귀속: lastAttacker(인류↔몬스터 교차 피격 전용)에서 lastDamageDealer로 바꿨다(MissionSystem.FinalBlowHuman). 인류가 때린 뒤 아군 몬스터가 숨통을 끊으면 소탕 수량을 아무도 못 센다. 웨이브 공통 집계(HumanWaveManager.OnMonsterKilled)는 예전 조건(lastAttacker) 그대로다 — 임무표가 없는 파티·꺼짐 상태에서만 쓰인다.
+2. 방어 건물 반출 +1: SpawnFacilityLoot에 fromDefense를 이어 FacilityLootFromDefense가 세팅되게 했다(CarrySystem.IsDefenseFacility). 지금은 전투 건물 종류가 없어 모든 시설이 false — 방어 건물 종류를 추가할 때 이 분류와 테스트의 "현재 종류는 모두 아님" 단정을 함께 고친다.
+3. 겹친 회수물 우클릭: 시체 회수가 안 되면(정제 불가·시설 없음 등) 같은 칸에 깔린 시설 회수물을 집는다(CarrySystem.FindBuriedSalvage, InputManager). 시체 회수가 되면 그쪽이 우선이고, 시체가 치워지면 회수물이 대표가 되어 다시 우클릭할 수 있다.
+4. 회수물 색: SpawnObject의 color 인자는 스프라이트가 없을 때의 폴백 도형에만 쓰여서, 실제로는 전리품과 같은 그림이었다. 코어 잔해(청록)·방어 시설(주황)처럼 스프라이트에 붉은 색조를 입혔다(CarrySystem.SalvageTint, 자리표시자 — 전용 아트가 생기면 교체). 화면 눈 확인은 못 했다.
+5. 임무 대사(대상 발견): 이미 개인 지도가 아는 오브젝트이고 고른 그 오브젝트일 때만 말한다(OnRecoverTargetChosen이 InvestigationState를 받음). 다만 기존 조사 후보 선택도 같은 방식(IsObjectKnown으로 거른 뒤 objectGrid 태그를 읽음)이라 실질적 누설은 아니었다 — 조임 수준의 수정.
+검증: 컴파일 오류 0·경고 71, 전체 테스트 1438 통과/33 실패(새 테스트 4건 추가, 실패 33건 이름은 변경 전과 같음).
+
 ■ Unity 플레이 확인 체크리스트
 ──────────────────────────────────────────────────────────────────
 [ ] 연구 후 인류 파견 화면에서 한 웨이브의 파티들이 서로 다른 임무를 받는지

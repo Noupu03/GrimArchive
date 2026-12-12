@@ -721,7 +721,7 @@ public abstract class UnitFunction : Unit
 					terrainObserver.personalMap.ObserveRoomTileRevealed(chunk.roomId, false, totalFloorTiles, terrainObserver);
 					// 01번 문서 7-2장: 파티 전체 시야 합산.
 					terrainObserver.party?.OnTileRevealedInRoom(chunk.roomId, new Vector2Int(x, y), totalFloorTiles);
-						MissionSystem.OnTileSeen(terrainObserver, revealedTile, knewBefore); // 타일 탐색 수량
+					MissionSystem.OnTileSeen(terrainObserver, revealedTile, knewBefore); // 타일 탐색 수량
 				}
 				if (Session != null && Session.objectGrid.TryGetValue(revealedTile, out InteractableObject obj))
 				{

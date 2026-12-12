@@ -60,11 +60,15 @@ public static class MissionSystem
 	{
 		var quota = observer.party?.Quota;
 		if (quota == null) return;
-		if (!Enabled || quota.Ticket == null) { quota.CountTile(tile); return; }
-		if (knewBefore || tile.z < 1 || quota.Ticket.Kind != MissionKind.Explore) return;
+		var ticket = quota.Ticket;
+		if (!Enabled || ticket == null) { quota.CountTile(tile); return; }
+		if (ticket.Kind != MissionKind.Explore || knewBefore || tile.z < 1) return;
 		quota.CountTile(tile);
-		observer.missionRecords.NoteTile(quota.Ticket, tile);
+		observer.missionRecords.NoteTile(ticket, tile);
 	}
+
+	// 숨통을 끊은 대원 — 마지막으로 피해를 준 쪽(lastDamageDealer)이 인류일 때만이다. lastAttacker는 인류↔몬스터 교차 피격에서만 갱신돼서, 그 뒤에 아군 몬스터가 끝냈어도 앞서 때린 인류를 가리킨다.
+	public static Human FinalBlowHuman(Unit victim) => victim?.lastDamageDealer as Human;
 
 	// 인류가 몬스터를 죽였다 — 마지막 타격을 가한 대원의 파티에만 센다(4-1항). 그 순간 대상을 보고 있던 파티원도 처치 기록을 갖는다.
 	public static void OnMonsterKilled(Unit victim, Human killer, string deathEventId, string species)
@@ -90,13 +94,15 @@ public static class MissionSystem
 
 		var quota = h.party?.Quota;
 		if (quota == null) return;
-		if (Enabled && quota.Ticket != null)
+		if (!Enabled || quota.Ticket == null)
 		{
-			if (quota.Ticket.Kind != MissionKind.Recover) return;
-			quota.OnRecovered(item.Id); // 현장 소지 수량 — 임무 성공은 던전 밖 반출로만 판정한다
-			SpeechSystem.Say(h, SpeechId.MissionHaul);
+			// 예전 규칙(또는 임무표 없는 파티): 시체는 임무 수량에 세지 않는다
+			if (item.Kind == CarriedKind.Loot || item.Kind == CarriedKind.FacilityLoot) quota.OnRecovered(item.Id);
+			return;
 		}
-		else if (item.Kind == CarriedKind.Loot || item.Kind == CarriedKind.FacilityLoot) quota.OnRecovered(item.Id); // 예전 규칙: 시체는 임무 수량에 세지 않는다
+		if (quota.Ticket.Kind != MissionKind.Recover) return;
+		quota.OnRecovered(item.Id); // 현장 소지 수량 — 임무 성공은 던전 밖 반출로만 판정한다
+		SpeechSystem.Say(h, SpeechId.MissionHaul);
 	}
 
 	// 대원이 짐 하나를 내려놓았다 — 다시 집기 전까지 그 파티의 현장 수량에서 빠진다.
@@ -143,19 +149,8 @@ public static class MissionSystem
 		var ledger = h.Session?.Missions;
 		if (Enabled && ledger != null)
 		{
-			foreach (var success in ledger.Report(h.missionRecords)) Apply(h, ledger, success);
-
-			var ticket = h.party?.Quota.Ticket;
-			foreach (var item in h.carriedItems)
-			{
-				var result = ledger.Export(item, ticket);
-				if (!result.Accepted) continue;
-				if (result.SpeciesUnderstanding > 0f) h.Knowledge?.AddUnderstanding(result.Species, result.SpeciesUnderstanding);
-				LogHelper.Log(LogHelper.GAME, $"[임무] {h.name} 반출 — {item.Kind} {item.SourceKey} (인류 누적 반출량 {ledger.CumulativeExports}"
-					+ (result.SpeciesUnderstanding > 0f ? $", {result.Species} 이해도 +{result.SpeciesUnderstanding:0.##}" : string.Empty)
-					+ (result.FacilityUnderstanding > 0f ? $", {result.FacilityKey} 시설 이해도 +{result.FacilityUnderstanding:0.##}" : string.Empty) + ")");
-				if (result.Success != null) Apply(h, ledger, result.Success);
-			}
+			foreach (var success in ledger.Report(h.missionRecords)) ApplySuccess(h, ledger, success);
+			ExportCarried(h, ledger);
 		}
 		h.missionRecords.Clear();
 		h.missionRecordSeen.Clear();
@@ -163,7 +158,23 @@ public static class MissionSystem
 		h.carriedUnits = 0;
 	}
 
-	static void Apply(Human reporter, MissionLedger ledger, MissionSuccess success)
+	// 들고 나온 실물을 반출 처리한다 — 같은 실물은 한 번만 받고, 수량은 이 대원의 파티 임무에 더한다.
+	static void ExportCarried(Human h, MissionLedger ledger)
+	{
+		var ticket = h.party?.Quota.Ticket;
+		foreach (var item in h.carriedItems)
+		{
+			var result = ledger.Export(item, ticket);
+			if (!result.Accepted) continue;
+			if (result.SpeciesUnderstanding > 0f) h.Knowledge?.AddUnderstanding(result.Species, result.SpeciesUnderstanding);
+			LogHelper.Log(LogHelper.GAME, $"[임무] {h.name} 반출 — {item.Kind} {item.SourceKey} (인류 누적 반출량 {ledger.CumulativeExports}"
+				+ (result.SpeciesUnderstanding > 0f ? $", {result.Species} 이해도 +{result.SpeciesUnderstanding:0.##}" : string.Empty)
+				+ (result.FacilityUnderstanding > 0f ? $", {result.FacilityKey} 시설 이해도 +{result.FacilityUnderstanding:0.##}" : string.Empty) + ")");
+			if (result.Success != null) ApplySuccess(h, ledger, result.Success);
+		}
+	}
+
+	static void ApplySuccess(Human reporter, MissionLedger ledger, MissionSuccess success)
 	{
 		foreach (var kv in success.BonusUnderstanding) reporter.Knowledge?.AddUnderstanding(kv.Key, kv.Value);
 
@@ -191,13 +202,14 @@ public static class MissionSystem
 		SpeechSystem.Say(attacker, SpeechId.MissionHunt);
 	}
 
-	// 회수 파티원이 가지러 갈 대상(회수물·시체)을 골랐다.
-	public static void OnRecoverTargetChosen(Human h, Vector3Int target)
+	// 회수 파티원이 가지러 갈 대상(회수물·시체)을 골랐다. 이 대원이 이미 아는 오브젝트이고 고른 그 오브젝트일 때만 말한다.
+	public static void OnRecoverTargetChosen(Human h, InvestigationState target)
 	{
 		var t = h?.party?.Quota.Ticket;
 		if (!Enabled || t == null || t.Kind != MissionKind.Recover || h.Session == null) return;
-		if (!h.Session.objectGrid.TryGetValue(target, out var obj) || obj.Tags == null) return;
-		if (!obj.Tags.Exists(tag => tag.Contains("Loot") || tag.Contains("Corpse")) || obj.Tags.Contains("WipeoutTrace")) return;
+		if (target == null || target.IsTileOnly || string.IsNullOrEmpty(target.TargetObjectId) || !h.personalMap.IsObjectKnown(target.TargetObjectId)) return;
+		if (!h.Session.objectGrid.TryGetValue(target.TargetPosition, out var obj) || obj.Id != target.TargetObjectId) return;
+		if (!CarrySystem.IsLootOrCorpse(obj) || obj.Tags.Contains("WipeoutTrace")) return;
 		SpeechSystem.Say(h, SpeechId.MissionTargetFound);
 	}
 

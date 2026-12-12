@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using GrimArchive.Wave;
 using UnityEngine;
 
 // 이번에 새로 성공 처리한 임무 한 건.
@@ -79,12 +80,15 @@ public sealed class MissionLedger
 			if (!_reported.TryGetValue(ticket.Id, out var merged)) _reported[ticket.Id] = merged = new MissionRecord(ticket);
 			merged.MergeFrom(record);
 			if (_succeeded.Contains(ticket.Id) || ticket.Target <= 0) continue;
-
-			if (ticket.Kind == GrimArchive.Wave.MissionKind.Explore && merged.Tiles.Count >= ticket.Target) result.Add(Succeed(ticket, merged));
-			else if (ticket.IsSweep && merged.KillTotal() >= ticket.Target) result.Add(Succeed(ticket, merged));
+			if (IsTargetReported(ticket, merged)) result.Add(Succeed(ticket, merged));
 		}
 		return result;
 	}
+
+	// 탐색은 보고된 타일 수, 소탕은 보고된 처치 수량(특정 소탕은 종별 환산)이 목표 이상인가. 회수는 보고가 아니라 반출로만 판정한다.
+	static bool IsTargetReported(MissionTicket ticket, MissionRecord merged)
+		=> ticket.Kind == MissionKind.Explore ? merged.Tiles.Count >= ticket.Target
+			: ticket.IsSweep && merged.KillTotal() >= ticket.Target;
 
 	// 실물 반출 — carrierTicket은 이 실물을 들고 나간 대원의 파티 임무다(주운 파티가 아니라 가져나간 파티의 수량).
 	public ExportResult Export(CarriedItem item, MissionTicket carrierTicket)
@@ -92,13 +96,7 @@ public sealed class MissionLedger
 		var result = new ExportResult();
 		if (item == null || string.IsNullOrEmpty(item.Id) || !_exportedItems.Add(item.Id)) return result;
 		result.Accepted = true;
-
-		if (carrierTicket != null && carrierTicket.Kind == GrimArchive.Wave.MissionKind.Recover)
-		{
-			int count = (_exportCountByMission.TryGetValue(carrierTicket.Id, out int n) ? n : 0) + 1;
-			_exportCountByMission[carrierTicket.Id] = count;
-			if (carrierTicket.Target > 0 && count >= carrierTicket.Target && !_succeeded.Contains(carrierTicket.Id)) result.Success = Succeed(carrierTicket, null);
-		}
+		result.Success = CountForCarrierMission(carrierTicket);
 
 		if (item.Kind == CarriedKind.FacilityLoot)
 		{
@@ -109,16 +107,32 @@ public sealed class MissionLedger
 		else if (item.Kind == CarriedKind.MonsterCorpse)
 		{
 			CumulativeExports++;
-			string corpse = item.CorpseId ?? item.Id;
-			int outCount = (_corpsePortionsOut.TryGetValue(corpse, out int n) ? n : 0) + 1;
-			_corpsePortionsOut[corpse] = outCount;
-			float target = MissionRules.CorpseUnderstanding(outCount, item.PortionCount);
-			float before = _corpseReflected.TryGetValue(corpse, out float v) ? v : 0f;
-			_corpseReflected[corpse] = target;
 			result.Species = item.SourceKey;
-			result.SpeciesUnderstanding = Mathf.Max(0f, target - before); // 부분·전량은 시체별 차액만 반영한다
+			result.SpeciesUnderstanding = AddCorpseUnderstanding(item);
 		}
 		return result;
+	}
+
+	// 반출 한 건을 가져나간 파티의 회수 임무 수량에 더한다. 이 반출로 목표를 처음 채웠으면 그 성공을 돌려준다.
+	MissionSuccess CountForCarrierMission(MissionTicket carrierTicket)
+	{
+		if (carrierTicket == null || carrierTicket.Kind != MissionKind.Recover) return null;
+		int count = ExportCountOf(carrierTicket.Id) + 1;
+		_exportCountByMission[carrierTicket.Id] = count;
+		bool reached = carrierTicket.Target > 0 && count >= carrierTicket.Target && !_succeeded.Contains(carrierTicket.Id);
+		return reached ? Succeed(carrierTicket, null) : null;
+	}
+
+	// 몬스터 시체 한 몫의 반출 — 한 시체 기준 일부 반출 누적 0.5, 전량 1이고, 이번에 새로 늘어난 차액만 돌려준다.
+	float AddCorpseUnderstanding(CarriedItem item)
+	{
+		string corpse = item.CorpseId ?? item.Id;
+		int outCount = (_corpsePortionsOut.TryGetValue(corpse, out int n) ? n : 0) + 1;
+		_corpsePortionsOut[corpse] = outCount;
+		float target = MissionRules.CorpseUnderstanding(outCount, item.PortionCount);
+		float before = _corpseReflected.TryGetValue(corpse, out float v) ? v : 0f;
+		_corpseReflected[corpse] = target;
+		return Mathf.Max(0f, target - before);
 	}
 
 	public int ExportCountOf(string missionId) => _exportCountByMission.TryGetValue(missionId ?? string.Empty, out int n) ? n : 0;

@@ -244,12 +244,15 @@ namespace GrimArchive.Wave
 		// 특정 몬스터 소탕의 실제 종류 — 가능한 종류별 기록 위험도 합에 비례해 추첨하고, 합이 모두 0이면 균등 추첨한다(9-2항).
 		static string PickSpecies(PlannerContext ctx, Func<float> rand)
 		{
-			var list = new List<(string species, float danger)>();
 			bool anyPositive = false;
 			foreach (var kv in ctx.SpeciesDanger) anyPositive |= kv.Value > 0f;
+
+			var list = new List<(string species, float danger)>();
 			foreach (var kv in ctx.SpeciesDanger)
-				if (!anyPositive) list.Add((kv.Key, 1f));
-				else if (kv.Value > 0f) list.Add((kv.Key, kv.Value));
+			{
+				float weight = anyPositive ? kv.Value : 1f; // 위험도 합이 모두 0이면 균등
+				if (weight > 0f) list.Add((kv.Key, weight));
+			}
 			return list.Count == 0 ? null : PartyRandom.PickWeighted(list, e => e.danger, rand).species;
 		}
 

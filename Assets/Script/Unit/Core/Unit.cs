@@ -1249,8 +1249,7 @@ public class Human : UnitFunction
 	// 조사를 마쳤지만 아직 회수되지 않은 전리품·시체를 이 인류가 지금 더 들 수 있는가(회의록 12.02 소지 한도).
 	private bool IsRecoverableLeftover(InteractableObject obj)
 	{
-		if (obj == null || obj.Tags == null || !CarrySystem.CanTakeSomething(this, obj)) return false;
-		return obj.Tags.Exists(t => t.Contains("Loot") || t.Contains("Corpse"));
+		return CarrySystem.IsLootOrCorpse(obj) && CarrySystem.CanTakeSomething(this, obj);
 	}
 
 	// 지금 명확한 '파티종류-오브젝트' 매칭인 회수 파티+Loot 태그만 파티 목표 오브젝트로 판정한다(Party.HasKnownRecoverableInRoom과 같은 기준) — 다른 종류는 01번 3장이 스텁이라 임의 확장하지 않는다.

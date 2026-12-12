@@ -19,11 +19,9 @@ public partial class BuildingManager
 		}
 		if (carrier.salvagePickupQueue.Contains(salvage)) return true;
 
-		int held = 0;
-		foreach (var s in carrier.carriedSalvage) held += Mathf.Max(1, s.CarryUnits);
-		foreach (var s in carrier.salvagePickupQueue) held += Mathf.Max(1, s.CarryUnits);
+		int held = HeldSalvageUnits(carrier);
 		int capacity = CarryMath.MonsterCapacityUnits(carrier.FootprintSize);
-		if (!CarryMath.CanCarry(held, Mathf.Max(1, salvage.CarryUnits), capacity))
+		if (!CarryMath.CanCarry(held, CarrySystem.UnitsOf(salvage), capacity))
 		{
 			NoticeCenter.Instance?.PushMomentary($"소지 한도가 부족합니다. ({held}/{capacity}개분)", NoticeCenter.WarningColor);
 			return false;
@@ -52,15 +50,7 @@ public partial class BuildingManager
 		if (!CarrySystem.Enabled || session == null || corpse?.CorpseEconomyData == null || corpse.IsCollected) return false;
 
 		Vector2Int target = new Vector2Int(corpse.Position.x, corpse.Position.y);
-		Unit best = null;
-		float bestDist = float.MaxValue;
-		foreach (var u in session.units)
-		{
-			if (u == null || u.hp <= 0f || !u.IsPlayerMonsterFaction || u.currentFloor != corpse.Position.z) continue;
-			if (u.IsStunnedOrEvolving || u.IsInCombatOrAlertState || u.IsOnWorkDuty || u.HasForcedPlayerMove || u.IsInsideFacility) continue;
-			float d = Vector2Int.Distance(u.position, target);
-			if (d < bestDist) { bestDist = d; best = u; }
-		}
+		Unit best = FindNearestIdleMonster(session, corpse.Position.z, target);
 		if (best == null)
 		{
 			NoticeCenter.Instance?.PushMomentary("같은 층에 지금 보낼 수 있는 몬스터가 없습니다.", NoticeCenter.WarningColor);
@@ -71,6 +61,21 @@ public partial class BuildingManager
 		best.corpseBreakTarget = corpse;
 		MoveBeside(best, target, Vector2Int.one);
 		return true;
+	}
+
+	// 같은 층에서 target에 가장 가까운, 지금 한가한 내 몬스터. 없으면 null.
+	private static Unit FindNearestIdleMonster(GameSession session, int floor, Vector2Int target)
+	{
+		Unit best = null;
+		float bestDist = float.MaxValue;
+		foreach (var u in session.units)
+		{
+			if (u == null || u.hp <= 0f || !u.IsPlayerMonsterFaction || u.currentFloor != floor) continue;
+			if (u.IsStunnedOrEvolving || u.IsInCombatOrAlertState || u.IsOnWorkDuty || u.HasForcedPlayerMove || u.IsInsideFacility) continue;
+			float d = Vector2Int.Distance(u.position, target);
+			if (d < bestDist) { bestDist = d; best = u; }
+		}
+		return best;
 	}
 
 	// ── 진행 ──
@@ -185,13 +190,26 @@ public partial class BuildingManager
 
 	// ── 내려놓기 ──
 
-	private void DropSalvage(Unit u)
+	// 든 회수물을 선 자리 곁(빈 칸이 없으면 선 자리)에 내려놓고 놓인 실물을 돌려준다. 든 것이 없으면 빈 목록.
+	private List<InteractableObject> DropSalvage(Unit u)
 	{
+		var dropped = new List<InteractableObject>(u.carriedSalvage.Count);
 		GameSession session = GameSession.Instance;
-		if (u.carriedSalvage.Count == 0 || session == null) return;
+		if (u.carriedSalvage.Count == 0 || session == null) return dropped;
 		CarrySystem.TryFindDropTile(session, u.position, u.FootprintSize, u.currentFloor, out Vector3Int tile);
-		foreach (var s in u.carriedSalvage) CarrySystem.Place(session, s.CloneForDrop(CarrySystem.NextDropId(s), tile));
+		foreach (var s in u.carriedSalvage) dropped.Add(CarrySystem.PlaceCopy(session, s, tile));
 		u.carriedSalvage.Clear();
+		return dropped;
+	}
+
+	// 회수물 운반·시체 부수기를 접는다(새 명령·사망). 든 회수물은 선 자리 곁에 내려놓는다. 회수물 작업이 있었으면 true.
+	private bool AbandonSalvageTasks(Unit u)
+	{
+		bool hadSalvage = u.salvagePickupQueue.Count > 0 || u.carriedSalvage.Count > 0;
+		u.corpseBreakTarget = null;
+		u.salvagePickupQueue.Clear();
+		DropSalvage(u);
+		return hadSalvage;
 	}
 
 	// 교전에 들어간 운반 몬스터가 시체·회수물을 내려놓고, 전투 뒤 다시 줍도록 목표로 남긴다. 놓을 빈 칸이 없으면 false(든 채 싸운다).
@@ -199,39 +217,35 @@ public partial class BuildingManager
 	{
 		GameSession session = GameSession.Instance;
 		if (u == null || session == null || (u.carriedCorpse == null && u.carriedSalvage.Count == 0)) return true;
-		Vector3Int tile = new Vector3Int(u.position.x, u.position.y, u.currentFloor);
+		bool carryRules = CarrySystem.Enabled;
 		bool hasSpace = CarrySystem.TryFindDropTile(session, u.position, u.FootprintSize, u.currentFloor, out Vector3Int free);
-		if (CarrySystem.Enabled && !hasSpace) return false;
-		if (CarrySystem.Enabled) u.combatDroppedAt = session.ElapsedGameSeconds;
+		if (carryRules && !hasSpace) return false;
+		if (carryRules) u.combatDroppedAt = session.ElapsedGameSeconds;
 
-		if (u.carriedCorpse != null)
-		{
-			InteractableObject dropped = DropCorpseToField(u.carriedCorpse, tile, livingCarrier: u, carrierCorpseOnSameTile: null,
-				exactTile: CarrySystem.Enabled ? free : (Vector3Int?)null);
-			u.carriedCorpse = null;
-			if (dropped != null && u.targetRefineryForCarry != null)
-			{
-				u.pendingCorpsePickupTarget = dropped;
-				IssueInternalEconomyMove(u, new Vector2Int(dropped.Position.x, dropped.Position.y));
-			}
-			else u.targetRefineryForCarry = null;
-		}
+		if (u.carriedCorpse != null) DropCarriedCorpseForCombat(u, carryRules ? free : (Vector3Int?)null);
 
-		if (u.carriedSalvage.Count > 0)
+		List<InteractableObject> dropped = DropSalvage(u);
+		if (dropped.Count > 0)
 		{
-			var dropped = new List<InteractableObject>(u.carriedSalvage.Count);
-			CarrySystem.TryFindDropTile(session, u.position, u.FootprintSize, u.currentFloor, out Vector3Int at);
-			foreach (var s in u.carriedSalvage)
-			{
-				InteractableObject copy = s.CloneForDrop(CarrySystem.NextDropId(s), at);
-				CarrySystem.Place(session, copy);
-				dropped.Add(copy);
-			}
-			u.carriedSalvage.Clear();
-			u.salvagePickupQueue.InsertRange(0, dropped);
+			u.salvagePickupQueue.InsertRange(0, dropped); // 전투 뒤 다시 줍는다
+			Vector3Int at = dropped[0].Position;
 			MoveBeside(u, new Vector2Int(at.x, at.y), Vector2Int.one);
 		}
 		return true;
+	}
+
+	// 든 시체를 내려놓는다. 정제 목적지가 있으면 전투 뒤 다시 주우러 가도록 목표로 남기고, 없으면 운반을 끝낸다.
+	private void DropCarriedCorpseForCombat(Unit u, Vector3Int? exactTile)
+	{
+		var standing = new Vector3Int(u.position.x, u.position.y, u.currentFloor);
+		InteractableObject dropped = DropCorpseToField(u.carriedCorpse, standing, livingCarrier: u, carrierCorpseOnSameTile: null, exactTile: exactTile);
+		u.carriedCorpse = null;
+		if (dropped != null && u.targetRefineryForCarry != null)
+		{
+			u.pendingCorpsePickupTarget = dropped;
+			IssueInternalEconomyMove(u, new Vector2Int(dropped.Position.x, dropped.Position.y));
+		}
+		else u.targetRefineryForCarry = null;
 	}
 
 	// ── 보조 ──
@@ -259,6 +273,15 @@ public partial class BuildingManager
 			if (d < bestDist) { bestDist = d; best = b; }
 		}
 		return best;
+	}
+
+	// 들고 있거나 주우러 가는 회수물이 차지하는 소지 한도(개분).
+	private static int HeldSalvageUnits(Unit u)
+	{
+		int units = 0;
+		foreach (var s in u.carriedSalvage) units += CarrySystem.UnitsOf(s);
+		foreach (var s in u.salvagePickupQueue) units += CarrySystem.UnitsOf(s);
+		return units;
 	}
 
 	private static bool IsBeside(Unit u, InteractableObject obj)
