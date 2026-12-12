@@ -4848,6 +4848,7 @@ GameObject:
   - component: {fileID: 3743175313200477123}
   - component: {fileID: 2660082993997919595}
   - component: {fileID: 2173727730477744868}
+  - component: {fileID: 6779865407799346587}
   m_Layer: 0
   m_Name: VFX_Heal
   m_TagString: Untagged
@@ -9621,7 +9622,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f17cb1a0e6af4964e9f94ac93c59e380, type: 2}
+  - {fileID: 2100000, guid: 954b803930e51c741bacdac0454addbf, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -9688,6 +9689,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParticleLifetimeController
   emissionDuration: -1
+--- !u!114 &6779865407799346587
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3554739430297920082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0895748a50ca34949b182503455f4cb6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VfxEmissionIntensity
+  intensity: 1.2
 --- !u!1 &5715261020020093391
 GameObject:
   m_ObjectHideFlags: 0
@@ -14471,7 +14485,7 @@ ParticleSystemRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 6036238063dd2f244be1d94b2890f8bb, type: 2}
-  - {fileID: 2100000, guid: 3e072e26d6f04d54197c9bc6f0318424, type: 2}
+  - {fileID: 2100000, guid: 22b58d731f42e4d4c9a01774d51245e2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

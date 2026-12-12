@@ -19,6 +19,7 @@ public enum AnimSlot
 	PickUp      = 13,
 	Rest        = 14,  // 후퇴 거점에서의 휴식 모션(후퇴도주 2-1장)
 	Flee        = 15,  // 개인 도주 달리기(후퇴도주 5-1장)
+	DefenseReady = 16, // 막기·패링 성공 시 Ready 클립
 }
 
 public enum AnimSlotKind
@@ -50,7 +51,8 @@ public static class AnimSlotCatalog
 		[AnimSlot.Stunned]     = new AnimSlotInfo("기절",       "기절 상태(stunDuration > 0) 동안 반복. 사망을 뺀 모든 연출보다 우선한다.",                                 AnimSlotKind.Loop,    90),
 		[AnimSlot.Dodge]       = new AnimSlotInfo("회피",       "위협을 피해 옆 칸으로 한 칸 이동할 때 1회.",                                                              AnimSlotKind.OneShot, 80),
 		[AnimSlot.Blink]       = new AnimSlotInfo("점멸",       "위협을 피해 최대 4칸 순간이동할 때 1회.",                                                                  AnimSlotKind.OneShot, 80),
-		[AnimSlot.Skill]       = new AnimSlotInfo("스킬",       "스킬 시전 시작 시 1회. 시전 시간(castMs)이 있으면 클립 전체가 그 시간에 맞춰 재생되고 타격 순간은 클립 끝이다. 즉발 스킬(0ms)은 1배속이며 타격은 이미 적용된 상태다.", AnimSlotKind.OneShot, 70),
+		[AnimSlot.DefenseReady] = new AnimSlotInfo("방어 준비", "막기·패링이 발동한 순간 Ready 클립을 1회 재생한다. 회피·점멸에는 사용하지 않는다.",                             AnimSlotKind.OneShot, 80),
+		[AnimSlot.Skill]       = new AnimSlotInfo("스킬",       "공격 범위가 나타날 때 준비 클립을 재생하고, 실제 공격 순간에 실행 클립을 1배속으로 재생한다. 즉발 스킬은 실행 클립만 재생한다. 실행 클립이 비어 있으면 시전 공격은 준비 클립만, 즉발 공격은 기존 클립을 재생한다.", AnimSlotKind.OneShot, 70),
 		[AnimSlot.Hit]         = new AnimSlotInfo("피격",       "피해를 받는 순간 1회(짧게). 스킬·회피·점멸 연출은 끊지 못하고 걷기·대기·상호작용만 끊는다.",                  AnimSlotKind.OneShot, 60),
 		[AnimSlot.Spawn]       = new AnimSlotInfo("등장",       "유닛이 생성되는 순간 1회.",                                                                                AnimSlotKind.OneShot, 50),
 		[AnimSlot.UseStairs]   = new AnimSlotInfo("계단 이동",  "계단으로 층을 건너는 순간 1회.",                                                                            AnimSlotKind.OneShot, 50, true),
@@ -68,7 +70,7 @@ public static class AnimSlotCatalog
 	private static readonly AnimSlot[] CommonOrder =
 	{
 		AnimSlot.Idle, AnimSlot.Walk, AnimSlot.Hit, AnimSlot.Stunned, AnimSlot.Death,
-		AnimSlot.Dodge, AnimSlot.Blink, AnimSlot.Channel, AnimSlot.Spawn,
+		AnimSlot.Dodge, AnimSlot.Blink, AnimSlot.DefenseReady, AnimSlot.Channel, AnimSlot.Spawn,
 		AnimSlot.Investigate, AnimSlot.DisarmTrap, AnimSlot.UseStairs, AnimSlot.PickUp,
 		AnimSlot.Rest, AnimSlot.Flee,
 	};

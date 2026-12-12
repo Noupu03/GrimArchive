@@ -91,18 +91,20 @@ public class SkillAction_Backstab : SkillAction
                     float critMult = backstab ? (_d.effectAmount > 0f ? _d.effectAmount : 2.0f) : 1.0f;
                     float finalMultiplier = (_d.damageMultiplier > 0 ? _d.damageMultiplier : 1.0f) * critMult;
 
+                    float hpBefore = t.Health.hp;
                     t.TakePhysicalDamage(unit.CombatStat.physicalAttack * finalMultiplier, unit);
-                    if (_d.hasStun) t.ApplyStun(_d.stunDuration);
+                    bool damaged = t.Health.hp < hpBefore;
+                    if (damaged && _d.hasStun) t.ApplyStun(_d.stunDuration);
 
                     // hitEffectPrefab을 맞은 대상 위치에 스폰(2026-08-24 사용자 신고 "HitEffectPrefab에
                     // 있는 VFX가 투사체가 아닌 스킬에는 실행되지 않는 문제" — 기습은 이 필드를 전혀
                     // 쓰지 않고 있었다). 유닛 공용 피격 스파크와 같은 프리팹이면 중복 렌더링을 피한다.
-                    if (_d.hitEffectPrefab != null && _d.hitEffectPrefab != sharedHitSpark)
+                    if (damaged && _d.hitEffectPrefab != null && _d.hitEffectPrefab != sharedHitSpark)
                         unit.VFX?.Spawn(_d.hitEffectPrefab, t);
 
-                    if (backstab)
+                    if (damaged && backstab)
                     {
-                        unit.UI?.ShowFloatingTextAt(new Vector3(t.position.x + 0.5f, t.position.y + 1f, 0f), "CRITICAL BACKSTAB!", Color.red, 0.8f);
+                        unit.UI?.ShowFloatingTextAt(new Vector3(t.position.x + 0.5f, t.position.y + 1f, 0f), "CRITICAL BACKSTAB!", Color.red, 0.8f, 0.049f, true);
                     }
                 }
             },

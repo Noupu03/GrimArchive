@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 하단 메뉴 바(BottomMenuBar)와 정보 UI(DebugInfoPanel) 버튼들이 공유하는 OnGUI 스타일 — 큰 굵은 글씨 +
+// 하단 메뉴 바(BottomMenuBar)와 정보 UI(DebugInfoPanel) 버튼들이 공유하는 OnGUI 스타일 — 일반 텍스트는 SemiBold,
+// 제목·경고는 Bold +
 // 흰 테두리. 두 클래스가 각자 들고 있던 중복 스타일 상수/테두리 코드를 한 곳으로 모았다(GUIMouseUtil/
 // GUISpriteUtil과 동일한 이 프로젝트의 OnGUI 공용 유틸 관례).
 public static class GUIMenuStyleUtil
@@ -71,7 +72,8 @@ public static class GUIMenuStyleUtil
         var style = new GUIStyle(GUIStyle.none)
         {
             fontSize = maxFontSize,
-            fontStyle = FontStyle.Bold,
+            font = LevelUpFontTheme.SemiBoldFont,
+            fontStyle = FontStyle.Normal,
             alignment = TextAnchor.MiddleCenter,
             richText = true,
             clipping = TextClipping.Clip,
@@ -165,7 +167,7 @@ public static class GUIMenuStyleUtil
         return DrawFlatButton(rect, label, active, interactable);
     }
 
-    // 버튼이 아닌 상시 표시 텍스트(배속 안내, 자원 보유량 등)도 같은 스타일 언어(굵은 큰 글씨 + 어두운
+    // 버튼이 아닌 상시 표시 텍스트(배속 안내, 자원 보유량 등)도 같은 스타일 언어(제목 강조 + 어두운
     // 배경 박스 + 흰 테두리)를 쓰도록 확장.
     public const int LabelFontSize = 20;
     public static readonly Color PanelBackgroundColor = new Color(0.04f, 0.04f, 0.06f, 0.85f);
@@ -178,7 +180,7 @@ public static class GUIMenuStyleUtil
         {
             if (_labelStyle == null)
             {
-                _labelStyle = new GUIStyle(GUI.skin.label) { fontSize = LabelFontSize, fontStyle = FontStyle.Bold, richText = true };
+                _labelStyle = new GUIStyle(GUI.skin.label) { fontSize = LabelFontSize, font = LevelUpFontTheme.BoldFont, fontStyle = FontStyle.Normal, richText = true };
                 _labelStyle.normal.textColor = Color.white;
                 LockStateColors(_labelStyle);
             }
@@ -186,8 +188,8 @@ public static class GUIMenuStyleUtil
         }
     }
 
-    // 정보량이 많은 패널은 LabelStyle(20px)이 너무 커서 줄바꿈/잘림이 심해지므로, 같은 색·굵기는
-    // 유지하고 크기만 줄이고 wordWrap을 켠 보조 스타일.
+    // 정보량이 많은 패널은 LabelStyle(20px)이 너무 커서 줄바꿈/잘림이 심해지므로,
+    // 본문용 SemiBold와 줄바꿈을 쓰는 보조 스타일.
     public const int BodyLabelFontSize = 14;
     private static GUIStyle _bodyLabelStyle;
 
@@ -197,7 +199,7 @@ public static class GUIMenuStyleUtil
         {
             if (_bodyLabelStyle == null)
             {
-                _bodyLabelStyle = new GUIStyle(GUI.skin.label) { fontSize = BodyLabelFontSize, fontStyle = FontStyle.Bold, richText = true, wordWrap = true };
+                _bodyLabelStyle = new GUIStyle(GUI.skin.label) { fontSize = BodyLabelFontSize, font = LevelUpFontTheme.SemiBoldFont, fontStyle = FontStyle.Normal, richText = true, wordWrap = true };
                 _bodyLabelStyle.normal.textColor = Color.white;
                 LockStateColors(_bodyLabelStyle);
             }
@@ -210,7 +212,8 @@ public static class GUIMenuStyleUtil
         var style = new GUIStyle(GUI.skin.label)
         {
             fontSize = fontSize,
-            fontStyle = fontStyle,
+            font = fontStyle == FontStyle.Bold ? LevelUpFontTheme.BoldFont : LevelUpFontTheme.SemiBoldFont,
+            fontStyle = FontStyle.Normal,
             richText = richText,
             wordWrap = wordWrap,
             alignment = anchor,
@@ -223,10 +226,10 @@ public static class GUIMenuStyleUtil
 
     // 여백을 줄인 패널용 스타일 — 본문(줄바꿈)·보조 설명·경고, 그리고 한 줄 고정 칸용(넘치면 DrawClippedLabel이 …로 줄인다).
     private static GUIStyle _compactBodyLabelStyle, _captionLabelStyle, _warningLabelStyle, _lineLabelStyle, _headerLabelStyle;
-    public static GUIStyle CompactBodyLabelStyle => _compactBodyLabelStyle ??= MakeCompactLabel(BodyLabelFontSize, FontStyle.Bold, Color.white, true, TextAnchor.UpperLeft);
-    public static GUIStyle CaptionLabelStyle => _captionLabelStyle ??= MakeCompactLabel(12, FontStyle.Bold, CaptionColor, true, TextAnchor.UpperLeft);
+    public static GUIStyle CompactBodyLabelStyle => _compactBodyLabelStyle ??= MakeCompactLabel(BodyLabelFontSize, FontStyle.Normal, Color.white, true, TextAnchor.UpperLeft);
+    public static GUIStyle CaptionLabelStyle => _captionLabelStyle ??= MakeCompactLabel(12, FontStyle.Normal, CaptionColor, true, TextAnchor.UpperLeft);
     public static GUIStyle WarningLabelStyle => _warningLabelStyle ??= MakeCompactLabel(13, FontStyle.Bold, WarningColor, true, TextAnchor.UpperLeft);
-    public static GUIStyle LineLabelStyle => _lineLabelStyle ??= MakeCompactLabel(BodyLabelFontSize, FontStyle.Bold, Color.white, false, TextAnchor.MiddleLeft, richText: false);
+    public static GUIStyle LineLabelStyle => _lineLabelStyle ??= MakeCompactLabel(BodyLabelFontSize, FontStyle.Normal, Color.white, false, TextAnchor.MiddleLeft, richText: false);
     public static GUIStyle HeaderLabelStyle => _headerLabelStyle ??= MakeCompactLabel(16, FontStyle.Bold, Color.white, false, TextAnchor.MiddleLeft, richText: false);
 
     // 고정 칸 안의 한 줄 글자 — 넘치면 …로 줄인다. 글자 폭 측정은 그릴 때(Repaint)만 하고, 호출 순서는 이벤트와 무관하게 같다.
@@ -251,10 +254,10 @@ public static class GUIMenuStyleUtil
     public const float ListRowHeight = 36f;
     private const float ListRowPadX = 8f;
     private static GUIStyle _rowTitleStyle, _rowRightStyle, _rowRightDangerStyle, _rowDetailStyle, _rowWarnStyle;
-    private static GUIStyle RowTitleStyle => _rowTitleStyle ??= MakeCompactLabel(13, FontStyle.Bold, Color.white, false, TextAnchor.UpperLeft, richText: false);
-    private static GUIStyle RowRightStyle => _rowRightStyle ??= MakeCompactLabel(12, FontStyle.Bold, CaptionColor, false, TextAnchor.UpperRight, richText: false);
+    private static GUIStyle RowTitleStyle => _rowTitleStyle ??= MakeCompactLabel(13, FontStyle.Normal, Color.white, false, TextAnchor.UpperLeft, richText: false);
+    private static GUIStyle RowRightStyle => _rowRightStyle ??= MakeCompactLabel(12, FontStyle.Normal, CaptionColor, false, TextAnchor.UpperRight, richText: false);
     private static GUIStyle RowRightDangerStyle => _rowRightDangerStyle ??= MakeCompactLabel(12, FontStyle.Bold, DangerColor, false, TextAnchor.UpperRight, richText: false);
-    private static GUIStyle RowDetailStyle => _rowDetailStyle ??= MakeCompactLabel(12, FontStyle.Bold, CaptionColor, false, TextAnchor.UpperLeft, richText: false);
+    private static GUIStyle RowDetailStyle => _rowDetailStyle ??= MakeCompactLabel(12, FontStyle.Normal, CaptionColor, false, TextAnchor.UpperLeft, richText: false);
     private static GUIStyle RowWarnStyle => _rowWarnStyle ??= MakeCompactLabel(12, FontStyle.Bold, WarningColor, false, TextAnchor.UpperLeft, richText: false);
 
     // rightDanger: 오른쪽 글자를 빨강으로(예: 다른 작업 중이라 배정하면 그 일에서 빠지는 유닛)

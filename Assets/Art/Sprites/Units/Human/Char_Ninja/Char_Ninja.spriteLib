@@ -57,8 +57,18 @@ MonoBehaviour:
       m_Sprite: {fileID: -680953836, guid: 60459ec19863c2448badab1bd6963215, type: 3}
       m_FromMain: 0
       m_SpriteOverride: {fileID: -680953836, guid: 60459ec19863c2448badab1bd6963215, type: 3}
+    - m_Name: Ready2
+      m_Hash: 456691911
+      m_Sprite: {fileID: 93232618304016, guid: 60459ec19863c2448badab1bd6963215, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: 93232618304016, guid: 60459ec19863c2448badab1bd6963215, type: 3}
+    - m_Name: Ready3
+      m_Hash: 742367313
+      m_Sprite: {fileID: 263461380389555, guid: 60459ec19863c2448badab1bd6963215, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: 263461380389555, guid: 60459ec19863c2448badab1bd6963215, type: 3}
     m_FromMain: 0
-    m_EntryOverrideCount: 8
+    m_EntryOverrideCount: 10
   m_PrimaryLibraryGUID: 
-  m_ModificationHash: 639298710083490551
+  m_ModificationHash: 639298710083490552
   m_Version: 1

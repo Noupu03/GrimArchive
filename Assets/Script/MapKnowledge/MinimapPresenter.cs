@@ -195,6 +195,7 @@ public sealed class MinimapPresenter : MonoBehaviour
 
 	void OnGUI()
 	{
+		LevelUpFontTheme.ApplyImGuiSkin();
 		if (!_visible || _tex == null) return;
 		Event e = Event.current;
 
@@ -219,7 +220,7 @@ public sealed class MinimapPresenter : MonoBehaviour
 		if (e.type != EventType.Repaint) return;
 
 		GUIMenuStyleUtil.DrawPanelBox(_panelRect);
-		if (_title == null) { _title = new GUIStyle(GUI.skin.label) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft }; GUIMenuStyleUtil.LockStateColors(_title); }
+		if (_title == null) { _title = new GUIStyle(GUI.skin.label) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft }; LevelUpFontTheme.Apply(_title, true); GUIMenuStyleUtil.LockStateColors(_title); }
 		int floor = CameraController.Instance.CurrentFloor;
 		GUI.Label(new Rect(_panelRect.x + 6f, _panelRect.y, _panelRect.width - 12f, TitleHeight), floor == 0 ? "미니맵 · 던전입구" : $"미니맵 · {floor}층", _title);
 

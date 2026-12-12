@@ -120,6 +120,7 @@ public sealed class HumanScreenUI
 	{
 		if (_body != null) return;
 		_head = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+		LevelUpFontTheme.Apply(_head, true);
 		_head.normal.textColor = Color.white;
 		GUIMenuStyleUtil.LockStateColors(_head);
 		_body = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true };

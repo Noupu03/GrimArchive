@@ -102,13 +102,14 @@ namespace Haare.Client.UI
         /// <typeparam name="T"></typeparam>
         /// <returns></returns>
         /// <exception cref="Exception"></exception>
-        private UniTask<T> Register<T>() where T : Component, ICustomPanel
+        private async UniTask<T> Register<T>() where T : Component, ICustomPanel
         {
             //LogHelper.Warning(LogHelper.FRAMEWORK, $"Panel Register Start {typeof(T)}");
             var pageTypeToRegister = typeof(T);
             var panel = pageTypeToRegister.GetCustomAttribute<PanelAttribute>();
-            var component = AssetLoader.InstantiatePrefab<T>(
+            var component = await AssetLoader.InstantiatePrefab<T>(
                 safePannelRect.transform, panel.AddressablePath);
+            LevelUpFontTheme.ApplyHierarchy(component.gameObject);
             //LogHelper.Warning(LogHelper.FRAMEWORK, $"Panel Register Finish {typeof(T)}");
             return component;
         }

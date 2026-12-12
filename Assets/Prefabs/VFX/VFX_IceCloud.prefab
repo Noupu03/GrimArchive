@@ -4933,7 +4933,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 77a5440c6e7aa6f428f6be7525905c3e, type: 2}
+  - {fileID: 2100000, guid: fb1b9cfbe8fb5904d829a6d407169523, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4999,6 +4999,7 @@ GameObject:
   - component: {fileID: 4825406733085111808}
   - component: {fileID: 3067893132861470160}
   - component: {fileID: 5043322789241323244}
+  - component: {fileID: 5543945315886910117}
   m_Layer: 0
   m_Name: VFX_IceCloud
   m_TagString: Untagged
@@ -9772,7 +9773,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 52ad9d8094cd4b54196b16d96e0c1ab3, type: 2}
+  - {fileID: 2100000, guid: 26584ca1d72a4534bba8c4d35cca449d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -9839,3 +9840,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParticleLifetimeController
   emissionDuration: -1
+--- !u!114 &5543945315886910117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7426814093425917336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0895748a50ca34949b182503455f4cb6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VfxEmissionIntensity
+  intensity: 1

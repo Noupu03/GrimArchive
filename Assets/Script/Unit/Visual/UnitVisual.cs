@@ -81,6 +81,7 @@ public class UnitVisual : MonoBehaviour
 		go.transform.SetParent(transform, false);
 
 		_statusLabel = go.AddComponent<TextMesh>();
+		LevelUpFontTheme.Apply(_statusLabel, false);
 		_statusLabel.fontSize = 48;
 		_statusLabel.characterSize = 0.08f;
 		_statusLabel.anchor = TextAnchor.MiddleCenter;
@@ -95,7 +96,8 @@ public class UnitVisual : MonoBehaviour
 		float invX = parentScale.x != 0f ? 1f / parentScale.x : 1f;
 		float invY = parentScale.y != 0f ? 1f / parentScale.y : 1f;
 		go.transform.localScale = new Vector3(invX, invY, 1f);
-		go.transform.localPosition = new Vector3(0f, (footprint.y + StatusLabelWorldOffsetAboveTop) * invY, 0f);
+		go.transform.localPosition = new Vector3(0f,
+			(footprint.y + StatusLabelWorldOffsetAboveTop + PpuOverheadOffset(transform, footprint)) * invY, 0f);
 	}
 
 	// ─────────────────────────── 체력바 (머리 위, 월드 고정, 항상 표시) ───────────────────────────
@@ -110,6 +112,23 @@ public class UnitVisual : MonoBehaviour
 	private const float HealthBarWidth = 0.8f;
 	private const float HealthBarHeight = 0.12f;
 	private const float HealthBarWorldOffsetAboveTop = 0.2f; // 유닛 스프라이트 상단에서 띄우는 높이(월드 단위)
+	private const float HealthBarReferencePpu = 200f;
+	private const float HealthBarReferenceFramePixels = 256f;
+
+	// 1x1 유닛의 256px 캐릭터는 PPU 200에서 체력바 중심이 1.2에 놓인다.
+	// PPU가 바뀌면 캐릭터 표시 배율(200 / PPU)만큼 높이를 조정하고, 다른 크기의 아트는 기존 위치를 유지한다.
+	internal static float PpuOverheadOffset(Transform unitRoot, Vector2 footprint)
+	{
+		if (!Mathf.Approximately(footprint.x, 1f) || !Mathf.Approximately(footprint.y, 1f)) return 0f;
+		Transform visual = unitRoot.Find("Visual");
+		SpriteRenderer renderer = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
+		Sprite sprite = renderer != null ? renderer.sprite : null;
+		if (sprite == null || !Mathf.Approximately(sprite.rect.height, HealthBarReferenceFramePixels)
+			|| sprite.pixelsPerUnit <= 0f) return 0f;
+
+		float baseHeight = footprint.y + HealthBarWorldOffsetAboveTop;
+		return baseHeight * (HealthBarReferencePpu / sprite.pixelsPerUnit - 1f);
+	}
 
 	private static Sprite _sharedHealthBarCenterSprite;
 	private static Sprite _sharedHealthBarLeftSprite;
@@ -162,7 +181,8 @@ public class UnitVisual : MonoBehaviour
 		float invX = parentScale.x != 0f ? 1f / parentScale.x : 1f;
 		float invY = parentScale.y != 0f ? 1f / parentScale.y : 1f;
 
-		Vector3 anchor = new Vector3(0f, (footprint.y + HealthBarWorldOffsetAboveTop) * invY, 0f);
+		Vector3 anchor = new Vector3(0f,
+			(footprint.y + HealthBarWorldOffsetAboveTop + PpuOverheadOffset(transform, footprint)) * invY, 0f);
 
 		_healthBarBg = CreateHealthBarSprite("HealthBarBg", new Color(0f, 0f, 0f, 0.6f), centerPivot: true);
 		_healthBarBg.transform.localPosition = anchor;
@@ -232,6 +252,7 @@ public class UnitVisual : MonoBehaviour
 		go.transform.SetParent(transform, false);
 
 		_belowLabel = go.AddComponent<TextMesh>();
+		LevelUpFontTheme.Apply(_belowLabel, false);
 		_belowLabel.fontSize = 40;
 		_belowLabel.characterSize = 0.07f;
 		_belowLabel.anchor = TextAnchor.MiddleCenter;

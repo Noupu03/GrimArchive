@@ -337,6 +337,7 @@ public sealed class HumanMapWindow
 		_small.normal.textColor = Color.white;
 		GUIMenuStyleUtil.LockStateColors(_small);
 		_smallBold = new GUIStyle(_small) { fontStyle = FontStyle.Bold, wordWrap = false };
+		LevelUpFontTheme.Apply(_smallBold, true);
 		GUIMenuStyleUtil.LockStateColors(_smallBold);
 	}
 }

@@ -670,6 +670,9 @@ public class GameSession : NativeRoutine, IOffenseQuery
             }
 
             u.CombatState.State.actionCooldown -= Time.deltaTime;
+            // 행동 주기와 별개로 모션·후딜이 끝날 때까지 이동/스킬/상호작용을 시작하지 않는다.
+            // OnUpdate는 위에서 계속 실행하므로 시전·상태이상·스킬 쿨다운은 정상 진행된다.
+            if (u.CombatState.State.isCastingAttack || u.IsRecoveringFromAction) continue;
             if (u.CombatState.State.actionCooldown <= 0f)
             {
                 if (IsHighPriorityFsmState(u))
@@ -690,7 +693,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         {
             Unit u = _throttledActionQueue.Dequeue();
             _queuedForThrottledAction.Remove(u);
-            if (u == null || u.Health.hp <= 0 || u.IsInsideFacility) continue; // 대기 중 사망·시설 입장 — 예산 소모 없이 건너뜀
+            if (u == null || u.Health.hp <= 0 || u.IsInsideFacility || u.CombatState.State.isCastingAttack || u.IsRecoveringFromAction) continue; // 대기 중 사망·시설 입장·행동 후딜
             ProcessUnitAction(u);
             throttledProcessed++;
         }
@@ -824,6 +827,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         go.transform.position = new Vector3(center.x, center.y, 0f) + floorOffset;
 
         TextMesh tm = go.AddComponent<TextMesh>();
+        LevelUpFontTheme.Apply(tm, false);
         tm.fontSize = 48;
         tm.characterSize = 0.11f;
         tm.anchor = TextAnchor.MiddleCenter;
@@ -1139,6 +1143,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
 
     private void ProcessUnitAction(Unit u)
     {
+        if (u.CombatState.State.isCastingAttack || u.IsRecoveringFromAction) return;
         // 행동 주기 = 1/개인 적용 이동속도(경계 감속 등은 Unit.AppliedWalkSpeed 참고).
         float speed = u.AppliedWalkSpeed;
         u.CombatState.State.actionCooldown = speed > 0f ? (1f / speed) : 1f;
@@ -1365,7 +1370,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         if (sr != null)
         {
             sr.sprite = sprite;
-            sr.sortingOrder = 5;
+            sr.sortingOrder = isCorpse ? CorpseVisualMath.CorpseSortingBase : 5;
             if (isSalvage) sr.color = new Color(0.55f, 1f, 1f, 1f);
             if (isFacilityLoot) sr.color = CarrySystem.SalvageTint; // 통행을 막는 회수물을 일반 전리품과 구분
             if (isDefenseFacility) sr.color = new Color(1f, 0.6f, 0.2f, 1f); // 방어 시설 자리표시자 — 전용 아트가 생기면 교체

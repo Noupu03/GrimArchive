@@ -59,6 +59,7 @@ public class WorkStatusPanel : MonoBehaviour
 
 	private void OnGUI()
 	{
+		LevelUpFontTheme.ApplyImGuiSkin();
 		if (!IsOpen) return;
 
 		// 행 목록은 0.25초마다만 다시 만든다(OnGUI는 프레임당 여러 번 불린다).

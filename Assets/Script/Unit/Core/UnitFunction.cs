@@ -5,14 +5,33 @@ using Haare.Util.Logger;
 
 public abstract class UnitFunction : Unit
 {
+	private float _periodicDamageToDisplay;
+	private float _periodicDamageDisplayTime;
+
 	public new GameSession Session => base.Session;
-	public override void TakeDamage(float damage)
+	public override void TakeDamage(float damage) => TakeDamage(damage, false);
+
+	private void TakeDamage(float damage, bool blocked)
 	{
+		if (damage <= 0f || Health.hp <= 0f) return;
 		float prevHp = Health.hp;
 		Health.hp -= damage;
 		MarkHit();
 		if (this.Generate != null) this.Generate.TriggerHitEffect(this);
+		else CombatState.State.suppressHitVFX = false;
+		float appliedDamage = Mathf.Min(prevHp, damage);
+		UI?.ShowUnitCombatText(this, blocked ? $"Block {appliedDamage:0.##}" : appliedDamage.ToString("0.##"),
+			blocked ? UIManager.BlockTextColor : UIManager.DamageTextColor, blocked);
+		if (Health.hp <= 0f) FlushPeriodicDamageIndicator();
 		if (this is Human) SpeakOnDamage(prevHp);
+	}
+
+	private void FlushPeriodicDamageIndicator()
+	{
+		if (_periodicDamageToDisplay <= 0f) return;
+		UI?.ShowUnitCombatText(this, _periodicDamageToDisplay.ToString("0.##"), UIManager.DamageTextColor, false);
+		_periodicDamageToDisplay = 0f;
+		_periodicDamageDisplayTime = 0f;
 	}
 
 	// 피격 표식 — 이번 행동 틱용 플래그와 마지막 피격 시각을 함께 남긴다(모든 피격 경로가 이 메서드를 거친다).
@@ -34,17 +53,18 @@ public abstract class UnitFunction : Unit
 
 	public override void TakePhysicalDamage(float rawDamage, Unit attacker)
 	{
+		bool blocked = false;
 		if (attacker != null)
 		{
 			lastDamageDealer = attacker;
 			rawDamage *= RetreatSystem.GetStageEffects(attacker).AttackMultiplier; // 공격자 정신력 단계의 공격력 배율(후퇴도주 3-2장)
-			rawDamage = DefenseSystem.EvaluateImpactDefense(this, attacker, rawDamage);
+			rawDamage = DefenseSystem.EvaluateImpactDefense(this, attacker, rawDamage, out blocked);
 		}
 
 		if (rawDamage > 0f)
 		{
 			float damage = Mathf.Max(1f, rawDamage - CombatStat.physicalDefense);
-			TakeDamage(damage);
+			TakeDamage(damage, blocked);
 			RecordHitWeightEvent(damage, attacker, rawDamage);
 			RecordDirectHitForViewSwitch(damage, attacker);
 		}
@@ -78,24 +98,24 @@ public abstract class UnitFunction : Unit
 
 	public override void TakeMagicalDamage(float rawDamage, Unit attacker)
 	{
+		bool blocked = false;
 		if (attacker != null)
 		{
 			lastDamageDealer = attacker;
 			rawDamage *= RetreatSystem.GetStageEffects(attacker).AttackMultiplier; // 공격자 정신력 단계의 공격력 배율(후퇴도주 3-2장)
-			rawDamage = DefenseSystem.EvaluateImpactDefense(this, attacker, rawDamage);
+			rawDamage = DefenseSystem.EvaluateImpactDefense(this, attacker, rawDamage, out blocked);
 		}
 
 		if (rawDamage > 0f)
 		{
 			float damage = Mathf.Max(1f, rawDamage - CombatStat.magicalDefense);
-			TakeDamage(damage);
+			TakeDamage(damage, blocked);
 			RecordHitWeightEvent(damage, attacker, rawDamage);
 			RecordDirectHitForViewSwitch(damage, attacker);
 		}
 	}
 
-	// 피격 이벤트를 이해도/위험도에 즉시 반영한다. DefenseSystem(정적 클래스, UnitFunction 밖)의 Block
-	// 판정도 hp를 직접 깎는 별도 데미지 경로라 이 메서드를 그대로 재사용해서 연결한다.
+	// 피격 이벤트를 이해도/위험도에 즉시 반영한다. Block 후 남은 피해도 일반 피해와 같은 경로로 기록한다.
 	// rawDamage: 방어/저항 적용 전 원래 피해량("타격 1회별 기준 피해량" 판정용) — 공격자가 인류일 땐 안 쓰인다.
 	public void RecordHitWeightEvent(float appliedDamage, Unit attacker, float rawDamage)
 	{
@@ -1089,8 +1109,18 @@ public abstract class UnitFunction : Unit
 
 		if (StatusEffects.State.stunDuration   > 0f) StatusEffects.State.stunDuration   -= deltaTime;
 		if (StatusEffects.State.slowDuration   > 0f) StatusEffects.State.slowDuration   -= deltaTime;
-		if (StatusEffects.State.poisonDuration > 0f) { StatusEffects.State.poisonDuration -= deltaTime; Health.hp -= 1f * deltaTime; }
-		if (StatusEffects.State.burnDuration   > 0f) { StatusEffects.State.burnDuration   -= deltaTime; Health.hp -= 1f * deltaTime; }
+		float periodicDamage = 0f;
+		if (StatusEffects.State.poisonDuration > 0f) { StatusEffects.State.poisonDuration -= deltaTime; periodicDamage += deltaTime; }
+		if (StatusEffects.State.burnDuration   > 0f) { StatusEffects.State.burnDuration   -= deltaTime; periodicDamage += deltaTime; }
+		if (periodicDamage > 0f && Health.hp > 0f)
+		{
+			float applied = Mathf.Min(periodicDamage, Health.hp);
+			Health.hp -= periodicDamage;
+			_periodicDamageToDisplay += applied;
+			_periodicDamageDisplayTime += deltaTime;
+		}
+		if (_periodicDamageToDisplay > 0f && (_periodicDamageDisplayTime >= 0.75f || periodicDamage <= 0f || Health.hp <= 0f))
+			FlushPeriodicDamageIndicator();
 
 		// 01-A 9장: 공격 후 가시성 상승 지속시간 감소 (SkillAction.BeginAttackCast가 공격 실행 시 세팅)
 		if (VisionStat.attackVisibilityBoostTimer > 0f) VisionStat.attackVisibilityBoostTimer = Mathf.Max(0f, VisionStat.attackVisibilityBoostTimer - deltaTime);
@@ -1439,10 +1469,7 @@ public abstract class UnitFunction : Unit
 
 		float raw    = attacker.CombatStat.physicalAttack * multiplier;
 		float damage = Mathf.Max(1f, raw - CombatStat.physicalDefense);
-		Health.hp -= damage;
-		MarkHit();
-		if (this.Generate != null)
-			this.Generate.TriggerHitEffect(this);
+		TakeDamage(damage);
 
 		RecordHitWeightEvent(damage, attacker, raw);
 	}

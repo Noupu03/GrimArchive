@@ -159,6 +159,7 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
 
     private void OnGUI()
     {
+        LevelUpFontTheme.ApplyImGuiSkin();
         if (!HasContent) return;
 
         Rect rect = GetPanelRect();

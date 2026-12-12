@@ -23,6 +23,32 @@ public class DefenseCandidate
 
 public static class DefenseSystem
 {
+	private const float DefenseMotionMinimumSeconds = 0.22f;
+	private const float DefenseRecoveryHoldSeconds = 0.28f;
+	private const float EvasionRecoveryHoldSeconds = 0.3f;
+
+	private static void ReserveDefenseRecovery(Unit defender)
+	{
+		float motion = Mathf.Max(DefenseMotionMinimumSeconds, defender.GetActionClipLength(AnimSlot.DefenseReady));
+		defender.ReserveActionRecovery(motion + DefenseRecoveryHoldSeconds);
+	}
+
+	private static void ReserveEvasionRecovery(Unit defender, AnimSlot slot)
+	{
+		float speed = defender.AppliedWalkSpeed;
+		float moveSeconds = speed > 0f ? 1f / speed : DefenseMotionMinimumSeconds;
+		float motion = Mathf.Max(Mathf.Max(DefenseMotionMinimumSeconds, moveSeconds), defender.GetActionClipLength(slot));
+		defender.ReserveActionRecovery(motion + EvasionRecoveryHoldSeconds);
+	}
+
+	internal static bool IsOutsideThreat(Unit defender, Vector2Int position, ThreatTileData threat)
+	{
+		if (threat == null) return true;
+		Vector2 size = defender.unitType.footprint;
+		Hitbox atPosition = new Hitbox { center = (Vector2)position + size * 0.5f, size = size };
+		return !threat.hitbox.Overlaps(atPosition);
+	}
+
 	// =========================================================
 	// 메인
 	// =========================================================
@@ -41,8 +67,9 @@ public static class DefenseSystem
 		ExecuteEarlyReaction(defender, attacker, selected, threat);
 	}
 
-	public static float EvaluateImpactDefense(Unit defender, Unit attacker, float rawDamage)
+	public static float EvaluateImpactDefense(Unit defender, Unit attacker, float rawDamage, out bool blocked)
 	{
+		blocked = false;
 		if (defender == null || attacker == null) return rawDamage;
 
 		// Parry or Block only
@@ -53,7 +80,7 @@ public static class DefenseSystem
 		DefenseCandidate selected = SelectDefense(candidates);
 		if (selected == null) return rawDamage;
 
-		return ExecuteImpactDefense(defender, attacker, selected, rawDamage);
+		return ExecuteImpactDefense(defender, attacker, selected, rawDamage, out blocked);
 	}
 
 	// =========================================================
@@ -188,6 +215,7 @@ public static class DefenseSystem
 		{
 			case DefenseType.Dodge:
 			{
+				if (defender.CombatState.State.evadeCooldown > 0f) break;
 				// 계수가 크면 상한에 쉽게 붙어 스탯 차이가 무의미해지므로 낮게 유지한다.
 				float success = Mathf.Clamp(
 					defender.BaseStat.agility * 0.003f + defender.BaseStat.sense * 0.001f + RetreatSystem.DefenseSuccessDelta(defender), // 정신력 단계의 방어 성공률 증감(후퇴도주 3-2장)
@@ -202,7 +230,10 @@ public static class DefenseSystem
 					{
 						defender.CombatState.State.evadeCooldown = 1.2f;
 						CombatDecisionTrace.Record(defender, "회피");
+						FaceAttacker(defender, attacker);
 						defender.Generate?.TriggerAnim(defender, AnimSlot.Dodge);
+						defender.UI?.ShowUnitCombatText(defender, "Evade", UIManager.DodgeTextColor, true);
+						ReserveEvasionRecovery(defender, AnimSlot.Dodge);
 					}
 				}
 				break;
@@ -231,17 +262,37 @@ public static class DefenseSystem
 
 				if (validTiles.Count == 0) return;
 
-				defender.Health.mp -= cost;
-				defender.Generate?.TriggerAnim(defender, AnimSlot.Blink);
-				CombatDecisionTrace.Record(defender, "점멸");
+				Vector2Int oldPos = defender.position;
 				defender.ForceMove(validTiles[Random.Range(0, validTiles.Count)]);
+				if (defender.position != oldPos)
+				{
+					defender.Health.mp -= cost;
+					defender.Generate?.TriggerAnim(defender, AnimSlot.Blink);
+					CombatDecisionTrace.Record(defender, "점멸");
+					defender.UI?.ShowUnitCombatText(defender, "Blink", UIManager.BlinkTextColor, true);
+					ReserveEvasionRecovery(defender, AnimSlot.Blink);
+				}
 				break;
 			}
 		}
 	}
 
-	static float ExecuteImpactDefense(Unit defender, Unit attacker, DefenseCandidate selected, float rawDamage)
+	private static void FaceAttacker(Unit defender, Unit attacker)
 	{
+		if (attacker == null) return;
+		Vector2 defenderCenter = (Vector2)defender.position + defender.unitType.footprint * 0.5f;
+		Vector2 attackerCenter = (Vector2)attacker.position + attacker.unitType.footprint * 0.5f;
+		Vector2 toward = attackerCenter - defenderCenter;
+		if (toward.sqrMagnitude < 0.0001f) return;
+		defender.currentDir = SkillAction.GetDirection8(new Vector2Int(
+			toward.x > 0f ? 1 : toward.x < 0f ? -1 : 0,
+			toward.y > 0f ? 1 : toward.y < 0f ? -1 : 0));
+		defender.Generate?.UpdateUnitSpriteForDirection(defender);
+	}
+
+	static float ExecuteImpactDefense(Unit defender, Unit attacker, DefenseCandidate selected, float rawDamage, out bool blocked)
+	{
+		blocked = false;
 		switch (selected.type)
 		{
 			case DefenseType.Block:
@@ -255,7 +306,11 @@ public static class DefenseSystem
 				);
 
 				defender.CombatState.State.suppressHitVFX = true;
+				FaceAttacker(defender, attacker);
+				defender.Generate?.TriggerAnim(defender, AnimSlot.DefenseReady);
 				defender.Generate?.SpawnGuardVFX(defender, attacker);
+				ReserveDefenseRecovery(defender);
+				blocked = true;
 				
 				return rawDamage * (1f - reduction);
 			}
@@ -272,6 +327,7 @@ public static class DefenseSystem
 
 				if (Random.value <= success)
 				{
+					FaceAttacker(defender, attacker);
 					// 반격 데미지: 패링 성공 시 공격자는 자세가 무너진 무방비 상태이므로 방어/패링 재연산 없이 직접 피해를 입힌다.
 					float counterRaw = defender.CombatStat.physicalAttack * 0.5f;
 					float counterDamage = Mathf.Max(1f, counterRaw - attacker.CombatStat.physicalDefense);
@@ -279,8 +335,10 @@ public static class DefenseSystem
 					attacker.TakeDamage(counterDamage);
 					(attacker as UnitFunction)?.RecordHitWeightEvent(counterDamage, defender, counterRaw);
 
-					defender.CombatState.State.suppressHitVFX = true;
 					defender.Generate?.SpawnParryVFX(defender, attacker);
+					defender.Generate?.TriggerAnim(defender, AnimSlot.DefenseReady);
+					defender.UI?.ShowUnitCombatText(defender, "Parry", UIManager.ParryTextColor, true);
+					ReserveDefenseRecovery(defender);
 					
 					return 0f;
 				}
@@ -331,26 +389,7 @@ public static class DefenseSystem
 				if (pos == defender.position) continue;
 				if (Vector2Int.Distance(defender.position, pos) > radius) continue;
 
-				// =================================================
-				// HITBOX 판정
-				// =================================================
-				if (threat != null && Hitbox.IsInside(pos, threat.hitbox)) continue;
-
-				int w = (int)defender.unitType.footprint.x;
-				int h = (int)defender.unitType.footprint.y;
-				bool unsafeTile = false;
-
-				for (int dx = 0; dx < w && !unsafeTile; dx++)
-				{
-					for (int dy = 0; dy < h && !unsafeTile; dy++)
-					{
-						Vector2Int p = new Vector2Int(pos.x + dx, pos.y + dy);
-						if (threat != null && Hitbox.IsInside(p, threat.hitbox))
-							unsafeTile = true;
-					}
-				}
-
-				if (unsafeTile) continue;
+				if (!IsOutsideThreat(defender, pos, threat)) continue;
 				if (!defender.CanMove(pos, ignoreUnits)) continue;
 
 				// RoomConfinedMovement 방 경계 확인 — Blink 후보도 방 밖은 제외
@@ -364,19 +403,14 @@ public static class DefenseSystem
 	}
 
 	// =========================================================
-	// Dodge 이동 — 히트박스와 겹침 면적이 가장 적은 방향으로 회피
+	// Dodge 이동 — 착지 후 유닛 전체 히트박스가 위협 범위 밖인 칸만 성공으로 인정
 	// =========================================================
 
 	static bool TryDodgeMove(Unit defender, ThreatTileData threat)
 	{
 		ResolveRoomConfinement(defender, out bool roomConfined, out Room myRoom);
 
-		float currentOverlap = threat != null
-			? GetOverlapArea(defender, defender.position, threat.hitbox)
-			: 0f;
-
-		List<Vector2Int> best    = new List<Vector2Int>();
-		float            minOverlap = currentOverlap;
+		List<Vector2Int> safe = new List<Vector2Int>();
 
 		for (int x = -1; x <= 1; x++)
 		{
@@ -401,39 +435,14 @@ public static class DefenseSystem
 					}
 				}
 
-				float overlap = threat != null
-					? GetOverlapArea(defender, candidate, threat.hitbox)
-					: 0f;
-
-				if (overlap < minOverlap - 0.001f)
-				{
-					// 현재 최선보다 더 나은 위치
-					minOverlap = overlap;
-					best.Clear();
-					best.Add(candidate);
-				}
-				else if (Mathf.Abs(overlap - minOverlap) <= 0.001f)
-				{
-					// 동률 — 랜덤 선택 풀에 추가
-					best.Add(candidate);
-				}
+				if (IsOutsideThreat(defender, candidate, threat)) safe.Add(candidate);
 			}
 		}
 
-		if (best.Count == 0) return false;
+		if (safe.Count == 0) return false;
 
-		defender.ForceMove(best[Random.Range(0, best.Count)]);
-		return true;
-	}
-
-	// 주어진 위치에서 유닛 히트박스와 위협 히트박스의 겹침 면적
-	static float GetOverlapArea(Unit unit, Vector2Int pos, Hitbox threatHitbox)
-	{
-		Hitbox unitBox = new Hitbox
-		{
-			center = (Vector2)pos + new Vector2(unit.unitType.footprint.x, unit.unitType.footprint.y) * 0.5f,
-			size   = new Vector2(unit.unitType.footprint.x, unit.unitType.footprint.y)
-		};
-		return threatHitbox.CalculateOverlapArea(unitBox);
+		Vector2Int oldPos = defender.position;
+		defender.ForceMove(safe[Random.Range(0, safe.Count)]);
+		return defender.position != oldPos;
 	}
 }

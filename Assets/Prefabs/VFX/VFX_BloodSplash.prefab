@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 858146344145911689}
   - component: {fileID: 7520630996689825801}
   - component: {fileID: 6966792535676234398}
+  - component: {fileID: 490267834359251848}
   m_Layer: 0
   m_Name: VFX_BloodSplash
   m_TagString: Untagged
@@ -4806,7 +4807,7 @@ ParticleSystemRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 99
+  m_SortingOrder: 70
   m_MaskInteraction: 0
   m_RenderMode: 0
   m_MeshDistribution: 0
@@ -4852,6 +4853,20 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParticleLifetimeController
   emissionDuration: -1
+--- !u!114 &490267834359251848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6651800158703548414}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a5411cd55aaa8940b005df88209a1ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BloodVfxSorting
+  airborneRenderers:
+  - {fileID: 3014697671411106531}
 --- !u!1 &7006827242583568523
 GameObject:
   m_ObjectHideFlags: 0
@@ -9656,7 +9671,7 @@ ParticleSystemRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 99
+  m_SortingOrder: 70
   m_MaskInteraction: 0
   m_RenderMode: 0
   m_MeshDistribution: 0

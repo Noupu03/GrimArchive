@@ -3,29 +3,35 @@ guid: ca4759d28ff1417498d74dcc98efc71f
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -40443562422059936
-    second: barbarian_8pose_320x320_0
+      213: -2117235773
+    second: Char_Warrior_0
   - first:
-      213: -4162064892989714429
-    second: barbarian_8pose_320x320_1
+      213: 1717375876
+    second: Char_Warrior_1
   - first:
-      213: 941254765044887247
-    second: barbarian_8pose_320x320_2
+      213: 127610091
+    second: Char_Warrior_2
   - first:
-      213: -5090529093624242001
-    second: barbarian_8pose_320x320_3
+      213: -1827189714
+    second: Char_Warrior_3
   - first:
-      213: -8554370642079370594
-    second: barbarian_8pose_320x320_4
+      213: -729304946
+    second: Char_Warrior_4
   - first:
-      213: -7011288631837908942
-    second: barbarian_8pose_320x320_5
+      213: -75467797
+    second: Char_Warrior_5
   - first:
-      213: -2367218019930639841
-    second: barbarian_8pose_320x320_6
+      213: 1437710135
+    second: Char_Warrior_6
   - first:
-      213: 7174308135415288720
-    second: barbarian_8pose_320x320_7
+      213: -813428746
+    second: Char_Warrior_7
+  - first:
+      213: 29543110556015
+    second: Char_Warrior_Ready2
+  - first:
+      213: 49333366043741
+    second: Char_Warrior_Ready3
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -72,7 +78,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 200
+  spritePixelsToUnits: 150
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -125,9 +131,9 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 320
-        width: 320
-        height: 320
+        y: 512
+        width: 256
+        height: 256
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -146,10 +152,10 @@ TextureImporter:
       name: Char_Warrior_1
       rect:
         serializedVersion: 2
-        x: 320
-        y: 320
-        width: 320
-        height: 320
+        x: 256
+        y: 512
+        width: 256
+        height: 256
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -168,10 +174,10 @@ TextureImporter:
       name: Char_Warrior_2
       rect:
         serializedVersion: 2
-        x: 640
-        y: 320
-        width: 320
-        height: 320
+        x: 512
+        y: 512
+        width: 256
+        height: 256
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -190,10 +196,10 @@ TextureImporter:
       name: Char_Warrior_3
       rect:
         serializedVersion: 2
-        x: 960
-        y: 320
-        width: 320
-        height: 320
+        x: 768
+        y: 512
+        width: 256
+        height: 256
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -212,10 +218,10 @@ TextureImporter:
       name: Char_Warrior_4
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 320
-        height: 320
+        x: 512
+        y: 256
+        width: 256
+        height: 256
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -234,10 +240,10 @@ TextureImporter:
       name: Char_Warrior_5
       rect:
         serializedVersion: 2
-        x: 320
-        y: 0
-        width: 320
-        height: 320
+        x: 768
+        y: 256
+        width: 256
+        height: 256
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -256,10 +262,10 @@ TextureImporter:
       name: Char_Warrior_6
       rect:
         serializedVersion: 2
-        x: 640
+        x: 0
         y: 0
-        width: 320
-        height: 320
+        width: 256
+        height: 256
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -278,10 +284,10 @@ TextureImporter:
       name: Char_Warrior_7
       rect:
         serializedVersion: 2
-        x: 960
+        x: 256
         y: 0
-        width: 320
-        height: 320
+        width: 256
+        height: 256
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -296,6 +302,50 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Char_Warrior_Ready2
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 256
+        height: 256
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1ade8a9c396f41fab6b9631d3917db18
+      internalID: 29543110556015
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Char_Warrior_Ready3
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 256
+        height: 256
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2cde51c2345d46f6a8fe34d1ed380227
+      internalID: 49333366043741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -306,11 +356,13 @@ TextureImporter:
     indices: 
     edges: []
     weights: []
-    secondaryTextures: []
+    secondaryTextures:
+    - texture: {fileID: 2800000, guid: 53d609e710bc40d68fb4ad5da99dcf84, type: 3}
+      name: _NormalMap
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
-        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":320.0,"y":320.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
+        value: '{"sliceOnImport":false,"gridCellCount":{"x":1.0,"y":1.0},"gridSpriteSize":{"x":256.0,"y":256.0},"gridSpriteOffset":{"x":0.0,"y":0.0},"gridSpritePadding":{"x":0.0,"y":0.0},"pivot":{"x":0.5,"y":0.5},"pivotPixels":{"x":0.0,"y":0.0},"autoSlicingMethod":0,"spriteAlignment":0,"pivotUnitMode":0,"slicingType":1,"keepEmptyRects":false,"isAlternate":false}'
     nameFileIdTable:
       Char_Warrior_0: -2117235773
       Char_Warrior_1: 1717375876
@@ -320,6 +372,8 @@ TextureImporter:
       Char_Warrior_5: -75467797
       Char_Warrior_6: 1437710135
       Char_Warrior_7: -813428746
+      Char_Warrior_Ready2: 29543110556015
+      Char_Warrior_Ready3: 49333366043741
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

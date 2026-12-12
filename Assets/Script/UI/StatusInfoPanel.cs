@@ -33,6 +33,7 @@ public class StatusInfoPanel : MonoRoutine, ICustomPanel
 
     private void OnGUI()
     {
+        LevelUpFontTheme.ApplyImGuiSkin();
         float height = Mathf.Max(MinPanelHeight, _contentHeight + 16f + 8f);
         Rect rect = new Rect(Screen.width - PanelWidth - 10, PanelY, PanelWidth, height);
         GUIMenuStyleUtil.DrawPanelBox(rect);

@@ -132,6 +132,7 @@ namespace Game.Encyclopedia.UI
             foreach (var entry in entriesToShow)
             {
                 GameObject slotGO = Instantiate(_slotPrefab, _contentContainer);
+                LevelUpFontTheme.ApplyHierarchy(slotGO);
                 if (slotGO.TryGetComponent<UI_EncyclopediaSlot>(out var slot))
                 {
                     slot.SetData(entry, this);

@@ -819,6 +819,7 @@ public class InputManager : MonoBehaviour
 	// =====================================================
 	void OnGUI()
 	{
+		LevelUpFontTheme.ApplyImGuiSkin();
 		_placementMode?.UI.Draw(); // 비활성이면 아무것도 그리지 않는다
 		_buildPlacement?.DrawOverlay(); // 시설 정면 방향 선택 버튼·방향 안내
 		DrawRoomPopulationTooltip();

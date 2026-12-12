@@ -83,46 +83,53 @@ public static class AnimationSlotSync
 		var arr = so.FindProperty("slots");
 		Array slotValues = Enum.GetValues(typeof(AnimSlot));
 
-		// 현재 프리팹의 항목: 키 → 클립 (순서 유지)
-		var existing = new List<(string key, AnimSlot slot, string skill, AnimationClip clip)>();
+		// 현재 프리팹의 항목: 키 → 준비/실행 클립과 준비 동작 바리에이션 (순서 유지)
+		var existing = new List<(string key, AnimSlot slot, string skill, AnimationClip clip, AnimationClip executionClip, AnimationClip[] readyVariants)>();
 		for (int i = 0; i < arr.arraySize; i++)
 		{
 			SerializedProperty e = arr.GetArrayElementAtIndex(i);
 			AnimSlot slot = (AnimSlot)slotValues.GetValue(e.FindPropertyRelative("slot").enumValueIndex);
 			string skill  = e.FindPropertyRelative("skillName").stringValue;
 			var clip      = e.FindPropertyRelative("clip").objectReferenceValue as AnimationClip;
-			existing.Add((AnimSlotCatalog.KeyOf(slot, skill), slot, skill, clip));
+			var executionClip = slot == AnimSlot.Skill ? e.FindPropertyRelative("executionClip").objectReferenceValue as AnimationClip : null;
+			SerializedProperty variants = e.FindPropertyRelative("readyVariants");
+			var readyVariants = new AnimationClip[variants.arraySize];
+			for (int j = 0; j < variants.arraySize; j++)
+				readyVariants[j] = variants.GetArrayElementAtIndex(j).objectReferenceValue as AnimationClip;
+			existing.Add((AnimSlotCatalog.KeyOf(slot, skill), slot, skill, clip, executionClip, readyVariants));
 		}
-		var existingByKey = new Dictionary<string, AnimationClip>();
-		foreach (var e in existing) existingByKey[e.key] = e.clip;
+		var existingByKey = new Dictionary<string, (AnimationClip clip, AnimationClip executionClip, AnimationClip[] readyVariants)>();
+		foreach (var e in existing) existingByKey[e.key] = (e.clip, e.executionClip, e.readyVariants);
 
 		// 원하는 목록: 카탈로그 순서. 이미 있는 항목은 클립을 그대로 두고, 새 항목은 빈 채로 만든다.
 		var desired = AnimSlotCatalog.SlotsFor(isHuman, skills);
-		var next = new List<(AnimSlot slot, string skill, AnimationClip clip)>();
+		var next = new List<(AnimSlot slot, string skill, AnimationClip clip, AnimationClip executionClip, AnimationClip[] readyVariants)>();
 		var desiredKeys = new HashSet<string>();
 		foreach (var d in desired)
 		{
 			string key = AnimSlotCatalog.KeyOf(d.slot, d.skillName);
 			desiredKeys.Add(key);
-			existingByKey.TryGetValue(key, out AnimationClip clip);
-			next.Add((d.slot, d.skillName, clip));
+			existingByKey.TryGetValue(key, out var clips);
+			next.Add((d.slot, d.skillName, clips.clip, clips.executionClip, clips.readyVariants ?? Array.Empty<AnimationClip>()));
 		}
 
 		// 목록에서 빠진 항목: 클립이 있으면 작업물을 지우지 않고 뒤에 남기며 경고, 비어 있으면 정리.
 		foreach (var e in existing)
 		{
 			if (desiredKeys.Contains(e.key)) continue;
-			if (e.clip != null)
+			if (e.clip != null || e.executionClip != null || e.readyVariants.Length > 0)
 			{
 				Debug.LogWarning($"[AnimationSlotSync] '{debugName ?? root.name}'의 슬롯 '{e.key}'은 units.json에 없지만 클립이 꽂혀 있어 남겨 둡니다.");
-				next.Add((e.slot, e.skill, e.clip));
+				next.Add((e.slot, e.skill, e.clip, e.executionClip, e.readyVariants));
 			}
 		}
 
 		bool sameAsCurrent = next.Count == existing.Count;
 		if (sameAsCurrent)
 			for (int i = 0; i < next.Count && sameAsCurrent; i++)
-				sameAsCurrent = AnimSlotCatalog.KeyOf(next[i].slot, next[i].skill) == existing[i].key && next[i].clip == existing[i].clip;
+				sameAsCurrent = AnimSlotCatalog.KeyOf(next[i].slot, next[i].skill) == existing[i].key
+					&& next[i].clip == existing[i].clip && next[i].executionClip == existing[i].executionClip
+					&& SameClips(next[i].readyVariants, existing[i].readyVariants);
 
 		if (!sameAsCurrent)
 		{
@@ -133,11 +140,24 @@ public static class AnimationSlotSync
 				e.FindPropertyRelative("slot").enumValueIndex = Array.IndexOf(slotValues, next[i].slot);
 				e.FindPropertyRelative("skillName").stringValue = next[i].slot == AnimSlot.Skill ? next[i].skill : "";
 				e.FindPropertyRelative("clip").objectReferenceValue = next[i].clip;
+				e.FindPropertyRelative("executionClip").objectReferenceValue = next[i].executionClip;
+				SerializedProperty variants = e.FindPropertyRelative("readyVariants");
+				variants.arraySize = next[i].readyVariants.Length;
+				for (int j = 0; j < variants.arraySize; j++)
+					variants.GetArrayElementAtIndex(j).objectReferenceValue = next[i].readyVariants[j];
 			}
 			so.ApplyModifiedPropertiesWithoutUndo();
 			changed = true;
 		}
 		return changed;
+	}
+
+	private static bool SameClips(AnimationClip[] a, AnimationClip[] b)
+	{
+		if (a.Length != b.Length) return false;
+		for (int i = 0; i < a.Length; i++)
+			if (a[i] != b[i]) return false;
+		return true;
 	}
 
 	private static string SanitizeFileName(string name)

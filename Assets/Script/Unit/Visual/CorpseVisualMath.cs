@@ -5,8 +5,8 @@ using UnityEngine;
 // 유닛 비주얼은 발 기준이라 두 위치가 어긋나 시체가 위로 떠 보였다. 이제 클립의 마지막 프레임을 시체 오브젝트가 이어받는다.
 public static class CorpseVisualMath
 {
-	// 시체 오브젝트 스프라이트의 정렬 순서와 같다(GameSession.SpawnObject) — 산 유닛(몸 100~, 실측)보다 아래에 깔린다.
-	public const int CorpseSortingBase = 5;
+	// 바닥 피보다 위, 산 유닛(몸 100~, 실측)보다 아래에 둔다. 별도 시체 스프라이트에도 같은 값을 쓴다.
+	public const int CorpseSortingBase = UnitVisualSorting.Corpse;
 
 	// 보이는 부위들의 상대 순서는 그대로 두고 가장 낮은 부위가 CorpseSortingBase가 되도록 옮긴다.
 	public static int RemapSortingOrder(int order, int lowestVisibleOrder)

@@ -132,6 +132,7 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
 
     private void OnGUI()
     {
+        LevelUpFontTheme.ApplyImGuiSkin();
         DrawInfoBoxBorder();
         DrawInfoTabs();
         DrawEvolutionActionOverlay();

@@ -586,6 +586,10 @@ MonoBehaviour:
   engageDistance: 3
   populationCost: 0
   visualScaleIgnoresFootprint: 0
+  groundShadowEnabled: 1
+  groundShadowSize: {x: 0.85, y: 0.28}
+  groundShadowOffset: {x: 0, y: 0.1}
+  groundShadowOpacity: 0.35
   stats:
     maxHp: 100
     maxMp: 0
@@ -725,39 +729,55 @@ MonoBehaviour:
   - slot: 0
     skillName: 
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 1
     skillName: 
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 3
     skillName: 
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 4
     skillName: 
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 5
     skillName: 
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 6
     skillName: 
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 7
     skillName: 
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
+  - slot: 16
+    skillName: 
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
+    executionClip: {fileID: 0}
   - slot: 8
     skillName: 
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 11
     skillName: 
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 2
     skillName: "\uC721\uC911\uD55C \uB0B4\uB9AC\uCC0D\uAE30"
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 2
     skillName: "\uAE09\uC2B5 \uD560\uD034\uAE30"
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   - slot: 2
     skillName: "\uBC1C\uD1B1 \uD6C4\uB824\uCE58\uAE30"
     clip: {fileID: 0}
+    executionClip: {fileID: 0}
   fadeSeconds: 0.1
   mirrorRoot: {fileID: 0}
 --- !u!1 &7665429714044914598

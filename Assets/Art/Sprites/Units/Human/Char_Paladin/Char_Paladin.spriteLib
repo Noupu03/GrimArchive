@@ -13,37 +13,62 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.2D.Animation.Runtime::UnityEngine.U2D.Animation.SpriteLibrarySourceAsset
   m_Library:
-  - m_Name: A
-    m_Hash: 333029003
+  - m_Name: Local
+    m_Hash: 169322476
     m_CategoryList: []
     m_OverrideEntries:
-    - m_Name: Down
-      m_Hash: 1020083973
+    - m_Name: Idle
+      m_Hash: 1008081451
       m_Sprite: {fileID: 1641274607, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
       m_FromMain: 0
       m_SpriteOverride: {fileID: 1641274607, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
-    - m_Name: DownLeft
-      m_Hash: 1044335725
+    - m_Name: Walk1
+      m_Hash: 428995762
       m_Sprite: {fileID: -1346121819, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
       m_FromMain: 0
       m_SpriteOverride: {fileID: -1346121819, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
-    - m_Name: Left
-      m_Hash: 441796694
+    - m_Name: Walk2
+      m_Hash: 10003720
       m_Sprite: {fileID: 254580991, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
       m_FromMain: 0
       m_SpriteOverride: {fileID: 254580991, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
-    - m_Name: UpLeft
-      m_Hash: 792874850
+    - m_Name: Ready
+      m_Hash: 693414571
       m_Sprite: {fileID: 1491614117, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
       m_FromMain: 0
       m_SpriteOverride: {fileID: 1491614117, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
-    - m_Name: Up
-      m_Hash: 370199250
+    - m_Name: Evade
+      m_Hash: 758727943
       m_Sprite: {fileID: 736085701, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
       m_FromMain: 0
       m_SpriteOverride: {fileID: 736085701, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+    - m_Name: Fight
+      m_Hash: 543910738
+      m_Sprite: {fileID: 20966401349620, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: 20966401349620, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+    - m_Name: Hit
+      m_Hash: 580870305
+      m_Sprite: {fileID: 13518027285251, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: 13518027285251, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+    - m_Name: Death
+      m_Hash: 646380074
+      m_Sprite: {fileID: 246930049214563, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: 246930049214563, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+    - m_Name: Ready2
+      m_Hash: 456691911
+      m_Sprite: {fileID: 247877339511602, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: 247877339511602, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+    - m_Name: Ready3
+      m_Hash: 742367313
+      m_Sprite: {fileID: 137070934448488, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: 137070934448488, guid: 2e65d351ab771004b9cb0352088a2687, type: 3}
     m_FromMain: 0
-    m_EntryOverrideCount: 5
+    m_EntryOverrideCount: 10
   m_PrimaryLibraryGUID: 
-  m_ModificationHash: 639231165595552522
+  m_ModificationHash: 639231165595552523
   m_Version: 1

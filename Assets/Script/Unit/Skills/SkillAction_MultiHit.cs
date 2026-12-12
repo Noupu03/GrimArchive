@@ -82,15 +82,18 @@ public class SkillAction_MultiHit : SkillAction
             if (attacker == null || attacker.Health == null || attacker.Health.hp <= 0)
                 break;
 
-            if (target != null && target.Health != null && target.Health.hp > 0)
+            if (target != null && target.Health != null && target.Health.hp > 0
+                && threat.hitbox.Overlaps(GetUnitHitbox(target)))
             {
+                float hpBefore = target.Health.hp;
                 target.TakePhysicalDamage(attacker.CombatStat.physicalAttack * multiplier, attacker);
-                if (_d.hasStun) target.ApplyStun(_d.stunDuration);
+                bool damaged = target.Health.hp < hpBefore;
+                if (damaged && _d.hasStun) target.ApplyStun(_d.stunDuration);
                 // TakePhysicalDamage → TakeDamage가 내부적으로 이미 TriggerHitEffect(공용 히트
                 // 스파크)를 호출하므로 별도로 다시 호출하면 중복 재생된다 — 대신 위 첫 타격과
                 // 동일하게 스킬 전용 hitEffectPrefab만 대상 위치에 스폰한다.
                 GameObject sharedHitSpark = attacker.Generate?.GetVisualDefinition(attacker)?.hitSparkPrefab;
-                if (_d.hitEffectPrefab != null && _d.hitEffectPrefab != sharedHitSpark)
+                if (damaged && _d.hitEffectPrefab != null && _d.hitEffectPrefab != sharedHitSpark)
                     attacker.VFX?.Spawn(_d.hitEffectPrefab, target);
                 PropagationSystem.EmitSound(attacker.Session, SoundType.AttackExecution, attacker.position, attacker.currentFloor, attacker);
             }

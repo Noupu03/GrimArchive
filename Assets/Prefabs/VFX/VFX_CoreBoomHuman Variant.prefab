@@ -19,7 +19,11 @@ PrefabInstance:
     - target: {fileID: 3702338497855057052, guid: 1dc510a1ed857ec4fa16e49968906255, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 53d4b68f4276b624aaccc953ca7605c7, type: 2}
+      objectReference: {fileID: 2100000, guid: 69684134668872f4aa725cdf0578841e, type: 2}
+    - target: {fileID: 5674027410186996000, guid: 1dc510a1ed857ec4fa16e49968906255, type: 3}
+      propertyPath: intensity
+      value: 1.6
+      objectReference: {fileID: 0}
     - target: {fileID: 7761713516853494727, guid: 1dc510a1ed857ec4fa16e49968906255, type: 3}
       propertyPath: lengthInSec
       value: 1

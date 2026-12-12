@@ -185,20 +185,22 @@ public class Projectile : MonoBehaviour
         // 1. 데미지 계산 및 적용 (점유율 보정)
         float baseDamage = Mathf.Max(1f, _attacker.CombatStat.physicalAttack * _skillData.damageMultiplier);
         float finalDamage = Mathf.Max(1f, baseDamage * overlapRatio);
+        float hpBefore = enemy.Health.hp;
         enemy.TakePhysicalDamage(finalDamage, _attacker);
+        float appliedDamage = Mathf.Min(Mathf.Max(0f, hpBefore), Mathf.Max(0f, hpBefore - enemy.Health.hp));
         
-        // 투사체가 실제로 데미지를 입혔음을 확인하기 위한 로그 추가
+        // 방어/패링까지 반영한 실제 피해를 기록한다.
         Haare.Util.Logger.LogHelper.Log(Haare.Util.Logger.LogHelper.GAME, 
-            $"[Projectile Hit] {_skillData.skillName} 투사체가 {enemy.unitType.typeName}에게 적중! 데미지: {finalDamage:F1}");
+            $"[Projectile Hit] {_skillData.skillName} 투사체가 {enemy.unitType.typeName}에게 적중! 실제 피해: {appliedDamage:F1}");
 
         // 2. 상태 이상 적용
-        if (_skillData.hasStun) 
+        if (_skillData.hasStun && appliedDamage > 0f)
         {
             enemy.ApplyStun(_skillData.stunDuration);
         }
 
         // 3. 피격 이펙트(VFX) 스폰
-        if (_skillData.hitEffectPrefab != null && _attacker.VFX != null)
+        if (appliedDamage > 0f && _skillData.hitEffectPrefab != null && _attacker.VFX != null)
         {
             // VFXManager는 pool 시스템을 사용하도록 변경되었음
             _attacker.VFX.Spawn(_skillData.hitEffectPrefab, enemy);
