@@ -21,6 +21,7 @@ namespace Haare.Client.UI
         {
             base.Constructor();
             Text = GetComponent<TMP_Text>();
+            LevelUpFontTheme.Apply(Text, false);
         }
         public void SetupText(string value)
         {

@@ -2484,6 +2484,7 @@ public partial class BuildingManager : NativeRoutine
 
 		Transform buildingGroup = GameSession.Instance?.GetFloorCategoryGroup(pos.z, "Buildings");
 		if (buildingGroup != null) visual.transform.SetParent(buildingGroup, true);
+		BuildingGroundShadow.Create(sr);
 
 		return visual;
 	}

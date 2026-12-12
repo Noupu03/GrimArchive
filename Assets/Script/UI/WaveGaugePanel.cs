@@ -90,6 +90,7 @@ public class WaveGaugePanel : MonoRoutine, ICustomPanel
 
     private void OnGUI()
     {
+        LevelUpFontTheme.ApplyImGuiSkin();
         HumanWaveManager wm = HumanWaveManager.Instance;
         if (wm == null) return;
 

@@ -87,7 +87,7 @@ public class SkillAction_Projectile : SkillAction
         
         threat.hitbox = BuildRectHitboxWithAngle(unit, threat.width, threat.depth, unit.CombatState.State.currentAttackAngle);
 
-        BeginAttackCast(unit, 0f, threat,
+        BeginAttackCast(unit, _d.baseDelayMs, threat,
             () =>
             {
                 FireProjectile(unit, threat.depth);

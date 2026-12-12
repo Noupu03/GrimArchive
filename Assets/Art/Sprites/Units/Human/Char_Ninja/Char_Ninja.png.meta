@@ -3,29 +3,35 @@ guid: 60459ec19863c2448badab1bd6963215
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 3249187330132714469
-    second: "\uB2CC\uC790_\uB3C4\uC801_8\uC885_256x256_4\uC5F42\uD589_0"
+      213: -42768123
+    second: Char_Ninja_0
   - first:
-      213: 9073848009136710285
-    second: "\uB2CC\uC790_\uB3C4\uC801_8\uC885_256x256_4\uC5F42\uD589_1"
+      213: -515022826
+    second: Char_Ninja_1
   - first:
-      213: 7677673756816892661
-    second: "\uB2CC\uC790_\uB3C4\uC801_8\uC885_256x256_4\uC5F42\uD589_2"
+      213: 1317462548
+    second: Char_Ninja_2
   - first:
-      213: 6471460436750756749
-    second: "\uB2CC\uC790_\uB3C4\uC801_8\uC885_256x256_4\uC5F42\uD589_3"
+      213: -1611997744
+    second: Char_Ninja_3
   - first:
-      213: 2848440899106133846
-    second: "\uB2CC\uC790_\uB3C4\uC801_8\uC885_256x256_4\uC5F42\uD589_4"
+      213: 237663940
+    second: Char_Ninja_4
   - first:
-      213: -9221688008548183606
-    second: "\uB2CC\uC790_\uB3C4\uC801_8\uC885_256x256_4\uC5F42\uD589_5"
+      213: -672665689
+    second: Char_Ninja_5
   - first:
-      213: -3994083410213762476
-    second: "\uB2CC\uC790_\uB3C4\uC801_8\uC885_256x256_4\uC5F42\uD589_6"
+      213: -1519241387
+    second: Char_Ninja_6
   - first:
-      213: 8120466704948267681
-    second: "\uB2CC\uC790_\uB3C4\uC801_8\uC885_256x256_4\uC5F42\uD589_7"
+      213: -680953836
+    second: Char_Ninja_7
+  - first:
+      213: 93232618304016
+    second: Char_Ninja_Ready2
+  - first:
+      213: 263461380389555
+    second: Char_Ninja_Ready3
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -125,7 +131,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 256
+        y: 512
         width: 256
         height: 256
       alignment: 7
@@ -147,7 +153,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 256
-        y: 256
+        y: 512
         width: 256
         height: 256
       alignment: 7
@@ -169,7 +175,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 512
-        y: 256
+        y: 512
         width: 256
         height: 256
       alignment: 7
@@ -191,7 +197,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 768
-        y: 256
+        y: 512
         width: 256
         height: 256
       alignment: 7
@@ -212,8 +218,8 @@ TextureImporter:
       name: Char_Ninja_4
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
+        x: 512
+        y: 256
         width: 256
         height: 256
       alignment: 7
@@ -234,8 +240,8 @@ TextureImporter:
       name: Char_Ninja_5
       rect:
         serializedVersion: 2
-        x: 256
-        y: 0
+        x: 768
+        y: 256
         width: 256
         height: 256
       alignment: 7
@@ -256,7 +262,7 @@ TextureImporter:
       name: Char_Ninja_6
       rect:
         serializedVersion: 2
-        x: 512
+        x: 0
         y: 0
         width: 256
         height: 256
@@ -278,7 +284,7 @@ TextureImporter:
       name: Char_Ninja_7
       rect:
         serializedVersion: 2
-        x: 768
+        x: 256
         y: 0
         width: 256
         height: 256
@@ -296,6 +302,50 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Char_Ninja_Ready2
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 256
+        height: 256
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 54cb6918721041f7ac74d99aa855915e
+      internalID: 93232618304016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Char_Ninja_Ready3
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 256
+        height: 256
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ef9de1fd7ab34a8283facdbe99145d3a
+      internalID: 263461380389555
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -306,7 +356,9 @@ TextureImporter:
     indices: 
     edges: []
     weights: []
-    secondaryTextures: []
+    secondaryTextures:
+    - texture: {fileID: 2800000, guid: b7a1c131352b4c48ba7fa39099fc4f49, type: 3}
+      name: _NormalMap
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
@@ -320,6 +372,8 @@ TextureImporter:
       Char_Ninja_5: -672665689
       Char_Ninja_6: -1519241387
       Char_Ninja_7: -680953836
+      Char_Ninja_Ready2: 93232618304016
+      Char_Ninja_Ready3: 263461380389555
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

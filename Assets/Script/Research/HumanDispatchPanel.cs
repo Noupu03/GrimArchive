@@ -160,6 +160,7 @@ public sealed class HumanDispatchPanel
 		_body = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true };
 		_body.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_body);
 		_head = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+		LevelUpFontTheme.Apply(_head, true);
 		_head.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_head);
 		_sub = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.UpperLeft, wordWrap = true };
 		_sub.normal.textColor = new Color(0.82f, 0.82f, 0.82f, 1f); GUIMenuStyleUtil.LockStateColors(_sub);

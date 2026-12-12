@@ -17,7 +17,10 @@ public class UnitAnimationDriver : MonoBehaviour
 	{
 		public AnimSlot      slot;
 		public string        skillName;   // slot == Skill일 때만 의미
-		public AnimationClip clip;
+		public AnimationClip clip;        // 스킬은 공격 범위가 나타날 때 재생하는 준비 클립
+		public AnimationClip executionClip; // 스킬의 실제 공격 시점에 재생하는 클립
+		[Tooltip("이 슬롯의 기본 준비 클립과 함께 같은 확률로 선택할 준비 동작들입니다.")]
+		public AnimationClip[] readyVariants = Array.Empty<AnimationClip>();
 	}
 
 	private const float MoveThreshold       = 0.001f;
@@ -39,11 +42,14 @@ public class UnitAnimationDriver : MonoBehaviour
 	private AnimationClipPlayable[]  _playables;
 	private AnimSlot[]               _inputSlot;
 	private string[]                 _inputSkill;
+	private bool[]                   _inputExecution;
 	private float[]                  _clipLength;
 	private float[]                  _weights;
 	// 프레임마다 도는 경로에서 문자열 키를 만들지 않도록 슬롯 → 입력 번호를 배열로 들고 있다(AnimSlot 값은 0부터 연속).
 	private readonly int[] _slotInput = CreateEmptySlotTable();
 	private readonly Dictionary<string, int> _skillInput = new Dictionary<string, int>();
+	private readonly Dictionary<string, int> _skillExecutionInput = new Dictionary<string, int>();
+	private readonly Dictionary<int, int> _readyChoiceCounts = new Dictionary<int, int>();
 	private Func<AnimSlot, bool> _hasClip;
 
 	private static int[] CreateEmptySlotTable()
@@ -56,6 +62,7 @@ public class UnitAnimationDriver : MonoBehaviour
 	private Unit  _unit;
 	private int   _current = -1;
 	private int   _oneShotInput = -1;
+	private bool  _legacyInstantExecution;
 	private bool  _dead;
 	private int   _deathInput = -1;
 
@@ -69,7 +76,9 @@ public class UnitAnimationDriver : MonoBehaviour
 		{
 			if (_current < 0) return "";
 			AnimSlot s = _inputSlot[_current];
-			return s == AnimSlot.Skill ? "스킬:" + _inputSkill[_current] : AnimSlotCatalog.Get(s).Label;
+			return s == AnimSlot.Skill
+				? "스킬:" + _inputSkill[_current] + (_inputExecution[_current] || _legacyInstantExecution ? " (공격 실행)" : " (준비)")
+				: AnimSlotCatalog.Get(s).Label;
 		}
 	}
 
@@ -101,18 +110,39 @@ public class UnitAnimationDriver : MonoBehaviour
 	{
 		_hasClip = s => _slotInput[(int)s] >= 0;
 
-		var entries = new List<SlotEntry>();
+		var entries = new List<(AnimSlot slot, string skillName, AnimationClip clip, bool execution)>();
+		var seen = new HashSet<string>();
 		foreach (SlotEntry e in slots)
 		{
-			if (e == null || e.clip == null) continue;
-			if (InputFor(e.slot, e.skillName) >= 0)
+			if (e == null || (e.clip == null && (e.slot != AnimSlot.Skill || e.executionClip == null))) continue;
+			string key = AnimSlotCatalog.KeyOf(e.slot, e.skillName);
+			if (!seen.Add(key))
 			{
-				LogHelper.Warning(LogHelper.GAME, $"[UnitAnimationDriver] '{name}'에 슬롯 '{AnimSlotCatalog.KeyOf(e.slot, e.skillName)}'이 중복돼 뒤쪽 항목을 무시합니다.");
+				LogHelper.Warning(LogHelper.GAME, $"[UnitAnimationDriver] '{name}'에 슬롯 '{key}'이 중복돼 뒤쪽 항목을 무시합니다.");
 				continue;
 			}
-			if (e.slot == AnimSlot.Skill) _skillInput[e.skillName ?? ""] = entries.Count;
-			else _slotInput[(int)e.slot] = entries.Count;
-			entries.Add(e);
+			if (e.clip != null)
+			{
+				int baseInput = entries.Count;
+				if (e.slot == AnimSlot.Skill) _skillInput[e.skillName ?? ""] = entries.Count;
+				else _slotInput[(int)e.slot] = entries.Count;
+				entries.Add((e.slot, e.skillName, e.clip, false));
+				if ((e.slot == AnimSlot.Skill || e.slot == AnimSlot.DefenseReady) && e.readyVariants != null)
+				{
+					foreach (var variant in e.readyVariants)
+					{
+						if (variant != null && variant != e.clip)
+							entries.Add((e.slot, e.skillName, variant, false));
+					}
+					int choices = entries.Count - baseInput;
+					if (choices > 1) _readyChoiceCounts.Add(baseInput, choices);
+				}
+			}
+			if (e.slot == AnimSlot.Skill && e.executionClip != null)
+			{
+				_skillExecutionInput[e.skillName ?? ""] = entries.Count;
+				entries.Add((e.slot, e.skillName, e.executionClip, true));
+			}
 		}
 		if (entries.Count == 0) return;
 
@@ -125,6 +155,7 @@ public class UnitAnimationDriver : MonoBehaviour
 		_playables  = new AnimationClipPlayable[n];
 		_inputSlot  = new AnimSlot[n];
 		_inputSkill = new string[n];
+		_inputExecution = new bool[n];
 		_clipLength = new float[n];
 		_weights    = new float[n];
 
@@ -139,6 +170,7 @@ public class UnitAnimationDriver : MonoBehaviour
 			_playables[i]  = AnimationClipPlayable.Create(_graph, entries[i].clip);
 			_inputSlot[i]  = entries[i].slot;
 			_inputSkill[i] = entries[i].skillName;
+			_inputExecution[i] = entries[i].execution;
 			_clipLength[i] = entries[i].clip.length;
 			_graph.Connect(_playables[i], 0, _mixer, i);
 			_mixer.SetInputWeight(i, 0f);
@@ -149,7 +181,8 @@ public class UnitAnimationDriver : MonoBehaviour
 		_graph.Play();
 	}
 
-	public bool HasClip(AnimSlot slot, string skillName = null) => InputFor(slot, skillName) >= 0;
+	public bool HasClip(AnimSlot slot, string skillName = null)
+		=> InputFor(slot, skillName) >= 0 || (slot == AnimSlot.Skill && _skillExecutionInput.ContainsKey(skillName ?? ""));
 
 	private int InputFor(AnimSlot slot, string skillName = null)
 	{
@@ -160,8 +193,12 @@ public class UnitAnimationDriver : MonoBehaviour
 	// 이벤트로 시작하는 원샷 슬롯. 클립이 없거나 우선순위에서 밀리면 false(아무 일도 안 일어난다).
 	public bool Trigger(AnimSlot slot, string skillName = null, float castSeconds = 0f)
 	{
+		return TriggerInput(slot, InputFor(slot, skillName), castSeconds, chooseReady: true);
+	}
+
+	private bool TriggerInput(AnimSlot slot, int idx, float castSeconds, bool chooseReady = false)
+	{
 		if (!_graph.IsValid()) return false;
-		int idx = InputFor(slot, skillName);
 		if (idx < 0 || AnimSlotCatalog.Get(slot).Kind == AnimSlotKind.Loop) return false;
 
 		bool stunnedVisible = ReadInputs().Stunned && HasClip(AnimSlot.Stunned);
@@ -169,13 +206,27 @@ public class UnitAnimationDriver : MonoBehaviour
 		AnimSlot active = hasActive ? _inputSlot[_oneShotInput] : AnimSlot.Idle;
 		if (!UnitAnimMath.AcceptsTrigger(slot, hasActive, active, stunnedVisible, _dead)) return false;
 
+		if (chooseReady && _readyChoiceCounts.TryGetValue(idx, out int choices))
+			idx += UnityEngine.Random.Range(0, choices);
+
 		float speed = slot == AnimSlot.Skill ? UnitAnimMath.FitSpeed(_clipLength[idx], castSeconds) : 1f;
+		_legacyInstantExecution = false;
 		_oneShotInput = idx;
 		Enter(idx, speed);
 		return true;
 	}
 
-	public bool PlaySkill(string skillName, float castMs) => Trigger(AnimSlot.Skill, skillName, castMs / 1000f);
+	public bool PlaySkillPrepare(string skillName, float castMs)
+		=> castMs > 0f && Trigger(AnimSlot.Skill, skillName, castMs / 1000f);
+
+	public bool PlaySkillExecute(string skillName, bool instant)
+	{
+		bool hasExecution = _skillExecutionInput.TryGetValue(skillName ?? "", out int execution);
+		int idx = hasExecution ? execution : instant ? InputFor(AnimSlot.Skill, skillName) : -1;
+		bool played = TriggerInput(AnimSlot.Skill, idx, 0f);
+		if (played && !hasExecution) _legacyInstantExecution = true;
+		return played;
+	}
 
 	// 사망 시작 — Death 클립이 있으면 클립 길이(초)를 돌려주고, 없으면 0(호출한 쪽이 즉시 정리).
 	public float BeginDeath()

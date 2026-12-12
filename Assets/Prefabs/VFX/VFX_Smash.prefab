@@ -4848,6 +4848,7 @@ GameObject:
   - component: {fileID: 1375170691235459753}
   - component: {fileID: 3383843334479187106}
   - component: {fileID: 6189763804355368071}
+  - component: {fileID: 5994143262111994770}
   m_Layer: 0
   m_Name: VFX_Smash
   m_TagString: Untagged
@@ -9683,7 +9684,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 53d4b68f4276b624aaccc953ca7605c7, type: 2}
+  - {fileID: 2100000, guid: 69684134668872f4aa725cdf0578841e, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -9750,6 +9751,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParticleLifetimeController
   emissionDuration: -1
+--- !u!114 &5994143262111994770
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1980553920939913900}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0895748a50ca34949b182503455f4cb6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VfxEmissionIntensity
+  intensity: 1
 --- !u!1 &2894976801090269913
 GameObject:
   m_ObjectHideFlags: 0
@@ -14591,7 +14605,7 @@ ParticleSystemRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 6036238063dd2f244be1d94b2890f8bb, type: 2}
-  - {fileID: 2100000, guid: 3e072e26d6f04d54197c9bc6f0318424, type: 2}
+  - {fileID: 2100000, guid: 22b58d731f42e4d4c9a01774d51245e2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -19486,7 +19500,7 @@ ParticleSystemRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 6036238063dd2f244be1d94b2890f8bb, type: 2}
-  - {fileID: 2100000, guid: 3e072e26d6f04d54197c9bc6f0318424, type: 2}
+  - {fileID: 2100000, guid: 22b58d731f42e4d4c9a01774d51245e2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -29217,7 +29231,7 @@ ParticleSystemRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 6036238063dd2f244be1d94b2890f8bb, type: 2}
-  - {fileID: 2100000, guid: 3e072e26d6f04d54197c9bc6f0318424, type: 2}
+  - {fileID: 2100000, guid: 22b58d731f42e4d4c9a01774d51245e2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -34053,7 +34067,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3e072e26d6f04d54197c9bc6f0318424, type: 2}
+  - {fileID: 2100000, guid: 22b58d731f42e4d4c9a01774d51245e2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

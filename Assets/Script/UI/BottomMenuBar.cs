@@ -204,6 +204,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
 
     private void OnGUI()
     {
+        LevelUpFontTheme.ApplyImGuiSkin();
         DrawBar();
         DrawSubmenu();
         // DrawFloorPanel()은 FloorPanelOverlay(더 이른 실행 순서)가 대신 호출한다 — 겹칠 때 다른 UI가 층 패널을 덮도록.
@@ -332,6 +333,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
                     fontStyle = FontStyle.Bold,
                     alignment = TextAnchor.MiddleCenter,
                 };
+                LevelUpFontTheme.Apply(_headerStyle, true);
                 GUIMenuStyleUtil.LockStateColors(_headerStyle);
             }
             return _headerStyle;

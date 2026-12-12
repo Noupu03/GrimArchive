@@ -3,29 +3,35 @@ guid: 39d701053611fa5488b7fb37d00299d2
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 9008248019862238577
-    second: chinese_martial_artist_sprite_sheet_210x210_0
+      213: -2010415339
+    second: Char_Fighter_0
   - first:
-      213: -5525706104802051757
-    second: chinese_martial_artist_sprite_sheet_210x210_1
+      213: 215637750
+    second: Char_Fighter_1
   - first:
-      213: 913883395291896167
-    second: chinese_martial_artist_sprite_sheet_210x210_2
+      213: 1361701569
+    second: Char_Fighter_2
   - first:
-      213: 3022821618468832914
-    second: chinese_martial_artist_sprite_sheet_210x210_3
+      213: 1958192598
+    second: Char_Fighter_3
   - first:
-      213: -8470225748776339686
-    second: chinese_martial_artist_sprite_sheet_210x210_4
+      213: -869995891
+    second: Char_Fighter_4
   - first:
-      213: 2243339469542106768
-    second: chinese_martial_artist_sprite_sheet_210x210_5
+      213: 128589582
+    second: Char_Fighter_5
   - first:
-      213: -2479474938018131640
-    second: chinese_martial_artist_sprite_sheet_210x210_6
+      213: -1162791124
+    second: Char_Fighter_6
   - first:
-      213: -8736968521229826639
-    second: chinese_martial_artist_sprite_sheet_210x210_7
+      213: 582240834
+    second: Char_Fighter_7
+  - first:
+      213: 92921306615485
+    second: Char_Fighter_Ready2
+  - first:
+      213: 125097332671310
+    second: Char_Fighter_Ready3
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -72,7 +78,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 200
+  spritePixelsToUnits: 195
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -125,7 +131,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 0
-        y: 256
+        y: 512
         width: 256
         height: 256
       alignment: 7
@@ -147,7 +153,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 256
-        y: 256
+        y: 512
         width: 256
         height: 256
       alignment: 7
@@ -169,7 +175,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 512
-        y: 256
+        y: 512
         width: 256
         height: 256
       alignment: 7
@@ -191,7 +197,7 @@ TextureImporter:
       rect:
         serializedVersion: 2
         x: 768
-        y: 256
+        y: 512
         width: 256
         height: 256
       alignment: 7
@@ -212,8 +218,8 @@ TextureImporter:
       name: Char_Fighter_4
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
+        x: 512
+        y: 256
         width: 256
         height: 256
       alignment: 7
@@ -234,8 +240,8 @@ TextureImporter:
       name: Char_Fighter_5
       rect:
         serializedVersion: 2
-        x: 256
-        y: 0
+        x: 768
+        y: 256
         width: 256
         height: 256
       alignment: 7
@@ -256,7 +262,7 @@ TextureImporter:
       name: Char_Fighter_6
       rect:
         serializedVersion: 2
-        x: 512
+        x: 0
         y: 0
         width: 256
         height: 256
@@ -278,7 +284,7 @@ TextureImporter:
       name: Char_Fighter_7
       rect:
         serializedVersion: 2
-        x: 768
+        x: 256
         y: 0
         width: 256
         height: 256
@@ -296,6 +302,50 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: Char_Fighter_Ready2
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 256
+        width: 256
+        height: 256
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5482ed790ebd4661ac62765753d498be
+      internalID: 92921306615485
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Char_Fighter_Ready3
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 256
+        width: 256
+        height: 256
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 71c67e13834e43489dc7f576700f11ef
+      internalID: 125097332671310
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -306,7 +356,9 @@ TextureImporter:
     indices: 
     edges: []
     weights: []
-    secondaryTextures: []
+    secondaryTextures:
+    - texture: {fileID: 2800000, guid: 18b1f51cb2c54f42927661f24c6cf07b, type: 3}
+      name: _NormalMap
     spriteCustomMetadata:
       entries:
       - key: SpriteEditor.SliceSettings
@@ -320,6 +372,8 @@ TextureImporter:
       Char_Fighter_5: 128589582
       Char_Fighter_6: -1162791124
       Char_Fighter_7: 582240834
+      Char_Fighter_Ready2: 92921306615485
+      Char_Fighter_Ready3: 125097332671310
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

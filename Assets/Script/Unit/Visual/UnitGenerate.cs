@@ -33,7 +33,7 @@ public class UnitGenerate
 	private const float SelectionRingDiameterRatio = 1.15f; // 풋프린트 대비 링 지름 배율
 	private const float SelectionRingFlatten       = 0.5f;  // 세로로 납작하게 누르는 비율(원→타원)
 	private const float SelectionRingFootOffset    = 0.06f; // 발밑에서 살짝 띄우는 정도(월드 유닛)
-	private const int   SelectionMarkerSortingOrder = 9;    // 캐릭터(보통 10)보다 한 칸 아래(발밑에 깔림)
+	private const int   SelectionMarkerSortingOrder = 9;    // 캐릭터(보통 100)보다 아래(발밑에 깔림)
 	private const int   SelectionRingTextureSize   = 64;
 	private const float SelectionRingInnerRatio    = 0.62f; // 안쪽 반지름 비율(0~1) — 클수록 얇은 링
 	private const float SelectionRingOuterRatio    = 0.95f; // 바깥쪽 반지름 비율(0~1)
@@ -84,6 +84,7 @@ public class UnitGenerate
 		public UnitVisualDefinition UnitVisualDefinition;
 		public WeaponAttachment WeaponAttachment;
 		public SpriteRenderer SelectionMarker;
+		public SpriteRenderer GroundShadow;
 		// 횃불 위 예외 처리(아래 SyncVisual 참고)용 캐시.
 		public ShadowCaster2D ShadowCaster;
 #if UNITY_2022_2_OR_NEWER
@@ -189,6 +190,8 @@ public class UnitGenerate
 
 		// 발밑 선택 링을 스폰 시점에 미리 만들어둔다 — 나중에 몰아서 만들면 프레임 드랍이 생긴다.
 		EnsureSelectionMarker(cache, go, unit);
+		// Visual의 반전·공격 트윈을 물려받지 않도록 유닛 루트에 발밑 그림자를 둔다.
+		cache.GroundShadow = UnitGroundShadow.Create(go.transform, unit.unitType.footprint, visualDef);
 
 		go.transform.position = new Vector3(
 			unit.position.x + unit.unitType.footprint.x / 2f,
@@ -219,7 +222,7 @@ public class UnitGenerate
 		visual.transform.localPosition = Vector3.zero;
 
 		SpriteRenderer sr = visual.AddComponent<SpriteRenderer>();
-		sr.sortingOrder = 10;
+		sr.sortingOrder = 100;
 		if (unit is Human)        sr.sprite = humanSprite;
 		else if (unit is Monster) sr.sprite = monsterSprite;
 
@@ -506,6 +509,8 @@ public class UnitGenerate
 			uv.SetVisionRangesVisible(false);
 		}
 		if (cache.SelectionMarker != null) cache.SelectionMarker.enabled = false;
+		// 시체 부위 정렬의 최솟값에 그림자가 섞이지 않게 사망 시 함께 숨긴다.
+		if (cache.GroundShadow != null) cache.GroundShadow.enabled = false;
 	}
 
 	// 유닛 머리 위 말풍선 — SpeechSystem.Say의 표시 단계. 비주얼이 없으면(사망·미생성) false.
@@ -532,7 +537,9 @@ public class UnitGenerate
 
 	public void TriggerAnim(Unit u, AnimSlot slot) => GetAnim(u)?.Trigger(slot);
 
-	public void PlaySkillAnim(Unit u, string skillName, float castMs) => GetAnim(u)?.PlaySkill(skillName, castMs);
+	public void PlaySkillPrepareAnim(Unit u, string skillName, float castMs) => GetAnim(u)?.PlaySkillPrepare(skillName, castMs);
+
+	public void PlaySkillExecuteAnim(Unit u, string skillName, bool instant) => GetAnim(u)?.PlaySkillExecute(skillName, instant);
 
 	// Death 슬롯에 클립이 있으면 그 길이(초), 없으면 0 — GameSession.RemoveDeadUnit이 이 값으로 비주얼 파괴와 시체 표시를 미룬다.
 	public float BeginDeathAnimation(Unit u)
@@ -678,6 +685,7 @@ public class UnitGenerate
 				!hpBarRoom.FogRevealed;
 			uv.UpdateHealthBar(!hpBarHiddenByFog, u.hp, u.maxHp);
 			uv.SetSpeechHiddenByFog(hpBarHiddenByFog);
+			if (cache.GroundShadow != null) cache.GroundShadow.enabled = !hpBarHiddenByFog;
 
 			// 시야 범위(코어 점령 v0.2 5-2장): "시야 표시" 전역 토글을 켜면 모든 유닛이, 몬스터를 하나만 클릭해 선택했으면 그 몬스터가 다른 클릭으로 선택이 바뀔 때까지 표시한다(2026-10-25 — 예전엔 전역 토글로만 켰다).
 			// 여러 마리를 선택(드래그·Ctrl+클릭)했을 땐 겹쳐 지저분해져 표시하지 않는다.
@@ -808,24 +816,21 @@ public class UnitGenerate
 	public void TriggerHitEffect(Unit u)
 	{
 		if (u == null) return;
-
-		GetAnim(u)?.Trigger(AnimSlot.Hit);
-
+		bool guarded = u.CombatState.State.suppressHitVFX;
+		u.CombatState.State.suppressHitVFX = false;
 		UnitVisualDefinition visualDef = GetVisualDef(u);
-
-		if (u.CombatState.State.suppressHitVFX)
+		if (guarded)
 		{
 			if (visualDef != null) u.VFX?.Spawn(visualDef.attackFailPrefab, u);
-			u.CombatState.State.suppressHitVFX = false;
+			return; // 막기는 피해가 남아도 일반 피격 모션·피·점멸을 재생하지 않는다.
 		}
-		else
+
+		GetAnim(u)?.Trigger(AnimSlot.Hit);
+		if (visualDef != null)
 		{
-			if (visualDef != null)
-			{
-				u.VFX?.Spawn(visualDef.hitSparkPrefab, u);
-				// hitSparkPrefab을 대체하지 않고 같은 피격에 함께 스폰 — 서로 다른 VFXManager 풀 슬롯을 쓴다.
-				u.VFX?.Spawn(visualDef.bloodEffectPrefab, u);
-			}
+			u.VFX?.Spawn(visualDef.hitSparkPrefab, u);
+			// hitSparkPrefab을 대체하지 않고 같은 피격에 함께 스폰 — 서로 다른 VFXManager 풀 슬롯을 쓴다.
+			u.VFX?.Spawn(visualDef.bloodEffectPrefab, u);
 		}
 
 		if (visualMap.TryGetValue(u, out GameObject go))

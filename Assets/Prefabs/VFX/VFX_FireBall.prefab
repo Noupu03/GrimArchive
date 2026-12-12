@@ -4782,7 +4782,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3e072e26d6f04d54197c9bc6f0318424, type: 2}
+  - {fileID: 2100000, guid: 22b58d731f42e4d4c9a01774d51245e2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -14454,7 +14454,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 3e072e26d6f04d54197c9bc6f0318424, type: 2}
+  - {fileID: 2100000, guid: 22b58d731f42e4d4c9a01774d51245e2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -14520,6 +14520,7 @@ GameObject:
   - component: {fileID: 5200825811670234133}
   - component: {fileID: 3004177409477613028}
   - component: {fileID: 537010236392690336}
+  - component: {fileID: 4263338096521242361}
   m_Layer: 0
   m_Name: VFX_FireBall
   m_TagString: Untagged
@@ -19361,3 +19362,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParticleLifetimeController
   emissionDuration: 2
+--- !u!114 &4263338096521242361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8268503077936916764}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0895748a50ca34949b182503455f4cb6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VfxEmissionIntensity
+  intensity: 1.5

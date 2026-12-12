@@ -41,7 +41,7 @@ public class SkillAction_Generic : SkillAction
             threat.range = _d.threatRange;
         }
 
-        BeginAttackCast(unit, 0f, threat,
+        BeginAttackCast(unit, _d.baseDelayMs, threat,
             () =>
             {
                 // hitEffectPrefab이 유닛 공용 피격 스파크(UnitVisualDefinition.hitSparkPrefab)와

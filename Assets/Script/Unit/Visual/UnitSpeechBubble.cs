@@ -43,7 +43,8 @@ public class UnitSpeechBubble : MonoBehaviour
 		float invX = ps.x != 0f ? 1f / ps.x : 1f;
 		float invY = ps.y != 0f ? 1f / ps.y : 1f;
 		root.transform.localScale = new Vector3(invX, invY, 1f);
-		root.transform.localPosition = new Vector3(0f, (footprint.y + OffsetAboveTop) * invY, 0f);
+		root.transform.localPosition = new Vector3(0f,
+			(footprint.y + OffsetAboveTop + UnitVisual.PpuOverheadOffset(parent, footprint)) * invY, 0f);
 
 		var bubble = root.AddComponent<UnitSpeechBubble>();
 		bubble.Build();
@@ -61,6 +62,7 @@ public class UnitSpeechBubble : MonoBehaviour
 		var textGo = new GameObject("Text");
 		textGo.transform.SetParent(transform, false);
 		_text = textGo.AddComponent<TextMesh>();
+		LevelUpFontTheme.Apply(_text, false);
 		_text.fontSize = 48;
 		_text.anchor = TextAnchor.MiddleCenter;
 		_text.alignment = TextAlignment.Center;

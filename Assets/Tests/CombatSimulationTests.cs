@@ -101,6 +101,84 @@ public class CombatSimulationTests
             .SetValue(unit, session);
     }
 
+    [Test]
+    public void ActionRecovery_BlocksTheNextActionTick()
+    {
+        var unit = CreateClassUnit("전사", new Vector2Int(10, 10));
+        unit.CombatState.State.actionCooldown = -1f;
+        unit.ReserveActionRecovery(0.5f);
+
+        var process = typeof(GameSession).GetMethod("ProcessUnitAction", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.IsNotNull(process);
+        process.Invoke(new GameSession(), new object[] { unit });
+
+        Assert.AreEqual(-1f, unit.CombatState.State.actionCooldown, "후딜 중 행동 틱이 시작되면 안 된다");
+    }
+
+    [TestCase(0f)]
+    [TestCase(300f)]
+    public void SkillExecution_ReservesRecoveryOnceAtImpact(float delayMs)
+    {
+        var caster = CreateClassUnit("전사", new Vector2Int(10, 10));
+        try
+        {
+            int hits = 0;
+            SkillAction.BeginAttackCast(caster, delayMs, ThreatTileData.Create(), () =>
+            {
+                Assert.IsTrue(caster.IsRecoveringFromAction);
+                hits++;
+            }, skillName: "강타");
+
+            if (delayMs > 0f)
+            {
+                Assert.AreEqual(0, hits);
+                Assert.IsFalse(caster.IsRecoveringFromAction);
+                caster.OnUpdate(caster.CombatState.State.castTimer + 0.01f);
+            }
+            Assert.AreEqual(1, hits);
+            Assert.IsNull(caster.AIState.pendingAttack);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(caster);
+        }
+    }
+
+    [Test]
+    public void GenericAttack_UsesConfiguredWindupBeforeDamage()
+    {
+        var attacker = CreateClassUnit("전사", new Vector2Int(10, 10));
+        var target = CreateBossMonster(new Vector2Int(11, 10), 500f);
+        var session = new GameSession();
+        session.units.Add(attacker);
+        session.units.Add(target);
+        AttachSession(attacker, session);
+        AttachSession(target, session);
+
+        var skill = new SkillAction_Generic(new SkillData
+        {
+            skillName = "강타", baseDelayMs = 300f, cooldownSlot = 0,
+            hitShape = "LINE", hitRange = 1, threatRange = 1, damageMultiplier = 1f
+        });
+        skill.Execute(attacker, target, 1f);
+
+        Assert.IsTrue(attacker.CombatState.State.isCastingAttack);
+        Assert.Greater(attacker.CombatState.State.castTimer, 0.3f);
+        Assert.AreEqual(500f, target.Health.hp, "선딜이 끝나기 전에 피해가 발생하면 안 된다");
+    }
+
+    [Test]
+    public void DodgeDestination_MustClearTheWholeUnitHitbox()
+    {
+        var defender = CreateClassUnit("전사", Vector2Int.zero);
+        var threat = ThreatTileData.Create();
+        threat.hitbox = new Hitbox { center = new Vector2(1.5f, 0.5f), size = new Vector2(2f, 1f) };
+
+        // 타일 원점은 범위 밖이지만 유닛의 몸체 절반이 공격 범위와 겹친다.
+        Assert.IsFalse(DefenseSystem.IsOutsideThreat(defender, Vector2Int.zero, threat));
+        Assert.IsTrue(DefenseSystem.IsOutsideThreat(defender, new Vector2Int(-1, 0), threat));
+    }
+
     // ========================================================================
     // TIER 4: REAL-WORLD COMBAT SCENARIOS
     // ========================================================================

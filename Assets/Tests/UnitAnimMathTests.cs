@@ -1,7 +1,9 @@
 #if UNITY_INCLUDE_TESTS
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
+using UnityEngine;
 
 // ========================================================================
 // 유닛 애니메이션 슬롯(Script/Unit/Visual/Animation) — 순수 판정 고정.
@@ -17,6 +19,71 @@ public class UnitAnimMathTests
 	{
 		var set = new HashSet<AnimSlot>(slots);
 		return s => set.Contains(s);
+	}
+
+	// BatchTestRunner는 편집 모드에서 실행되므로 드라이버의 그래프 수명 주기를 직접 호출한다.
+	private static void InvokeInEditMode(GameObject go, string method)
+	{
+		if (Application.isPlaying || !go.activeSelf) return;
+		typeof(UnitAnimationDriver).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)
+			.Invoke(go.GetComponent<UnitAnimationDriver>(), null);
+	}
+
+	[Test]
+	public void SkillClips_PrepareAtTelegraph_ExecuteAtImpact()
+	{
+		var go = new GameObject("SkillAnimationPhaseTest");
+		var prepare = new AnimationClip();
+		var execute = new AnimationClip();
+		go.SetActive(false);
+		try
+		{
+			var driver = go.AddComponent<UnitAnimationDriver>();
+			driver.Slots.Add(new UnitAnimationDriver.SlotEntry
+			{
+				slot = AnimSlot.Skill, skillName = "강타", clip = prepare, executionClip = execute
+			});
+			go.SetActive(true);
+			InvokeInEditMode(go, "Awake");
+
+			Assert.IsTrue(driver.PlaySkillPrepare("강타", 1000f));
+			StringAssert.Contains("준비", driver.CurrentLabel);
+			Assert.IsTrue(driver.PlaySkillExecute("강타", false));
+			StringAssert.Contains("공격 실행", driver.CurrentLabel);
+		}
+		finally
+		{
+			InvokeInEditMode(go, "OnDestroy");
+			UnityEngine.Object.DestroyImmediate(go);
+			UnityEngine.Object.DestroyImmediate(prepare);
+			UnityEngine.Object.DestroyImmediate(execute);
+		}
+	}
+
+	[Test]
+	public void SkillClips_InstantAttackUsesExistingClip_WhenExecutionClipIsEmpty()
+	{
+		var go = new GameObject("InstantSkillAnimationTest");
+		var clip = new AnimationClip();
+		go.SetActive(false);
+		try
+		{
+			var driver = go.AddComponent<UnitAnimationDriver>();
+			driver.Slots.Add(new UnitAnimationDriver.SlotEntry { slot = AnimSlot.Skill, skillName = "즉발", clip = clip });
+			go.SetActive(true);
+			InvokeInEditMode(go, "Awake");
+
+			Assert.IsFalse(driver.PlaySkillPrepare("즉발", 0f));
+			Assert.IsTrue(driver.PlaySkillExecute("즉발", true));
+			StringAssert.Contains("공격 실행", driver.CurrentLabel);
+			Assert.IsFalse(driver.PlaySkillExecute("즉발", false));
+		}
+		finally
+		{
+			InvokeInEditMode(go, "OnDestroy");
+			UnityEngine.Object.DestroyImmediate(go);
+			UnityEngine.Object.DestroyImmediate(clip);
+		}
 	}
 
 	// ── 슬롯 목록 ───────────────────────────────────────────────

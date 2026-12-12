@@ -13,16 +13,16 @@ public class CorpseVisualTests
 	[Test]
 	public void LowestVisiblePart_BecomesCorpseBase()
 	{
-		Assert.AreEqual(CorpseVisualMath.CorpseSortingBase, CorpseVisualMath.RemapSortingOrder(10, 10));
+		Assert.AreEqual(CorpseVisualMath.CorpseSortingBase, CorpseVisualMath.RemapSortingOrder(100, 100));
 	}
 
 	[Test]
 	public void PartOrderGaps_ArePreserved()
 	{
-		// 몸 10, 무기 앞면 11 → 몸 5, 그 위 6 — 부위끼리의 앞뒤 관계는 그대로.
-		int body = CorpseVisualMath.RemapSortingOrder(10, 10);
-		int front = CorpseVisualMath.RemapSortingOrder(11, 10);
-		int back = CorpseVisualMath.RemapSortingOrder(8, 8);
+		// 몸 100, 앞쪽 부위 101 → 시체는 80, 81 — 부위끼리의 앞뒤 관계는 그대로.
+		int body = CorpseVisualMath.RemapSortingOrder(100, 100);
+		int front = CorpseVisualMath.RemapSortingOrder(101, 100);
+		int back = CorpseVisualMath.RemapSortingOrder(99, 99);
 		Assert.AreEqual(body + 1, front);
 		Assert.AreEqual(CorpseVisualMath.CorpseSortingBase, back);
 	}
@@ -32,6 +32,14 @@ public class CorpseVisualTests
 	{
 		// 산 유닛 몸 정렬값은 100(실측) — 시체가 살아 있는 유닛을 가리면 안 된다.
 		Assert.Less(CorpseVisualMath.RemapSortingOrder(100, 100), 100);
+	}
+
+	[Test]
+	public void BloodAndCorpseDrawBands_KeepGroundBloodBehindCorpse()
+	{
+		Assert.Less(UnitVisualSorting.GroundBlood, CorpseVisualMath.CorpseSortingBase);
+		Assert.Less(CorpseVisualMath.CorpseSortingBase, 100);
+		Assert.Greater(UnitVisualSorting.AirborneBlood, 100);
 	}
 
 	[Test]

@@ -104,6 +104,7 @@ public sealed class ResearchWindow : MonoBehaviour
 
 	void OnGUI()
 	{
+		LevelUpFontTheme.ApplyImGuiSkin();
 		if (!_open) return;
 		GUI.depth = -500; // 다른 OnGUI 패널보다 위에 그리고 마우스 입력도 먼저 받는다(알림 -600·자원 조절 창 -1000은 이 창 위에 뜬다)
 		ResourceManager rm = ResourceManager.Instance;
@@ -499,8 +500,10 @@ public sealed class ResearchWindow : MonoBehaviour
 	{
 		if (_title != null) return;
 		_title = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
+		LevelUpFontTheme.Apply(_title, true);
 		_title.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_title);
 		_cardName = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, richText = false };
+		LevelUpFontTheme.Apply(_cardName, false);
 		_cardName.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_cardName);
 		_cardSub = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.UpperLeft, richText = false };
 		_cardSub.normal.textColor = new Color(0.82f, 0.82f, 0.82f, 1f); GUIMenuStyleUtil.LockStateColors(_cardSub);

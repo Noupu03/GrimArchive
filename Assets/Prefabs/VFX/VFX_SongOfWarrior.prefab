@@ -4848,6 +4848,7 @@ GameObject:
   - component: {fileID: 7203846055336294613}
   - component: {fileID: 6598994996225956225}
   - component: {fileID: 2991770510346872050}
+  - component: {fileID: 605296906830599814}
   m_Layer: 0
   m_Name: VFX_SongOfWarrior
   m_TagString: Untagged
@@ -9620,7 +9621,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: cc01ec5e86083644580d8fb352e9fb47, type: 2}
+  - {fileID: 2100000, guid: 0aa92031cca60a0469dc0f4d271dcfac, type: 2}
   - {fileID: 2100000, guid: 47f22882e77db8a44b0f53b3afbba258, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -9688,3 +9689,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParticleLifetimeController
   emissionDuration: -1
+--- !u!114 &605296906830599814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8746278311700403781}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0895748a50ca34949b182503455f4cb6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VfxEmissionIntensity
+  intensity: 0.9

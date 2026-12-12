@@ -20,6 +20,14 @@ public class UnitVisualDefinition : MonoBehaviour
              "커진다 — 일반 유닛은 그대로 두면 된다.")]
     public bool visualScaleIgnoresFootprint = false;
 
+    [Header("발밑 타원 그림자")]
+    public bool groundShadowEnabled = true;
+    [Tooltip("풋프린트 대비 그림자의 가로·세로 크기. 생성 시 적용하며 몸체 애니메이션과 독립적으로 유지한다.")]
+    public Vector2 groundShadowSize = new Vector2(0.85f, 0.28f);
+    [Tooltip("발밑 기준 그림자 중심의 월드 단위 오프셋. 생성 시 적용한다.")]
+    public Vector2 groundShadowOffset = new Vector2(0f, 0.1f);
+    [Range(0f, 1f)] public float groundShadowOpacity = 0.35f;
+
     [Header("스탯")]
     public UnitStatsData stats = new UnitStatsData();
 

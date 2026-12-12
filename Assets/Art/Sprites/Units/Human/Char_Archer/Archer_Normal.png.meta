@@ -1,0 +1,663 @@
+fileFormatVersion: 2
+guid: 6cbf9ac45bf7ad144ad362b6fbe4a9ad
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 6499851427450559275
+    second: ElfArcher_NormalMap_0
+  - first:
+      213: -7016446832415800186
+    second: ElfArcher_NormalMap_1
+  - first:
+      213: -5169274084592381741
+    second: ElfArcher_NormalMap_2
+  - first:
+      213: 679835239356058258
+    second: ElfArcher_NormalMap_3
+  - first:
+      213: 6691824945460216108
+    second: ElfArcher_NormalMap_4
+  - first:
+      213: 4780726095041020040
+    second: ElfArcher_NormalMap_5
+  - first:
+      213: 6727180269578673554
+    second: ElfArcher_NormalMap_6
+  - first:
+      213: 4534182094646567782
+    second: ElfArcher_NormalMap_7
+  - first:
+      213: 6460741474412070060
+    second: ElfArcher_NormalMap_8
+  - first:
+      213: 4533459265036755366
+    second: ElfArcher_NormalMap_9
+  - first:
+      213: -5718312085619605904
+    second: ElfArcher_NormalMap_10
+  - first:
+      213: -8807069713188059277
+    second: ElfArcher_NormalMap_11
+  - first:
+      213: 112907648115324472
+    second: ElfArcher_NormalMap_12
+  - first:
+      213: 6236044958087541572
+    second: ElfArcher_NormalMap_13
+  - first:
+      213: -2131999657939117778
+    second: ElfArcher_NormalMap_14
+  - first:
+      213: -3110084629410150018
+    second: ElfArcher_NormalMap_15
+  - first:
+      213: -9208779040519311197
+    second: ElfArcher_NormalMap_16
+  - first:
+      213: -6772145939750783221
+    second: ElfArcher_NormalMap_17
+  - first:
+      213: 7042249851949283332
+    second: ElfArcher_NormalMap_18
+  - first:
+      213: 7714735117209648096
+    second: ElfArcher_NormalMap_19
+  - first:
+      213: -7614709609735961413
+    second: ElfArcher_NormalMap_20
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 1
+    sRGBTexture: 0
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 0
+  spriteTessellationDetail: -1
+  textureType: 1
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 4
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_0
+      rect:
+        serializedVersion: 2
+        x: 94
+        y: 700
+        width: 281
+        height: 366
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b2b91028f6c143a50800000000000000
+      internalID: 6499851427450559275
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_1
+      rect:
+        serializedVersion: 2
+        x: 453
+        y: 730
+        width: 260
+        height: 340
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6840178d7c290ae90800000000000000
+      internalID: -7016446832415800186
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_2
+      rect:
+        serializedVersion: 2
+        x: 754
+        y: 700
+        width: 331
+        height: 369
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d01d39ab9c0348b0800000000000000
+      internalID: -5169274084592381741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_3
+      rect:
+        serializedVersion: 2
+        x: 1349
+        y: 1040
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29a4c9b5c824f6900800000000000000
+      internalID: 679835239356058258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_4
+      rect:
+        serializedVersion: 2
+        x: 1149
+        y: 739
+        width: 270
+        height: 262
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c21014545532edc50800000000000000
+      internalID: 6691824945460216108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_5
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 341
+        width: 409
+        height: 327
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8804c57dd0d885240800000000000000
+      internalID: 4780726095041020040
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_6
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 15
+        width: 245
+        height: 311
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 29dd04420debb5d50800000000000000
+      internalID: 6727180269578673554
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_7
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 218
+        width: 33
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 663685a8796acee30800000000000000
+      internalID: 4534182094646567782
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_8
+      rect:
+        serializedVersion: 2
+        x: 393
+        y: 379
+        width: 6
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca407f7f32a29a950800000000000000
+      internalID: 6460741474412070060
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_9
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 15
+        width: 283
+        height: 177
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6a12838ae251aee30800000000000000
+      internalID: 4533459265036755366
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_10
+      rect:
+        serializedVersion: 2
+        x: 426
+        y: 242
+        width: 285
+        height: 423
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07ef1dd747974a0b0800000000000000
+      internalID: -5718312085619605904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_11
+      rect:
+        serializedVersion: 2
+        x: 511
+        y: 374
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3770359f1c007c580800000000000000
+      internalID: -8807069713188059277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_12
+      rect:
+        serializedVersion: 2
+        x: 682
+        y: 242
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 836b65268e0219100800000000000000
+      internalID: 112907648115324472
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_13
+      rect:
+        serializedVersion: 2
+        x: 694
+        y: 20
+        width: 443
+        height: 664
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4437c2279d1ea8650800000000000000
+      internalID: 6236044958087541572
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_14
+      rect:
+        serializedVersion: 2
+        x: 762
+        y: 248
+        width: 23
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e29d84f5b9d9962e0800000000000000
+      internalID: -2131999657939117778
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_15
+      rect:
+        serializedVersion: 2
+        x: 913
+        y: 238
+        width: 21
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e790b9ae182c6d4d0800000000000000
+      internalID: -3110084629410150018
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_16
+      rect:
+        serializedVersion: 2
+        x: 1009
+        y: 151
+        width: 14
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3a0b8cab048d33080800000000000000
+      internalID: -9208779040519311197
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_17
+      rect:
+        serializedVersion: 2
+        x: 1098
+        y: 335
+        width: 331
+        height: 356
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b07fc0ee5218402a0800000000000000
+      internalID: -6772145939750783221
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_18
+      rect:
+        serializedVersion: 2
+        x: 1188
+        y: 39
+        width: 249
+        height: 269
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 408fbfccde81bb160800000000000000
+      internalID: 7042249851949283332
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_19
+      rect:
+        serializedVersion: 2
+        x: 1309
+        y: 293
+        width: 7
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0eb3385f6be301b60800000000000000
+      internalID: 7714735117209648096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ElfArcher_NormalMap_20
+      rect:
+        serializedVersion: 2
+        x: 1343
+        y: 145
+        width: 14
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bb44fe354fd135690800000000000000
+      internalID: -7614709609735961413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ElfArcher_NormalMap_0: 6499851427450559275
+      ElfArcher_NormalMap_1: -7016446832415800186
+      ElfArcher_NormalMap_10: -5718312085619605904
+      ElfArcher_NormalMap_11: -8807069713188059277
+      ElfArcher_NormalMap_12: 112907648115324472
+      ElfArcher_NormalMap_13: 6236044958087541572
+      ElfArcher_NormalMap_14: -2131999657939117778
+      ElfArcher_NormalMap_15: -3110084629410150018
+      ElfArcher_NormalMap_16: -9208779040519311197
+      ElfArcher_NormalMap_17: -6772145939750783221
+      ElfArcher_NormalMap_18: 7042249851949283332
+      ElfArcher_NormalMap_19: 7714735117209648096
+      ElfArcher_NormalMap_2: -5169274084592381741
+      ElfArcher_NormalMap_20: -7614709609735961413
+      ElfArcher_NormalMap_3: 679835239356058258
+      ElfArcher_NormalMap_4: 6691824945460216108
+      ElfArcher_NormalMap_5: 4780726095041020040
+      ElfArcher_NormalMap_6: 6727180269578673554
+      ElfArcher_NormalMap_7: 4534182094646567782
+      ElfArcher_NormalMap_8: 6460741474412070060
+      ElfArcher_NormalMap_9: 4533459265036755366
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

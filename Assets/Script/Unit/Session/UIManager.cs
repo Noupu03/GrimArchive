@@ -1,6 +1,7 @@
 using UnityEngine;
 using VContainer;
-using DG.Tweening;
+using System.Text;
+using TMPro;
 using Haare.Client.Routine;
 using Haare.Client.UI;
 
@@ -10,6 +11,14 @@ using Haare.Client.UI;
 [PanelAttribute("Prefabs/UIManager")]
 public class UIManager : MonoRoutine, ICustomPanel
 {
+    public static readonly Color DodgeTextColor = new Color(0f, 0.78f, 1f);
+    public static readonly Color BlinkTextColor = new Color(0.05f, 0.35f, 1f);
+    public static readonly Color BlockTextColor = new Color(0.88f, 0.90f, 0.94f);
+    public static readonly Color ParryTextColor = new Color(1f, 0.42f, 0f);
+    public static readonly Color DamageTextColor = new Color(1f, 0f, 0f);
+
+    [SerializeField] private TMP_FontAsset floatingTextFont;
+
     public SceneUIManager uiManager { get; set; }
     public GameObject panel { get; set; }
 
@@ -17,6 +26,9 @@ public class UIManager : MonoRoutine, ICustomPanel
     public static UIManager Instance { get; private set; }
 
     private GameSession _gameSession;
+	private int _combatTextLane;
+	private FloatingTextPool _impactTextPool;
+	private FloatingTextPool _generalTextPool;
 
     [Inject]
     public void Construct(GameSession gameSession)
@@ -28,6 +40,12 @@ public class UIManager : MonoRoutine, ICustomPanel
     {
         base.Constructor();
         Instance = this;
+		Onfinalize = () =>
+		{
+			if (_impactTextPool != null) Destroy(_impactTextPool.gameObject);
+			if (_generalTextPool != null) Destroy(_generalTextPool.gameObject);
+			return Cysharp.Threading.Tasks.UniTask.CompletedTask;
+		};
     }
 
     public void OpenPanel()
@@ -45,6 +63,7 @@ public class UIManager : MonoRoutine, ICustomPanel
 
     void OnGUI()
     {
+        LevelUpFontTheme.ApplyImGuiSkin();
         if (_gameSession == null) return;
 
         DrawTopLeftUI();
@@ -61,7 +80,7 @@ public class UIManager : MonoRoutine, ICustomPanel
 	{
 		if (_speedIndicatorStyle == null)
 		{
-			_speedIndicatorStyle = new GUIStyle(GUI.skin.label) { fontSize = SpeedIndicatorFontSize, fontStyle = FontStyle.Bold, richText = true };
+			_speedIndicatorStyle = new GUIStyle(GUI.skin.label) { fontSize = SpeedIndicatorFontSize, font = LevelUpFontTheme.BoldFont, fontStyle = FontStyle.Normal, richText = true };
 			_speedIndicatorStyle.normal.textColor = Color.white;
 			GUIMenuStyleUtil.LockStateColors(_speedIndicatorStyle);
 		}
@@ -72,7 +91,7 @@ public class UIManager : MonoRoutine, ICustomPanel
 	{
 		if (_speedIndicatorHintStyle == null)
 		{
-			_speedIndicatorHintStyle = new GUIStyle(GUI.skin.label) { fontSize = SpeedIndicatorHintFontSize, richText = true };
+			_speedIndicatorHintStyle = new GUIStyle(GUI.skin.label) { fontSize = SpeedIndicatorHintFontSize, font = LevelUpFontTheme.SemiBoldFont, richText = true };
 			_speedIndicatorHintStyle.normal.textColor = new Color(0.85f, 0.85f, 0.85f, 1f);
 			GUIMenuStyleUtil.LockStateColors(_speedIndicatorHintStyle);
 		}
@@ -104,25 +123,57 @@ public class UIManager : MonoRoutine, ICustomPanel
     }
 
 	// 함정 해제 성공/실패 결과 문구용. 유닛이 아니라 임의의 월드 좌표(함정 위치 등)에 띄워야 해서 별도 오버로드로 뒀다.
-	public void ShowFloatingTextAt(Vector3 worldPos, string message, Color color, float duration = 0.5f)
+	public void ShowFloatingTextAt(Vector3 worldPos, string message, Color color, float duration = 0.5f, float characterSize = 0.049f, bool impact = false)
 	{
-		GameObject go = new GameObject("FloatingText");
-		go.transform.position = worldPos;
+		duration = Mathf.Max(0.1f, duration);
+		FloatingTextPool pool = GetFloatingTextPool(impact);
+		Color.RGBToHSV(color, out float hue, out float saturation, out float value);
+		Color fill = Color.HSVToRGB(hue, saturation, Mathf.Clamp(value, 0.68f, 1f));
+		fill.a = color.a;
+		pool.Show(worldPos, FormatDecimalFractions(message), fill, duration, characterSize);
+	}
 
-		TextMesh text = go.AddComponent<TextMesh>();
-		text.text = message;
+	private FloatingTextPool GetFloatingTextPool(bool impact)
+	{
+		FloatingTextPool pool = impact ? _impactTextPool : _generalTextPool;
+		if (pool != null) return pool;
+		GameObject poolObject = new GameObject(impact ? "ImpactTextPool" : "GeneralTextPool");
+		pool = poolObject.AddComponent<FloatingTextPool>();
+		pool.Initialize(LevelUpFontTheme.GetTextFont(impact, floatingTextFont));
+		if (impact) _impactTextPool = pool;
+		else _generalTextPool = pool;
+		return pool;
+	}
 
-		text.fontSize = 90;
-		text.characterSize = 0.05f;
+	private static string FormatDecimalFractions(string message)
+	{
+		if (string.IsNullOrEmpty(message)) return message;
+		var formatted = new StringBuilder(message.Length);
+		for (int i = 0; i < message.Length; i++)
+		{
+			if (i > 0 && i + 1 < message.Length && (message[i] == '.' || message[i] == ',') &&
+				char.IsDigit(message[i - 1]) && char.IsDigit(message[i + 1]))
+			{
+				formatted.Append("<size=50%>");
+				do { formatted.Append(message[i++]); } while (i < message.Length && char.IsDigit(message[i]));
+				formatted.Append("</size>");
+				i--;
+			}
+			else formatted.Append(message[i]);
+		}
+		return formatted.ToString();
+	}
 
-		text.anchor = TextAnchor.MiddleCenter;
-		text.alignment = TextAlignment.Center;
-		text.color = color;
-
-		MeshRenderer mr = go.GetComponent<MeshRenderer>();
-		mr.sortingOrder = 9999; // ★ 핵심 (맵 위로 올림)
-
-		DOVirtual.DelayedCall(duration, () => { if (go != null) Destroy(go); });
+	// 유닛의 실제 층 오프셋을 포함한다. 방어 결과는 위, 피해 숫자는 아래에 띄워 동시 표시를 구분한다.
+	public void ShowUnitCombatText(Unit unit, string message, Color color, bool defense)
+	{
+		if (unit == null) return;
+		Vector3 pos = VFXManager.GetWorldPos(unit);
+		pos.y += defense ? 0.75f : 0.48f;
+		int lane = _combatTextLane++ % 3;
+		pos.x += (lane - 1) * 0.12f;
+		pos.y += lane * (defense ? 0.1f : 0.07f);
+		ShowFloatingTextAt(pos, message, color, 0.85f, defense ? 0.036f : 0.046f, true);
 	}
 
 }

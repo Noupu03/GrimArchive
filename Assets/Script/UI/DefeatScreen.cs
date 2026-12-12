@@ -69,6 +69,7 @@ public class DefeatScreen : MonoBehaviour
 
     private void OnGUI()
     {
+        LevelUpFontTheme.ApplyImGuiSkin();
         GUI.depth = -10000; // 가장 앞 — 다른 OnGUI 패널보다 먼저 마우스 이벤트를 받는다.
 
         float t = Time.unscaledTime - _shownAt;
@@ -141,9 +142,12 @@ public class DefeatScreen : MonoBehaviour
 
         _titleStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(64f * scale), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         _bodyStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(26f * scale), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+        LevelUpFontTheme.Apply(_titleStyle, true);
+        LevelUpFontTheme.Apply(_bodyStyle, false);
         GUIMenuStyleUtil.LockStateColors(_titleStyle);
         GUIMenuStyleUtil.LockStateColors(_bodyStyle);
         _buttonStyle = new GUIStyle(GUIStyle.none) { fontSize = Mathf.RoundToInt(24f * scale), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        LevelUpFontTheme.Apply(_buttonStyle, false);
         _buttonStyle.normal.textColor = Color.white;
         _buttonStyle.hover.textColor = Color.white;
         _buttonStyle.active.textColor = Color.white;

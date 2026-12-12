@@ -777,6 +777,28 @@ public abstract class Unit : ScriptableObject {
 
 	public bool IsEnemy(Unit other) { return FactionBehavior != null && other.FactionBehavior != null && FactionBehavior.IsEnemy(other.FactionBehavior); }
 
+	public bool IsRecoveringFromAction => Time.time < CombatState.State.actionRecoveryUntil;
+
+	public void ReserveActionRecovery(float seconds)
+	{
+		if (seconds <= 0f) return;
+		CombatState.State.actionRecoveryUntil = Mathf.Max(CombatState.State.actionRecoveryUntil, Time.time + seconds);
+	}
+
+	// 비주얼이 없거나 해당 클립을 비운 유닛은 0을 반환한다. 호출부가 최소 모션 시간을 정한다.
+	public float GetActionClipLength(AnimSlot slot, string skillName = null, bool execution = false)
+	{
+		UnitAnimationDriver anim = Generate?.GetAnim(this);
+		if (anim == null) return 0f;
+		foreach (UnitAnimationDriver.SlotEntry entry in anim.Slots)
+		{
+			if (entry == null || entry.slot != slot || (slot == AnimSlot.Skill && entry.skillName != skillName)) continue;
+			AnimationClip clip = execution ? entry.executionClip : entry.clip;
+			return clip != null ? clip.length : 0f;
+		}
+		return 0f;
+	}
+
 	public virtual void ForceMove(Vector2Int targetPos)
 	{
 		if (_gameSession == null) return;

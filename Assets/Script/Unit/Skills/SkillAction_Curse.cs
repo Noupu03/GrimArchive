@@ -70,11 +70,13 @@ public class SkillAction_Curse : SkillAction
                         ? Mathf.Min(enemy.CombatStat.physicalDefense, _d.effectAmount)
                         : (_d.effectAmount > 0f ? enemy.CombatStat.physicalDefense * _d.effectAmount : Mathf.Min(enemy.CombatStat.physicalDefense, 10f));
 
+                    float magicDmg = unit != null && unit.CombatStat != null ? unit.CombatStat.magicalAttack * (_d.damageMultiplier > 0 ? _d.damageMultiplier : 1.0f) : 0f;
+                    float hpBefore = enemy.Health.hp;
+                    enemy.TakeMagicalDamage(magicDmg, unit);
+                    if (enemy.Health.hp >= hpBefore) continue; // 패링 등으로 피해가 없으면 저주·기절·피격 이펙트도 적용하지 않는다.
+
                     enemy.CombatStat.physicalAttack = Mathf.Max(0f, enemy.CombatStat.physicalAttack - debuffAtk);
                     enemy.CombatStat.physicalDefense = Mathf.Max(0f, enemy.CombatStat.physicalDefense - debuffDef);
-
-                    float magicDmg = unit != null && unit.CombatStat != null ? unit.CombatStat.magicalAttack * (_d.damageMultiplier > 0 ? _d.damageMultiplier : 1.0f) : 0f;
-                    enemy.TakeMagicalDamage(magicDmg, unit);
                     if (_d.hasStun) enemy.ApplyStun(_d.stunDuration);
 
                     // hitEffectPrefab을 대상 위치에 스폰(2026-08-24 사용자 신고 "HitEffectPrefab에 있는

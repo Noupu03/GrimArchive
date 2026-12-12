@@ -57,3 +57,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6160748458e04fb4e8afa47fce2e3e05, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIManager
+  floatingTextFont: {fileID: 11400000, guid: 874f6f3993f291640af271f0b8898b1c, type: 2}

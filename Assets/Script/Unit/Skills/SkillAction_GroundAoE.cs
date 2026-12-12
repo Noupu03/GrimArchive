@@ -84,7 +84,7 @@ public class SkillAction_GroundAoE : SkillAction
             () =>
             {
                 DamageMagicalEnemiesInHitboxWithAreaRatio(unit, threat.hitbox, _d.damageMultiplier > 0 ? _d.damageMultiplier : 1.5f, _d.hasStun, _d.stunDuration);
-                unit.UI?.ShowFloatingTextAt(new Vector3(targetCenter.x, targetCenter.y + 0.5f, 0f), "BOOM!", Color.red, 0.8f);
+                unit.UI?.ShowFloatingTextAt(new Vector3(targetCenter.x, targetCenter.y + 0.5f, 0f), "BOOM!", Color.red, 0.8f, 0.049f, true);
 
                 // 폭발 파티클 (VFX_Fire / VFX_Burst 등) 스폰
                 if (_d.hitEffectPrefab != null)

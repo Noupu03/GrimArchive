@@ -5,6 +5,17 @@ using Haare.Util.Logger;
 
 public abstract class SkillAction
 {
+	private const float AdditionalWindupMs = 120f;
+	private const float MinimumExecutionMotionSeconds = 0.22f;
+	private const float ExecutionRecoveryHoldSeconds = 0.22f;
+
+	private static void ReserveExecutionRecovery(Unit unit, string skillName, bool instant)
+	{
+		float motion = unit.GetActionClipLength(AnimSlot.Skill, skillName, execution: true);
+		if (instant && motion <= 0f) motion = unit.GetActionClipLength(AnimSlot.Skill, skillName);
+		unit.ReserveActionRecovery(Mathf.Max(MinimumExecutionMotionSeconds, motion) + ExecutionRecoveryHoldSeconds);
+	}
+
 	public string SkillName { get; protected set; }
 
 	public virtual float DefaultBaseCooldown => 3f;
@@ -113,7 +124,8 @@ public abstract class SkillAction
 		AttackShape  shape = AttackShape.Melee,
 		string       skillName = null)
 	{
-		castMs *= RetreatSystem.GetStageEffects(unit).PreDelayMultiplier; // 정신력 단계의 선딜 배율(흥분 ×0.95, 후퇴도주 3-2장) — 즉발(0ms)은 그대로 0
+		castMs *= RetreatSystem.GetStageEffects(unit).PreDelayMultiplier; // 정신력 단계의 선딜 배율(흥분 ×0.95, 후퇴도주 3-2장)
+		if (castMs > 0f) castMs += AdditionalWindupMs; // 기존 즉발 스킬(0ms)은 유지
 		unit.CombatState.State.lastAttackShape = shape; // 방향 간접입력 판정용
 		unit.CombatState.State.lastSkillName   = skillName; // 02번 9번 항목: 예상 피해량 직접경험 확정용
 
@@ -127,7 +139,7 @@ public abstract class SkillAction
 		}
 
 		unit.AIState.currentThreat = threat;
-		unit.Generate?.PlaySkillAnim(unit, skillName, castMs); // 애니메이션 슬롯(스킬명 키) — 클립이 없으면 무시
+		unit.Generate?.PlaySkillPrepareAnim(unit, skillName, castMs); // 위협 범위가 나타날 때 준비 클립 시작
 
 		// 시전 상태를 통지보다 먼저 세팅해야 한다 — 위협 타일 표시 시간이 공격자의 castTimer를 읽어 결정되므로, 순서가 반대면 항상 0.5초 폴백이 쓰인다.
 		if (castMs > 0f)
@@ -146,6 +158,8 @@ public abstract class SkillAction
 			try
 			{
 				CodexSystem.OnSkillActivated(unit, skillName);
+				unit.Generate?.PlaySkillExecuteAnim(unit, skillName, true);
+				ReserveExecutionRecovery(unit, skillName, true);
 				effectAction?.Invoke();
 				attackAction?.Invoke();
 				unit.TriggerAttackVisibilityBoost(); // 공격 후 가시성 상승, 재공격 시 지속시간 초기화
@@ -170,6 +184,8 @@ public abstract class SkillAction
 				try
 				{
 					CodexSystem.OnSkillActivated(unit, skillName); // 취소된 시전은 pendingAttack이 불리지 않아 세지 않는다
+					unit.Generate?.PlaySkillExecuteAnim(unit, skillName, false);
+					ReserveExecutionRecovery(unit, skillName, false);
 					effectAction?.Invoke();
 					attackAction?.Invoke();
 					unit.TriggerAttackVisibilityBoost();
@@ -288,9 +304,13 @@ public abstract class SkillAction
 
 			// 교차 비율에 따라 데미지 조정 (최소 0.1배)
 			float finalDamage = Mathf.Max(1f, attacker.CombatStat.physicalAttack * Mathf.Max(0.1f, multiplier * overlapRatio));
+			float hpBefore = t.Health.hp;
 			t.TakePhysicalDamage(finalDamage, attacker);
-			if (stun) t.ApplyStun(stunDuration);
-			onHit?.Invoke(t);
+			if (t.Health.hp < hpBefore)
+			{
+				if (stun) t.ApplyStun(stunDuration);
+				onHit?.Invoke(t);
+			}
 
 			// 로깅: 개발용 (필요시 제거)
 			// LogHelper.Log(LogHelper.GAME, $"{attacker.unitType.typeName} → {t.unitType.typeName}: 교차비율={overlapRatio:P0}, 데미지={finalDamage:F1}");
@@ -309,8 +329,9 @@ public abstract class SkillAction
 
 			// 교차 비율에 따라 데미지 조정 (최소 0.1배)
 			float finalDamage = Mathf.Max(1f, attacker.CombatStat.magicalAttack * Mathf.Max(0.1f, multiplier * overlapRatio));
+			float hpBefore = t.Health.hp;
 			t.TakeMagicalDamage(finalDamage, attacker);
-			if (stun) t.ApplyStun(stunDuration);
+			if (stun && t.Health.hp < hpBefore) t.ApplyStun(stunDuration);
 		}
 	}
 

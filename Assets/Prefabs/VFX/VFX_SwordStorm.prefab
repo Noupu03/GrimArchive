@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5522325058888355165}
   - component: {fileID: 6372485458958899962}
   - component: {fileID: 4614823045762233829}
+  - component: {fileID: 7666190614392614689}
   m_Layer: 0
   m_Name: VFX_SwordStorm
   m_TagString: Untagged
@@ -4785,8 +4786,8 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a630333075164e342b8ee338aef77cf7, type: 2}
-  - {fileID: 2100000, guid: 3e072e26d6f04d54197c9bc6f0318424, type: 2}
+  - {fileID: 2100000, guid: 80f3cc00da13b3f45bb1541436a1d94a, type: 2}
+  - {fileID: 2100000, guid: 22b58d731f42e4d4c9a01774d51245e2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -4853,6 +4854,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ParticleLifetimeController
   emissionDuration: 3
+--- !u!114 &7666190614392614689
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 24266621285927940}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0895748a50ca34949b182503455f4cb6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VfxEmissionIntensity
+  intensity: 1.05
 --- !u!1 &2159296983564870824
 GameObject:
   m_ObjectHideFlags: 0
@@ -14471,7 +14485,7 @@ ParticleSystemRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 77a5440c6e7aa6f428f6be7525905c3e, type: 2}
+  - {fileID: 2100000, guid: fb1b9cfbe8fb5904d829a6d407169523, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
