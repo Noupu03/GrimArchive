@@ -195,7 +195,7 @@ public partial class Party
 		}
 
 		// 임무 수량 달성은 방 활동 종료와 별개의 집결 사유다.
-		bool questJustAchieved = Quota.HasPendingAchievement(CommonKillCount) && Type != PartyType.Occupy; // 점령 파티는 기초 시설 완공으로만 집결한다
+		bool questJustAchieved = Quota.HasPendingAchievement(MissionKillCount) && Type != PartyType.Occupy; // 점령 파티는 기초 시설 완공으로만 집결한다
 		bool resumeAfterCore = _resumeRallyAfterCore; // 코어 때문에 해제했던 집결 — 코어 처리가 끝났으니 방 활동 종료 기준 없이 다시 집결한다
 
 		// 전투/스윕이 끝나도 파티 종류 기준으로 이 방에서 할 일이 남았으면 집결하지 않는다(01번 7-1장). 임무 수량 달성 결과가 있으면 그것만으로 집결 판단으로 넘어간다.

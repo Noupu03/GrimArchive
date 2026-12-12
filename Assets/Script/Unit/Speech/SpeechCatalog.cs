@@ -29,6 +29,11 @@ public enum SpeechId
 	Investigate,          // 조사 대상에 도착
 	LootPicked,           // 전리품 회수
 
+	// ── 임무 대사 (임무 결과 명세 7-2항, 사용자 승인 2026-12-11) — 대상 발견·공격·회수를 실제로 고른 때만 ──
+	MissionTargetFound,   // 임무 대상 발견(특정 소탕의 지정종, 회수할 대상)
+	MissionHunt,          // 소탕 파티가 몬스터를 공격
+	MissionHaul,          // 회수 파티가 대상을 집어 듦
+
 	// ── 리더 명령 (왕관): 파티 이동·집결·돌파·후퇴 지시 ──
 	RallyStart,           // 집결 명령
 	AdvanceOrder,         // 집결 완료 → 다음 방으로 이동 지시
@@ -46,6 +51,7 @@ public enum SpeechId
 	RestCompleteResume,   // 휴식 완료, 목표 미달성 → 탐험 재개 지시
 	RestCompleteLeave,    // 휴식 완료, 목표 달성 → 출구로 지시
 	NormalReturn,         // 정상 귀환 결정(일반 방이 더는 없고 알려진 보스방만 남음)
+	LoadFullReturn,       // 정상 귀환 결정(회수 파티 전원이 더 들 수 없음)
 	SuccessorTakesCommand, // 후임 승계
 
 	// ── 리더 명령 (왕관): 전술 명령 — 리더 명령 설계명세서 5·12·16장 ──
@@ -115,6 +121,11 @@ public static class SpeechCatalog
 		{ SpeechId.Investigate,  new SpeechEntry(new[] { "저건 뭐지? 조사해 보자.", "수상한 물건이 있다." }, SpeechTone.Calm, 2.2f, 25, 15f, 2f) },
 		{ SpeechId.LootPicked,   new SpeechEntry(new[] { "이건 챙겨가야지.", "쓸 만한 물건이군!" }, SpeechTone.Calm, 2.0f, 25, 12f, 2f) },
 
+		// ── 임무 대사 — 한 유닛은 한 출정에 사실상 한 번(긴 개인 쿨다운) ──
+		{ SpeechId.MissionTargetFound, new SpeechEntry(new[] { "목표 찾았다!", "저게 우리 목표다." }, SpeechTone.Alert, 2.2f, 45, 600f, 4f) },
+		{ SpeechId.MissionHunt,        new SpeechEntry(new[] { "저놈들을 잡아야 해!", "저놈이 목표야, 놓치지 마!" }, SpeechTone.Alert, 2.2f, 45, 600f, 6f) },
+		{ SpeechId.MissionHaul,        new SpeechEntry(new[] { "이건 꼭 가지고 나가야 해.", "챙겼다. 들고 나가자." }, SpeechTone.Calm, 2.2f, 30, 600f, 4f) },
+
 		// ── 리더 명령 (왕관): 집결·이동·돌파·진입·후퇴 지시 ──
 		{ SpeechId.RallyStart,    Order(new[] { "모여! 정비한다.", "전원 집결! 대열을 갖춰라." }, SpeechTone.Calm, 2.4f, OrderPriority, 20f) },
 		{ SpeechId.AdvanceOrder,  Order(new[] { "다음 방으로 간다. 문 앞에 대열을 갖춰라!", "이동한다! 전원 문 앞에 모여라!" }, SpeechTone.Alert, 3.0f, OrderPriority, 20f, 3f) },
@@ -132,6 +143,7 @@ public static class SpeechCatalog
 		{ SpeechId.RestCompleteResume,   Order(new[] { "충분히 쉬었다. 다시 간다!", "정비 끝. 임무를 이어가자." }, SpeechTone.Calm, 2.8f, OrderPriority, 20f) },
 		{ SpeechId.RestCompleteLeave,    Order(new[] { "임무는 끝났다. 돌아가자.", "할 일은 다 했어. 철수한다." }, SpeechTone.Calm, 2.8f, OrderPriority, 20f) },
 		{ SpeechId.NormalReturn,         Order(new[] { "더 갈 곳이 없군. 일단 돌아간다.", "보스방 말고는 다 봤다. 철수하자." }, SpeechTone.Calm, 3.0f, OrderPriority, 20f) },
+		{ SpeechId.LoadFullReturn,       Order(new[] { "더는 못 든다. 가지고 돌아가자!", "짐이 꽉 찼어. 철수한다." }, SpeechTone.Calm, 3.0f, OrderPriority, 20f) },
 
 		// ── 리더 명령 (왕관): 리더 명령 설계명세서 19장 — 명세서가 적은 문구는 그대로(단 "적이다! 공격해!"는 사용자 요청으로 뺐다) ──
 		{ SpeechId.SuccessorTakesCommand, Order(new[] { "내가 지휘한다!" }, SpeechTone.Alert, 2.6f, 80, 5f) },

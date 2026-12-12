@@ -25,8 +25,18 @@ public class InteractableObject
     // Corpse/WipeoutTrace는 확인 즉시 흥미도 0으로 가는 단일 단계라 이 필드를 안 쓴다.
     public bool IsInvestigated;
 
-    // 인류가 이 회수물을 들 때 차지하는 소지 한도 개분(회의록 12.02) — 일반 회수물·시체 1, 2×2 이상 시설의 파괴 회수물 2(CarryMath.FacilityLootUnits).
+    // 회수물이 차지하는 소지 한도 개분 — 일반 1, 2×2 이상 시설의 파괴 회수물 2. 시체는 이 값이 아니라 CarrySystem.UnitsOf가 3으로 본다.
     public int CarryUnits = 1;
+
+    // 시설을 부숴 생긴 회수물이면 원래 시설 종류(FacilityKind 이름). 비어 있으면 일반 전리품.
+    public string FacilityLootKey;
+    public bool FacilityLootFromDefense;
+    // 부서진 시설의 원래 건설비 — 플레이어가 되찾으면 20%를 돌려받는다.
+    public Dictionary<ResourceType, int> FacilityLootCost;
+    // 바닥·대원·파티를 거쳐도 같은 실물임을 알아보는 번호. null이면 Id. 내려놓으면 Id는 새로 받는다(개인 지도가 '수거된 것'으로 기억한 번호를 다시 쓰지 않는다).
+    public string ItemId;
+    // 인류 시체에 남은 물품(운반 중 사망) — 다른 인류가 꺼내 가고, 시체를 들면 그 자리에 떨어진다.
+    public List<InteractableObject> ContainedItems;
 
     // 시체/전리품 등을 구분하기 위한 태그
     public List<string> Tags = new List<string>();
@@ -112,6 +122,22 @@ public class InteractableObject
 
     // 명세서 v0.2 12-표2·20-3-표1: 인접 낙하 공간 없이 운반자가 사망했을 때 같은 타일에 함께 보존되는 별도 회수 대상(시체 또는 1타일 분해 시설).
     public List<InteractableObject> CoexistingObjects;
+
+    // 바닥에 다시 놓을 때 쓰는 복사본 — 같은 실물이지만 새 Id의 단일 타일 오브젝트다.
+    public InteractableObject CloneForDrop(string newId, Vector3Int position)
+    {
+        var copy = (InteractableObject)MemberwiseClone();
+        copy.ItemId = ItemId ?? Id;
+        copy.Id = newId;
+        copy.Position = position;
+        copy.OccupiedTiles = null;
+        copy.Tags = new List<string>(Tags);
+        copy.CoexistingObjects = null;
+        copy.IsCollected = false;
+        copy.IsInvestigated = true;
+        copy.MonsterKilledByHuman = false; // 처치 간접 확인은 원래 시체에서만 한다
+        return copy;
+    }
 
     public IEnumerable<Vector3Int> AllTiles()
     {

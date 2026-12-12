@@ -694,6 +694,7 @@ public class TacticalFSMState : IFSMState
 		{
 			human.currentInvestigation = human.FindInvestigateTarget();
 			if (human.currentInvestigation == null) return BTStatus.Failure;
+			if (!human.currentInvestigation.IsTileOnly) MissionSystem.OnRecoverTargetChosen(human, human.currentInvestigation.TargetPosition);
 		}
 		var inv = human.currentInvestigation;
 
@@ -835,7 +836,7 @@ public class TacticalFSMState : IFSMState
 		if (isLoot || isCorpseItem)
 		{
 			// 소지 한도(회의록 12.02) — 들 수 없으면 남겨 두고 위치·상태를 다른 대원에게 전파한다.
-			if (!human.CanCarryMore(Mathf.Max(1, obj.CarryUnits)))
+			if (!CarrySystem.CanTakeSomething(human, obj))
 			{
 				LeaveRecoverableBehind(human, obj);
 				human.currentInvestigation = null;
@@ -844,13 +845,14 @@ public class TacticalFSMState : IFSMState
 			}
 			human.Generate?.TriggerAnim(human, AnimSlot.PickUp);
 			if (isLoot) SpeechSystem.Say(human, SpeechId.LootPicked);
-			human.Session.CollectObject(inv.TargetPosition);
-			human.collectedObjects.Add(obj.Id);
-			human.carriedUnits += Mathf.Max(1, obj.CarryUnits);
-			human.personalMap.OnObjectCollected(obj.Id); // 방금 직접 수거 — 스스로도 기록
-			if (isLoot) human.party?.Quota.OnRecovered(obj.Id); // 회수 수량(조사 완료와 별개) — 시체는 임무 수량에 세지 않는다
+			bool gone = CarrySystem.PickUp(human, obj); // 소지 목록·회수 임무의 현장 수량. 몫을 떼었거나 시체의 물품만 꺼내면 대상은 남는다
+			if (gone)
+			{
+				human.collectedObjects.Add(obj.Id);
+				human.personalMap.OnObjectCollected(obj.Id); // 방금 직접 수거 — 스스로도 기록
+			}
 			// 수거 사실도 조사 완료 전파와 같이 일반 전파 조건을 거쳐야 다른 파티원이 안다(범위 밖은 모름).
-			if (human.party != null)
+			if (gone && human.party != null)
 			{
 				// 범위 밖 파티원은 TickOngoingObjectPropagation이 나중에 채우도록 등록한다.
 				human.party.KnownCollectedObjectIds.Add(obj.Id);
@@ -861,9 +863,8 @@ public class TacticalFSMState : IFSMState
 					m.personalMap.OnObjectCollected(obj.Id, InfoType.Indirect, MapClock.Now);
 				}
 			}
-			// 루팅 완료 → 탈출 시도. 06 문서(도주·후퇴) 미작성이므로 스텁:
-			// pendingStairTargetFloor를 위 층으로 세팅해 기존 Stairs 브랜치가 계단 이동을 처리한다.
-			if (isLoot && !human.pendingStairTargetFloor.HasValue)
+			// 임무 시스템이 꺼져 있을 때만 쓰는 옛 스텁(루팅 직후 계단 이동). 지금은 짐을 든 채 임무를 이어 가고, 귀환은 파티의 후퇴·정상 귀환이 정한다.
+			if (!MissionSystem.Enabled && isLoot && !human.pendingStairTargetFloor.HasValue)
 				human.pendingStairTargetFloor = human.currentFloor + 1;
 		}
 		human.currentInvestigation = null;

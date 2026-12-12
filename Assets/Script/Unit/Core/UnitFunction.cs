@@ -104,6 +104,7 @@ public abstract class UnitFunction : Unit
 		bool defenderIsHuman = this is Human;
 		bool attackerIsHuman = attacker is Human;
 		if (defenderIsHuman == attackerIsHuman) return; // 같은 진영끼리는 이 시스템의 대상이 아님
+		if (attacker is Human missionAttacker) MissionSystem.OnAttackedMonster(missionAttacker, this);
 
 		string incidentId = (++_incidentIdCounter).ToString();
 		lastAttacker = attacker;
@@ -356,6 +357,7 @@ public abstract class UnitFunction : Unit
 				// 문 진영 통행 판정 — 문 타일은 Tile.isStructureExist를 건드리지 않는다(DoorSystem
 				// 참고) — 대신 여기서 보유 진영 일치 여부를 직접 확인한다(보유 진영만 통과 예외).
 				if (Session != null && Session.IsBlockedByClosedDoor(new Vector3Int(targetX, targetY, currentFloor), this)) return false;
+				if (Session != null && Session.IsBlockedBySalvage(new Vector3Int(targetX, targetY, currentFloor))) return false; // 바닥의 시설 회수물
 
 				if (!ignoreUnits && Session != null &&
 					Session.unitGrid.TryGetValue(new Vector3Int(targetX, targetY, currentFloor), out Unit u))
@@ -598,6 +600,7 @@ public abstract class UnitFunction : Unit
 		map.ObserveMonster(enemy.name, tile, danger, interest, InfoType.DirectWitness, null, enemy.unitType != null ? enemy.unitType.typeName : null);
 		map.ObserveUnitInRoom(roomId, false, enemy.name, danger, interest);
 		FleeSystem.OnMonsterSpotted(human, enemy); // 직접 정확 인지한 몬스터의 조우 충격(후퇴도주 4장) — 소리·보고·함정 확인은 이 지점을 지나지 않아 발동하지 않는다
+		MissionSystem.OnSpottedEnemy(human, enemy); // 특정 소탕의 지정종을 찾았을 때의 대사
 		// "적이다!!!" 외침은 여기서 하지 않는다 — 적 위치 전파를 실시하는 시점(PropagationSystem.PropagateEnemySighting)에서만 한다(2026-11-04 사용자 요청). 전투 진입 명령은 따로 없고 각자 판단한다.
 		if (enemy.unitType == null) return;
 		if (enemy.unitType.isBoss) map.ConfirmBossRoom(roomId);
@@ -614,6 +617,7 @@ public abstract class UnitFunction : Unit
 
 	public override void UpdateFOV(List<Unit> allUnits)
 	{
+		bool engagedLastPass = Perception.State.personalSpottedEnemies.Count > 0;
 		Perception.State.personalSpottedEnemies.Clear();
 		Perception.State.visionOnlyNonEmptyTiles.Clear();
 		_reachedPerceptionThisPass.Clear();
@@ -631,6 +635,7 @@ public abstract class UnitFunction : Unit
 		float viewAngle          = VisionMath.BaseViewAngleDeg;
 		float effectiveSpotting  = VisionStat.spotting + (Perception.IsAlert ? PerceptionMath.AlertDetectionBonus : 0f);
 		float viewDistance       = VisionMath.ViewDistance(effectiveSpotting);
+		if (!engagedLastPass && this is Human rewarded) viewDistance += rewarded.missionVisionBonus; // 탐색 임무 보상 — 비전투 시야 거리
 		float perceptionAngle    = VisionMath.AwarenessAngle(effectiveSpotting);
 		float perceptionDistance = VisionMath.AwarenessDistance(effectiveSpotting);
 
@@ -702,6 +707,7 @@ public abstract class UnitFunction : Unit
 				int terrainRevisionBefore = terrainObserver.personalMap.TerrainRevision;
 				// 건물·구조물이 막은 칸은 길찾기엔 벽이지만 보고 기록엔 바닥이다(시설이 공용 지도에 벽으로 그려지지 않게).
 				bool structureOnly = tileIsWall && tile.name != "Wall";
+				bool knewBefore = terrainObserver.personalMap.IsTileRevealed(revealedTile); // 출정 때 받은 지도·전달받은 칸도 "아는 칸"
 				bool isFirstReveal = terrainObserver.personalMap.RevealTile(revealedTile, tileIsWall, structureOnly);
 				// 보고용 사실: 방 소속·거점 표본, 시설 목격, 이미 아는 대상의 재확인(있음/비었음).
 				MapObservation.NoteTileSeen(terrainObserver, revealedTile, tile.isStructureExist);
@@ -715,7 +721,7 @@ public abstract class UnitFunction : Unit
 					terrainObserver.personalMap.ObserveRoomTileRevealed(chunk.roomId, false, totalFloorTiles, terrainObserver);
 					// 01번 문서 7-2장: 파티 전체 시야 합산.
 					terrainObserver.party?.OnTileRevealedInRoom(chunk.roomId, new Vector2Int(x, y), totalFloorTiles);
-						terrainObserver.party?.Quota.CountTile(revealedTile); // 타일 탐색 수량
+						MissionSystem.OnTileSeen(terrainObserver, revealedTile, knewBefore); // 타일 탐색 수량
 				}
 				if (Session != null && Session.objectGrid.TryGetValue(revealedTile, out InteractableObject obj))
 				{
@@ -1127,6 +1133,8 @@ public abstract class UnitFunction : Unit
 				TrapPartySystem.TickOngoingPropagation(human);
 				// 01-09 2번: 일반 오브젝트(조사·회수) 발견 정보도 동일 패턴으로 지속 재전파한다.
 				PropagationSystem.TickOngoingObjectPropagation(human);
+				// 임무 달성 기록도 같은 조건으로 전달한다 — 발견자가 죽어도 받은 대원이 보고할 수 있게.
+				MissionSystem.TickRecordPropagation(human);
 				// 아직 리더에게 전하지 못한 코어 보고 의무를 이어 간다(전달·재무장·리더 위치 중계).
 				PartyCoreReportSystem.TickPendingReport(human);
 				// 03번 v0.6 4-7: 다른 파티원에게 전파받은 적 위치가 있고 다른 우선 행동이 없으면 그 위치로 접근한다.

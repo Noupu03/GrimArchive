@@ -192,8 +192,17 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 
 - 코드 `Script/Wave/`, 데이터 `party_composition.json`.
 - 임무(`PartyType`/`MissionKind`)와 컨셉(`PartyConcept`)은 다른 축.
-- 튜토리얼 편성표 → 이후 정규 편성. 웨이브당 원정 파티 1~8개, 파티별 `WaveRun`.
+- 튜토리얼 편성표 → 이후 정규 편성. 웨이브당 원정 파티 1~8개, 파티별 `WaveRun`. 일반 임무는 파티마다 따로 추첨(사용자 확정).
 - 미구현: 장비 편성, 점령 후방 파티 전출.
+
+## 파티 임무 · 운반
+
+문서: `파티임무달성결과12.11/`. 현황: `파티임무달성결과_구현현황_2026-12-11.txt`.
+
+- 코드 `Script/Mission/`(`missionResultSystemEnabled`, 운반은 `missionCarryRulesEnabled`). 수치는 `party_composition.json`의 `missionResults`.
+- 탐색·소탕 성공은 생환 보고로만, 회수 성공은 던전 밖 반출로만. 처치는 마지막 타격 파티에만 센다.
+- 상위 병종은 누적 반출량과 자격만 기록한다. 문서가 미정으로 둔 보상·비율은 채우지 않는다.
+- 바닥의 시설 회수물은 통행을 막는다 — `CanMove`와 A*가 둘 다 `IsBlockedBySalvage`를 본다. 바닥에 놓고 치울 땐 `CarrySystem.Place`/`Remove`만 쓴다(겹친 오브젝트 보존). 다시 놓는 실물은 새 `Id` + 같은 `ItemId`.
 
 ## 자원 경제 · 생산
 
@@ -236,7 +245,7 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 
 현황: `회의록1202_구현현황_2026-12-03.txt`.
 
-- 인류 소지 한도 3개분(`CarryMath`). 인류·몬스터 시체 모두 회수 가능.
+- 인류 소지 한도 3개분(`CarryMath`). 인류·몬스터 시체 모두 회수 가능하고, 시체 1구·1몫이 3개분을 다 차지한다.
 - 탐색·회수·소탕 파티는 비전투 시설을 공격해 회수물을 얻는다(`facilityAttackEnabled`).
 
 ## 연구
@@ -268,4 +277,4 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 - **벽 자동 타일**(`벽자동타일_색상테마_구현현황_2026-09-27.txt`): `WallAutoTileMath`. 아트는 `TileSpriteLibrary` "Wall"의 라벨 10개 스프라이트만 교체. 층별 색 테마는 `Tools(new)/맵/타일 색상 테마`.
 - **애니메이션 슬롯**(`애니메이션슬롯_구현현황_2026-10-09.txt`): 프리팹의 `UnitAnimationDriver` 필드에 클립을 꽂는다. 빈 슬롯은 무동작. 갱신은 `Tools(new)/유닛/애니메이션 슬롯 동기화`(컨버터 아님). 새 슬롯 = enum + `AnimSlotCatalog` + 훅.
 - 스프라이트 방향은 반측면 정면/후면 + 좌우 반전(`SpriteFacingMath`). 논리 방향 `Dir`은 8방향 그대로.
-- **말풍선**(`대사연출_구현현황_2026-11-04.txt`): `SpeechSystem.Say` 단일 진입점, 연출 전용(게임 상태 변경 금지). **리더의 명령, 본인 상태 변화, 승인된 개인 반응 4종(소리·적 발견·조사·줍기) 외의 대사는 만들지 않는다.**
+- **말풍선**(`대사연출_구현현황_2026-11-04.txt`): `SpeechSystem.Say` 단일 진입점, 연출 전용(게임 상태 변경 금지). **리더의 명령, 본인 상태 변화, 승인된 개인 반응 4종(소리·적 발견·조사·줍기)과 임무 대사 3종(대상 발견·사냥·운반) 외의 대사는 만들지 않는다.**

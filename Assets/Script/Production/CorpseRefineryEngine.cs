@@ -58,6 +58,34 @@ public sealed class CorpseRecord
 	public long ArrivalSequence;
 	public Vector2Int Footprint = Vector2Int.one;
 
+	// 몫과 HP(임무 결과 명세 6-1) — 인류는 몬스터 시체를 몫 단위로 떼어 간다. 떼어 낸 몫도 같은 형식의 기록이며 원래 시체 번호를 기억한다.
+	public string SourceCorpseId;   // 몫이면 원래 시체의 CorpseId
+	public int HeldPortions;        // 0 = 아직 온전함
+	public int SplitCount;          // 지금까지 떼어 낸 횟수(몫 번호)
+	public float Hp = -1f;          // 0 미만 = 가득
+	public string OriginId => SourceCorpseId ?? CorpseId;
+	public int TotalPortions => OriginFaction == CorpseOriginFaction.HumanEnemy ? 1 : CarryMath.PortionCount(Footprint);
+	public int Portions => HeldPortions > 0 ? HeldPortions : TotalPortions;
+	public double PortionRatio => Portions / (double)TotalPortions;
+
+	// 1몫을 떼어 낸다 — 남는 쪽의 몫과 HP가 그만큼 준다. 마지막 1몫은 떼지 않고 통째로 가져간다(호출부 책임).
+	public CorpseRecord SplitOnePortion(float hpPerPortion)
+	{
+		int before = Portions;
+		float hp = Hp >= 0f ? Hp : hpPerPortion * before;
+		float share = hp / before;
+		SplitCount++;
+		var portion = (CorpseRecord)MemberwiseClone();
+		portion.SourceCorpseId = OriginId;
+		portion.CorpseId = CorpseId + "#p" + SplitCount;
+		portion.HeldPortions = 1;
+		portion.SplitCount = 0;
+		portion.Hp = share;
+		HeldPortions = before - 1;
+		Hp = hp - share;
+		return portion;
+	}
+
 	// 시체 인구수는 항상 0이다(14-표1).
 	public int PopulationCost => 0;
 
@@ -104,6 +132,12 @@ public static class CorpseRefineMath
 
 		// 진화한 시체의 추가 영혼 파편(누적 기준 진화 비용 × 20%)은 아군 포함 모든 진영에 동일하게 적용한다(14-1-표1, 각주 [20]).
 		double evoBonusSoul = Math.Max(0.0, corpse.CumulativeBaseEvolutionSoulCost) * EvolutionBonusRefineRate;
+
+		// 인류가 몫을 떼어 갔으면 남은 몫만큼만 정제된다(임무 결과 명세 6-1).
+		double ratio = corpse.PortionRatio;
+		life *= ratio;
+		baseSoul *= ratio;
+		evoBonusSoul *= ratio;
 
 		// 아군 시체에서 나온 모든 보상(진화 추가분 포함)은 보유량에만 더하고 누적 획득량에서는 제외한다(14-1-표1, 24-2-표1).
 		ResourceCreditSource source = corpse.OriginFaction == CorpseOriginFaction.PlayerAlly

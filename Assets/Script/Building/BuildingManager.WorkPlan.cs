@@ -436,8 +436,12 @@ public partial class BuildingManager
 				if (IsClaimedByOtherCarrier(o, null, session)) continue;
 				if (!TryFindFreeTileOutsideFootprint(b, tile.z, out Vector3Int target)) return;
 
-				ConsumeSingleObjectOrCoexisting(session, o);
-				if (o.CorpseEconomyData != null) DropCorpseToField(o.CorpseEconomyData, target, null, null);
+				CarrySystem.Remove(session, o);
+				if (o.CorpseEconomyData != null)
+				{
+					InteractableObject moved = DropCorpseToField(o.CorpseEconomyData, target, null, null);
+					if (moved != null) moved.ContainedItems = o.ContainedItems;
+				}
 				else if (o.DismantledBuildingPayload != null) DropDismantledBuildingPackage(o.DismantledBuildingPayload, target, null);
 			}
 		}

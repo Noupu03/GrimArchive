@@ -89,6 +89,7 @@ namespace GrimArchive.Wave
 		[Serializable] class JDatabase
 		{
 			public JTutorialWave[] tutorial; public JRegular regular; public JClass[] classes; public JConcept[] concepts; public JGarrison garrison;
+			public MissionRulesData missionResults;
 		}
 #pragma warning restore CS0649
 
@@ -97,12 +98,14 @@ namespace GrimArchive.Wave
 		public static IReadOnlyDictionary<string, ClassDef> Classes { get { EnsureLoaded(); return _classes; } }
 		public static IReadOnlyList<ConceptDef> Concepts { get { EnsureLoaded(); return _concepts; } }
 		public static GarrisonSettings Garrison { get { EnsureLoaded(); return _garrison; } }
+		public static MissionRulesData MissionResults { get { EnsureLoaded(); return _missionResults; } }
 
 		static List<TutorialWaveDef> _tutorial;
 		static RegularSettings _regular;
 		static Dictionary<string, ClassDef> _classes;
 		static List<ConceptDef> _concepts;
 		static GarrisonSettings _garrison;
+		static MissionRulesData _missionResults;
 
 		static void EnsureLoaded()
 		{
@@ -130,8 +133,10 @@ namespace GrimArchive.Wave
 			_classes = new Dictionary<string, ClassDef>();
 			_concepts = new List<ConceptDef>();
 			_garrison = new GarrisonSettings();
+			_missionResults = MissionRules.Normalize(null);
 			var db = JsonUtility.FromJson<JDatabase>(json);
 			if (db == null) return;
+			_missionResults = MissionRules.Normalize(db.missionResults);
 
 			if (db.classes != null)
 				foreach (var c in db.classes)

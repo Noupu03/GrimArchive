@@ -154,5 +154,24 @@
 
   "garrison": {
     "capacityPerBase": 0
+  },
+
+  "missionResults": {
+    "_comment": "파티 임무 – 달성 결과(설계명세서 v0.1). 목표 첫 세 단계·비지정종 0.5·첫 추가 이해도 5·첫 탐색 보상(시야 +1)·시설 한도 240(+10)·반출 이해도·첫 상위 병종 10은 문서 값. 네 번째 단계부터의 목표·2단계 이후 추가 이해도(마지막 값 유지)·후속 탐색 보상은 미정. upperUnits는 상위 병종 짝(baseUnit/upperUnit/requiredExports)을 채울 자리 — 지금은 편성에 반영하지 않는다.",
+    "exploreTargets": [ 60, 70, 80 ],
+    "mopUpTargets": [ 5, 6, 7 ],
+    "specificTargets": [ 3, 4, 5 ],
+    "recoverTargets": [ 5, 6, 7 ],
+    "offTargetKillCount": 0.5,
+    "mopUpBonusUnderstanding": [ 5 ],
+    "exploreRewards": [ { "kind": "Vision", "value": 1 } ],
+    "facilityCapBase": 240,
+    "facilityCapPerExplore": 10,
+    "facilityExportUnderstanding": 10,
+    "defenseExportUnderstanding": 1,
+    "corpsePartialUnderstanding": 0.5,
+    "corpseFullUnderstanding": 1,
+    "firstUpperUnitExports": 10,
+    "upperUnits": []
   }
 }

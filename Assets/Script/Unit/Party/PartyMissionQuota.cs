@@ -73,15 +73,21 @@ public static class MissionQuotaMath
 	}
 }
 
-// 파티 한 개의 임무 수량 집계. 처치는 웨이브 공통 집계(HumanWaveManager.CommonMonsterKillCount)를 읽고 목표만 파티별로 둔다.
+// 파티 한 개의 임무 수량 집계. 처치는 임무표가 있으면 이 파티의 마지막 타격 수(KillTotal), 없으면 웨이브 공통 집계를 쓴다(Party.MissionKillCount).
 public sealed class PartyMissionQuota
 {
 	public PartyType Mission { get; private set; } = PartyType.Explore;
 	public QuotaTargets Targets { get; private set; }
 	public bool AnyOf { get; private set; }
 
+	// 일반 임무의 발급 기록 — 없으면(점령·보스·계획 없는 파티) 외부 보고·단계가 없다.
+	public MissionTicket Ticket;
+
+	readonly HashSet<string> _killIds = new HashSet<string>();
+	public float KillTotal { get; private set; }
+
 	readonly HashSet<Vector3Int> _tiles = new HashSet<Vector3Int>();
-	readonly HashSet<string> _recoveredIds = new HashSet<string>();
+	readonly HashSet<string> _recoveredIds = new HashSet<string>(); // 이 파티가 지금 들고 있거나 반출한 실물
 	public int TilesRevealed => _tiles.Count;
 	public int RoomsCompleted { get; private set; }
 	public int Recovered => _recoveredIds.Count;
@@ -108,8 +114,30 @@ public sealed class PartyMissionQuota
 	public bool CountTile(Vector3Int tile)
 		=> tile.z >= 1 && _tiles.Count < Targets.Tiles && _tiles.Add(tile);
 
+	// 일반 임무의 주 수량(탐색=타일, 소탕=처치, 회수=회수).
+	public int MainTarget => Mission == PartyType.Explore ? Targets.Tiles : Mission == PartyType.MopUp ? Targets.Kills : Mission == PartyType.Recover ? Targets.Recovers : 0;
+
+	public void SetMainTarget(int value)
+	{
+		var t = Targets;
+		if (Mission == PartyType.Explore) t.Tiles = value;
+		else if (Mission == PartyType.MopUp) t.Kills = value;
+		else if (Mission == PartyType.Recover) t.Recovers = value;
+		Targets = t;
+	}
+
+	// 같은 개체는 한 번만 센다.
+	public bool AddKill(string victimId, float count)
+	{
+		if (string.IsNullOrEmpty(victimId) || !_killIds.Add(victimId)) return false;
+		KillTotal += count;
+		return true;
+	}
+
 	public void OnRoomCompleted() => RoomsCompleted++;
 	public bool OnRecovered(string objectId) => !string.IsNullOrEmpty(objectId) && _recoveredIds.Add(objectId);
+	// 반출 전에 잃었다(운반자 사망·짐 내려놓기).
+	public void OnRecoveryLost(string objectId) { if (objectId != null) _recoveredIds.Remove(objectId); }
 	public void OnCoreDestroyed() => CoreDestroyed = true;
 	public void OnOccupied() => Occupied = true;
 	public void OnBossDone() => BossDone = true;
@@ -120,9 +148,10 @@ public sealed class PartyMissionQuota
 		CoreDestroyed = CoreDestroyed, Occupied = Occupied, BossDone = BossDone,
 	};
 
-	// 한 번 달성하면 유지한다.
+	// 한 번 달성하면 유지한다. 임무표가 있는 회수만은 지금 들고 있는(또는 반출한) 수로 매번 다시 본다.
 	public bool IsAchieved(float commonKills)
 	{
+		if (Mission == PartyType.Recover && Ticket != null) return _achieved = MissionQuotaMath.IsAchieved(Targets, Snapshot(commonKills), AnyOf);
 		if (!_achieved && MissionQuotaMath.IsAchieved(Targets, Snapshot(commonKills), AnyOf)) _achieved = true;
 		return _achieved;
 	}

@@ -1020,6 +1020,12 @@ namespace GrimArchive.Wave
             PartyAdvanceSystem.Tick(activeParty); // 문 앞 진형 → 문 파괴 → 입장 단계 전이(계획이 없으면 즉시 반환)
             // 리더가 없으면(지휘 상실 뒤 후임 선정 전, 또는 후임 없음) 집결·공동 이동 지시를 새로 내리지 않는다 — 파티원은 소속·임무를 유지한 채 개인 행동을 한다(리더 명령 1-4·17장).
             if (activeParty.Leader == null || activeParty.Leader.hp <= 0f) return;
+            // 회수 파티 전원이 더 들 수 없으면 목표 미달이어도 가지고 돌아간다(임무 결과 명세 6-2항).
+            if (!activeParty.NormalReturning && !activeParty.Retreat.IsRetreating && MissionSystem.ShouldReturnWithFullLoad(activeParty))
+            {
+                BeginNormalReturn(run, "회수 파티 생존자 전원의 소지 한도가 찼음", SpeechId.LoadFullReturn);
+                return;
+            }
             TryAssignLeaderDoorApproach(run);
 
             // 코어 처리 우선은 '가만히 있기'가 아니라 코어를 향해 이동한다는 뜻이다(03번 3장) — OnLeaderLearnsCore가 ReadyToAdvance를 꺼 버리므로 LeaderKnownCorePosition이 있어도 같은 '다음 문 찾기' 경로를 타 이동 공백을 막는다.
@@ -1039,7 +1045,7 @@ namespace GrimArchive.Wave
             // 다음으로 진행할 일반 방이 없고 알려진 보스방(보스가 살아 있어 인류가 못 들어가는 방)만 남았다 — 리더가 정상 귀환을 고른다(01번 8장). 집결이 끝나 방 이동을 정하는 시점에만 고르고, 미처리 코어가 있으면 코어 처리가 먼저다(03번 3항).
             if (nextDoor == LeaderRoutePlanner.NextDoorResult.OnlyBossRoomLeft && decidedByRally && !hasPendingCore)
             {
-                BeginNormalReturn(run);
+                BeginNormalReturn(run, "다음으로 진행할 일반 방이 없고 보스가 살아 있는 보스방만 남음", SpeechId.NormalReturn);
                 return;
             }
 
@@ -1193,7 +1199,7 @@ namespace GrimArchive.Wave
             => LeaderRoutePlanner.FindNextDoor(run.Party.Leader, _targetRoom, out doorPos, out doorFloor) == LeaderRoutePlanner.NextDoorResult.Found;
 
         // 정상 귀환을 시작한다(행동경로 01번 8장) — 집결·방 이동 계획을 해제하고, 집결로 남겨 둔 일반 비전투 대상은 다시 수행하러 가지 않는다. 이미 시작한 상호작용·전투·도주·후퇴는 기존 규칙대로 둔다. 실제 이동은 매 틱 OrderRetreat가 내린다.
-        private void BeginNormalReturn(WaveRun run)
+        private void BeginNormalReturn(WaveRun run, string reason, SpeechId line)
         {
             var activeParty = run.Party;
             var party = activeParty;
@@ -1214,8 +1220,8 @@ namespace GrimArchive.Wave
                 }
             }
 
-            LogHelper.Log(LogHelper.GAME, $"{PartyDiagnostics.TagOf(party)} 정상 귀환 시작 — 리더 {party.Leader?.name}: 다음으로 진행할 일반 방이 없고 보스가 살아 있는 보스방만 남음. 실제 달성 수량으로 종료({PartyDiagnostics.DescribeQuota(party)})");
-            SpeechSystem.Say(party.Leader, SpeechId.NormalReturn);
+            LogHelper.Log(LogHelper.GAME, $"{PartyDiagnostics.TagOf(party)} 정상 귀환 시작 — 리더 {party.Leader?.name}: {reason}. 실제 달성 수량으로 종료({PartyDiagnostics.DescribeQuota(party)})");
+            SpeechSystem.Say(party.Leader, line);
             OrderRetreat(run);
         }
 

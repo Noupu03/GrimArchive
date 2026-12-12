@@ -39,11 +39,11 @@ public class CarryAndFacilityAttackTests
 	}
 
 	[Test]
-	public void Corpse_CountsAsOneGeneralLoot()
+	public void Corpse_FillsBothHands()
 	{
-		Assert.AreEqual(CarryMath.GeneralLootUnits, CarryMath.CorpseUnits);
-		Assert.IsTrue(CarryMath.CanCarry(2, CarryMath.CorpseUnits));
-		Assert.IsFalse(CarryMath.CanCarry(3, CarryMath.CorpseUnits));
+		Assert.AreEqual(CarryMath.CapacityUnits, CarryMath.CorpseUnits, "임무 결과 명세 6-1 — 12.02의 '시체 1구 = 1개분'을 바꿨다");
+		Assert.IsTrue(CarryMath.CanCarry(0, CarryMath.CorpseUnits));
+		Assert.IsFalse(CarryMath.CanCarry(1, CarryMath.CorpseUnits));
 	}
 
 	// ── 시설 공격 대상 ──

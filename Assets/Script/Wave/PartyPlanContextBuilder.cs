@@ -16,6 +16,8 @@ namespace GrimArchive.Wave
 			float interest = knowledge != null ? knowledge.GetDungeonInterest() : 0f;
 			ctx.Danger = danger > 0f ? danger : settings.FallbackDanger;
 			ctx.Interest = interest > 0f ? interest : settings.FallbackInterest;
+			if (MissionSystem.Enabled) ctx.MissionStages = session?.Missions.StageSnapshot() ?? new int[3];
+			else ctx.SharedGeneralMission = true;
 			if (session == null) return ctx;
 
 			ctx.CoreActivated = session.Core != null && session.Core.IsFloorCoreEverActivated(targetFloor);

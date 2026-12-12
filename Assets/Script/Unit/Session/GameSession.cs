@@ -49,6 +49,8 @@ public class GameSession : NativeRoutine, IOffenseQuery
     private FogOfWarSystem _fogOfWarSystem;
     // 코어 점령(2026-10-19) — 코어 활성화·파괴·수복과 방 클리어 조회. 다른 시스템은 GameSession.Instance.Core / RoomClear로 접근한다.
     public CoreSystem Core { get; private set; }
+    // 파티 임무의 인류 전체 기록 — 달성 단계, 누적 반출량, 시설 이해도(임무 결과 명세).
+    public MissionLedger Missions { get; } = new MissionLedger();
     public RoomClearSystem RoomClear { get; private set; }
     public OccupationSystem Occupation { get; private set; }
     // 배치모드 서비스
@@ -701,6 +703,8 @@ public class GameSession : NativeRoutine, IOffenseQuery
             }
         }
 
+        if (!isPaused && Time.timeScale >= 0.01f) CarrySystem.Tick(this); // 교전에 들어간 운반자의 짐 내려놓기
+
         if (_threatTileRenderer != null)
         {
             _threatTileRenderer.Render(units);
@@ -837,7 +841,10 @@ public class GameSession : NativeRoutine, IOffenseQuery
         if (u != null) _combatEventService?.RecordKillWeightEvent(u, units);
         CodexSystem.OnUnitDied(u); // 도감: 처치 기록(사망자 정리 전이라 시야·원인 정보가 남아 있다)
         Defense?.OnUnitDied(u); // 방어 위치·예약 제거
-        if (u is Human deadHumanForMap && deadHumanForMap.hp <= 0f) OutsideExitSystem.OnMemberDied(deadHumanForMap); // 지도 보고: 퇴장 전 사망은 미전달 — 정산엔 결과 결정으로 알린다
+        if (u is Human deadHumanForMap && deadHumanForMap.hp <= 0f)
+        {
+            OutsideExitSystem.OnMemberDied(deadHumanForMap); // 지도 보고: 퇴장 전 사망은 미전달 — 정산엔 결과 결정으로 알린다
+        }
         
         if (u != null && u.Health.hp <= 0)
         {
@@ -908,6 +915,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
 
                 // 인류에게 죽은 몬스터만 '몬스터 처치' 공통 임무 수량에 반영한다(01번 2장) — 파티별이 아니라 웨이브 전체 집계(HumanWaveManager).
                 HumanWaveManager.Instance?.OnMonsterKilled(objId, corpse.MonsterSpeciesKey);
+                MissionSystem.OnMonsterKilled(u, (Human)u.lastAttacker, objId, corpse.MonsterSpeciesKey); // 소탕 임무는 마지막 타격 파티에만 센다
             }
 
             // 사망 판정 즉시 시체 오브젝트를 만들고 Death VFX를 발동한다 — 킬 이벤트/파티 사망
@@ -944,6 +952,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             }
             // 코어 잔해를 들고 죽었다면 사망 위치 근처에 잔해를 다시 놓는다 — 파티의 다른 인류가 주울 수 있다(코어 점령 v0.2 8장).
             if (u is Human carrier && carrier.carriesCoreSalvage) Core?.Salvage.OnCarrierDied(carrier);
+            if (u is Human loadedHuman) CarrySystem.OnHumanDied(loadedHuman, corpse); // 물품은 시체에 남고 들고 있던 시체는 곁에 떨어진다
             _buildingManager?.NotifyUnitDied(u, corpse);
             UnityEngine.Object.Destroy(u);
         }
@@ -1027,6 +1036,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         party.IsIndependentGroup = plan.IsIndependent;
         party.TargetSpecies = plan.TargetSpecies;
         if (!plan.IsIndependent) party.SetQuota(PartyMissionQuota.Create(plan.Mission, plan.Quota)); // 독립 유닛은 임무 수량이 없다
+        MissionSystem.Issue(party, plan, Missions);
         ApplyInitialLeadership(plan, members);
         var created = RegisterParty(party, members);
         // 원정의 상위 지휘관은 편성이 정한다(원정당 최대 1명, 파티 구성 v0.9 1-2) — 이 파티의 리더가 겸한다.
@@ -1305,6 +1315,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         objectGrid[obj.Position] = obj;
         if (obj.OccupiedTiles != null)
             foreach (var t in obj.OccupiedTiles) objectGrid[t] = obj; // 모든 타일이 같은 오브젝트를 가리키게 한다(별칭)
+        if (!string.IsNullOrEmpty(obj.FacilityLootKey)) NotifyObstacleChanged();
         LogHelper.Log(LogHelper.GAME, $"Generated {obj.Id} at Floor {obj.Position.z}, {new Vector2Int(obj.Position.x, obj.Position.y)} with Tags: [{string.Join(", ", obj.Tags)}]");
 
         GameObject visual = new GameObject(obj.Id);
@@ -1459,8 +1470,12 @@ public class GameSession : NativeRoutine, IOffenseQuery
     // 문은 보유 진영의 유닛만 지나갈 수 있고, 아니면 공격해서 파괴해야 한다 — UnitFunction.CanMove/
     // AStarMovement.IsTileWalkable이 이동 판정에 직접 사용.
     public bool IsBlockedByClosedDoor(Vector3Int pos, Unit unit) => _doorSystem.IsBlockedByClosedDoor(pos, unit);
-    // 문이 생기거나 파괴될 때마다 오르는 개정 번호 — 경로 판정 메모(RouteAssessment)의 서명.
-    public int DoorStateVersion => _doorSystem.StateVersion;
+    // 문이 생기거나 파괴될 때, 길을 막는 회수물이 놓이거나 치워질 때 오르는 개정 번호 — 경로 판정 메모(RouteAssessment)의 서명.
+    public int DoorStateVersion => (_doorSystem?.StateVersion ?? 0) + _obstacleVersion;
+    private int _obstacleVersion;
+    public void NotifyObstacleChanged() => _obstacleVersion++;
+    // 바닥에 놓인 시설 회수물은 지나갈 수 없다(CarrySystem).
+    public bool IsBlockedBySalvage(Vector3Int pos) => _objectSpawner != null && CarrySystem.BlocksTile(this, pos);
 
     // 플레이어 몬스터 클릭 이동이 길찾기에 읽는 실제 지형(미탐색 구역 포함) — cmap 참조별로 하나만 만든다(A* 핫패스에서 할당하지 않게). 맵이 다시 생성돼 cmap이 바뀌면 새로 만든다.
     private GlobalTerrain _globalTerrain;
@@ -1764,7 +1779,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     }
 
     // 인류가 시설을 부수면 그 자리에 회수물이 남는다(회의록 12.02) — 풋프린트가 2×2 이상이면 2개분(CarryMath). 풋프린트 안 빈 칸 → 둘레 빈 칸 순으로 놓는다.
-    public InteractableObject SpawnFacilityLoot(Vector3Int origin, Vector2Int footprint)
+    public InteractableObject SpawnFacilityLoot(Vector3Int origin, Vector2Int footprint, string facilityKey = null, Dictionary<ResourceType, int> originalCost = null)
     {
         if (cmap == null || cmap.map.floors == null) return null;
         Vector3Int? spot = FindFacilityLootSpot(origin, footprint);
@@ -1773,6 +1788,8 @@ public class GameSession : NativeRoutine, IOffenseQuery
         string objId = "FacilityLoot_" + System.Guid.NewGuid().ToString().Substring(0, 4);
         InteractableObject obj = new InteractableObject(objId, spot.Value, 120f, 0f, new List<string> { "Object/Passable/Loot" });
         obj.CarryUnits = CarryMath.FacilityLootUnits(footprint);
+        obj.FacilityLootKey = facilityKey; // 같은 시설 종류는 같은 품목을 남긴다 — 반출하면 그 시설의 이해도에 반영
+        obj.FacilityLootCost = originalCost;
         SpawnObject(obj, Color.magenta);
         return obj;
     }
@@ -1887,6 +1904,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             UnityEngine.Object.Destroy(visual);
             objectVisuals.Remove(objToRemove);
         }
+        if (objectGrid.TryGetValue(pos, out var removed) && !string.IsNullOrEmpty(removed.FacilityLootKey)) NotifyObstacleChanged();
         _objectSpawner.CollectObject(pos);
     }
 

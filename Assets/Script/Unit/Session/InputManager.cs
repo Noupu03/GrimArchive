@@ -463,6 +463,15 @@ public class InputManager : MonoBehaviour
 					return true;
 				}
 			}
+			else if (CarrySystem.Enabled && CarrySystem.IsSalvage(obj))
+			{
+				foreach (var sel in selectedUnits)
+				{
+					if (sel == null || sel.Health.hp <= 0f || !sel.IsPlayerMonsterFaction) continue;
+					_buildingManager.TryCommandSalvageRetrieve(sel, obj);
+					return true;
+				}
+			}
 			else if (obj.DismantledBuildingPayload != null)
 			{
 				foreach (var sel in selectedUnits)

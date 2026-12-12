@@ -1273,6 +1273,15 @@ public partial class BuildingManager : NativeRoutine
 		}
 		u.pendingDismantledPackagePickup = null;
 		u.pickupHoldStartedAt = null;
+
+		u.corpseBreakTarget = null;
+		u.combatDroppedAt = null; // 새 명령은 바로 줍는다
+		if (u.salvagePickupQueue.Count > 0 || u.carriedSalvage.Count > 0)
+		{
+			u.salvagePickupQueue.Clear();
+			DropSalvage(u);
+			u.targetRefineryForCarry = null;
+		}
 	}
 
 	// 작업자·운반자 피격 처리(건설 명세 1-5, 2-6-표2, 2-8-표2) - 작업자는 배정·진행·지불·목적지를 보존하며 전투 참여와 10초 경계 뒤 재개는 FSM과 TickWorkerResume이 맡는다.
@@ -1282,20 +1291,10 @@ public partial class BuildingManager : NativeRoutine
 		// 작업 우선(재지시) 중이면 전투로 전환하지 않고 들고 있는 것도 그대로 운반한다(2-8-표2).
 		if (u.hp <= 0f || u.workPriorityActive) return;
 
-		// 시체/분해물 운반 중 직접 피격: 내려놓고 전투에 참여한다. 배정/목적지/입고 예약 1구는 유지하고 전투/경계 뒤 다시 회수한다.
-		if (u.carriedCorpse != null)
+		// 시체/회수물/분해물 운반 중 직접 피격: 내려놓고 전투에 참여한다. 배정/목적지/입고 예약 1구는 유지하고 전투/경계 뒤 다시 회수한다.
+		if (u.carriedCorpse != null || u.carriedSalvage.Count > 0)
 		{
-			InteractableObject dropped = DropCorpseToField(u.carriedCorpse, new Vector3Int(u.position.x, u.position.y, u.currentFloor), livingCarrier: u, carrierCorpseOnSameTile: null);
-			u.carriedCorpse = null;
-			if (dropped != null && u.targetRefineryForCarry != null)
-			{
-				u.pendingCorpsePickupTarget = dropped;
-				IssueInternalEconomyMove(u, new Vector2Int(dropped.Position.x, dropped.Position.y));
-			}
-			else
-			{
-				u.targetRefineryForCarry = null;
-			}
+			TryDropLoadForCombat(u); // 놓을 빈 칸이 없으면 든 채 싸운다
 		}
 		else if (u.carriedDismantledBuilding != null)
 		{
@@ -1382,6 +1381,10 @@ public partial class BuildingManager : NativeRoutine
 
 		Vector3Int deathTile = new Vector3Int(deadUnit.position.x, deadUnit.position.y, deadUnit.currentFloor);
 
+		deadUnit.corpseBreakTarget = null;
+		deadUnit.salvagePickupQueue.Clear();
+		DropSalvage(deadUnit);
+
 		if (deadUnit.carriedCorpse != null)
 		{
 			deadUnit.targetRefineryForCarry?.Refinery.CancelIncomingReservation(deadUnit.carriedCorpse.CorpseId);
@@ -1397,13 +1400,14 @@ public partial class BuildingManager : NativeRoutine
 		}
 	}
 
-	public InteractableObject DropCorpseToField(CorpseRecord corpse, Vector3Int nearPos, Unit livingCarrier, InteractableObject carrierCorpseOnSameTile)
+	public InteractableObject DropCorpseToField(CorpseRecord corpse, Vector3Int nearPos, Unit livingCarrier, InteractableObject carrierCorpseOnSameTile, Vector3Int? exactTile = null)
 	{
 		if (corpse == null || GameSession.Instance == null) return null;
 		corpse.IsInsideRefinery = false;
 
 		GameSession session = GameSession.Instance;
-		Vector3Int dropPos = FindFreeAdjacentDropTile(nearPos, out bool foundAdjacent) ? FindFreeAdjacentDropTileValue(nearPos) : nearPos;
+		bool foundAdjacent = true;
+		Vector3Int dropPos = exactTile ?? (FindFreeAdjacentDropTile(nearPos, out foundAdjacent) ? FindFreeAdjacentDropTileValue(nearPos) : nearPos);
 
 		var droppedObj = new InteractableObject(
 			corpse.CorpseId,
@@ -1715,6 +1719,7 @@ public partial class BuildingManager : NativeRoutine
 		if (session?.units != null)
 		{
 			TickCorpseCarriers(session, dt);
+			TickSalvageAndCorpseBreak(session, dt); // 시설 회수물 되찾기·시체 부수기
 			TickWorkerResume(session);
 			TickInternalWork(session); // 내부 작업자의 입장·퇴장·비켜주기(건설 명세 1-6)
 			TickDoorExpansions(session, dt); // 문 확장 작업(건설 명세 2-9)
@@ -2194,9 +2199,12 @@ public partial class BuildingManager : NativeRoutine
 					continue;
 				}
 
-				if (targetObj.IsAdjacentTo(u.position, 1) || (u.position.x == targetObj.Position.x && u.position.y == targetObj.Position.y))
+				bool besideCorpse = targetObj.IsAdjacentTo(u.position, 1) || (u.position.x == targetObj.Position.x && u.position.y == targetObj.Position.y);
+				if (!besideCorpse && CarrySystem.Enabled) ResumeCarryMove(u, new Vector2Int(targetObj.Position.x, targetObj.Position.y), Vector2Int.one);
+				if (besideCorpse && CanRegrab(u))
 				{
-					ConsumeSingleObjectOrCoexisting(session, targetObj);
+					CarrySystem.Remove(session, targetObj);
+					CarrySystem.Spill(session, targetObj); // 시체를 들면 남아 있던 물품은 그 자리에 떨어진다
 					u.pendingCorpsePickupTarget = null;
 					u.carriedCorpse = corpse;
 
@@ -2240,6 +2248,7 @@ public partial class BuildingManager : NativeRoutine
 						DefensePlacementSystem.Instance?.OnWorkTaskEnded(u); // 시체 정제 운반이 끝났다 — 저장 방어 위치로 복귀(배치모드 1-6 표2)
 					}
 				}
+				else if (CarrySystem.Enabled) ResumeCarryMove(u, refOrigin, refB.Footprint); // 든 채 싸운 뒤 이어서 나른다
 			}
 			// 3. 1타일 분해 시설 회수 위치로 이동 중(20-3항, 건설 명세 2-6 - 바닥에서 다시 줍기는 접근 뒤 임시 1초)
 			else if (u.pendingDismantledPackagePickup != null)
@@ -2264,7 +2273,7 @@ public partial class BuildingManager : NativeRoutine
 					if (nowT - u.pickupHoldStartedAt.Value < PackagePickupHoldSeconds) continue;
 					u.pickupHoldStartedAt = null;
 
-					ConsumeSingleObjectOrCoexisting(session, pkgObj);
+					CarrySystem.Remove(session, pkgObj);
 					u.pendingDismantledPackagePickup = null;
 
 					Vector3Int dest = payload.ActiveRelocation.TargetDestination;
@@ -2319,36 +2328,6 @@ public partial class BuildingManager : NativeRoutine
 	}
 
 	private const double PackagePickupHoldSeconds = 1.0; // 보정 없는 1명 기준 바닥 회수 접근 뒤 임시 1초(건설 명세 2-6)
-
-	private static void ConsumeSingleObjectOrCoexisting(GameSession session, InteractableObject targetObj)
-	{
-		if (session == null || targetObj == null) return;
-		// 겹쳐 놓인 대상(대표가 아닌 쪽)을 회수한다 - 대표 오브젝트는 그대로 두고 겹침 목록에서만 뺀다(건설 명세 2-8-표2).
-		if (session.objectGrid.TryGetValue(targetObj.Position, out InteractableObject head) && head != targetObj
-			&& head.CoexistingObjects != null && head.CoexistingObjects.Remove(targetObj))
-		{
-			targetObj.IsCollected = true;
-			if (head.CoexistingObjects.Count == 0) head.CoexistingObjects = null;
-			return;
-		}
-		if (session.objectGrid.TryGetValue(targetObj.Position, out InteractableObject primary) && primary == targetObj)
-		{
-			if (targetObj.CoexistingObjects != null && targetObj.CoexistingObjects.Count > 0)
-			{
-				// 같은 타일에 보존된 다른 시체/분해 오브젝트가 있으면 한 구 회수 후에도 나머지가 점유를 이어받는다(12-표2, 24-표1).
-				InteractableObject nextPrimary = targetObj.CoexistingObjects[0];
-				targetObj.CoexistingObjects.RemoveAt(0);
-				nextPrimary.CoexistingObjects = targetObj.CoexistingObjects;
-				targetObj.CoexistingObjects = null;
-				session.CollectObject(targetObj.Position);
-				session.SpawnObject(nextPrimary, Color.gray);
-			}
-			else
-			{
-				session.CollectObject(targetObj.Position);
-			}
-		}
-	}
 
 	// 외부 현장 작업자(건설·수리·강화·철거·이동) - 시설 상하좌우에 붙은 인원이다. 내부 작업자는 GatherInsideWorkers가 모은다.
 	private void GatherActiveAdjacentWorkers(BuildingData b, List<Unit> allUnits, List<float> outSpeeds)

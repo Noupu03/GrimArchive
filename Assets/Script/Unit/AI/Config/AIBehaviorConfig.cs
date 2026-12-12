@@ -142,6 +142,10 @@ public class AIBehaviorConfig : ScriptableObject
     public bool facilityAttackEnabled = true;
     [Tooltip("도감(도감 설계명세서 v0.1): 플레이어 인류 도감·인류 야전도감의 기록 수집과 저장. 끄면 아무것도 기록하지 않는다. 기록만 하며 AI 판단에는 영향이 없다 (kill-switch)")]
     public bool codexSystemEnabled = true;
+    [Tooltip("파티 임무 달성 결과(설계명세서 v0.1): 파티별 임무 발급·단계 목표, 마지막 타격 처치, 반출 기준 회수, 생환 보고와 단계 보상, 파티마다 따로 임무 추첨. 끄면 예전처럼 웨이브 공통 처치 수·줍기 기준 회수·고정 수량·웨이브당 한 임무를 쓰고 루팅 직후 계단으로 간다 (kill-switch)")]
+    public bool missionResultSystemEnabled = true;
+    [Tooltip("운반 규칙(파티 임무 달성 결과 설계명세서 v0.1 6장): 시체·몫이 인류의 3개분, 몬스터 시체를 몫 단위로 손질, 시설 회수물이 놓인 칸 통행 차단, 사망한 운반자의 시체에 물품 보존, 교전하면 짐 내려놓기(공간 없으면 능력치 40% 감소), 도주 시 전부 놓기, 플레이어의 회수물 되찾기(20%)·시체 부수기. 끄면 시체 1구가 1개분이고 위 동작이 없다 (kill-switch)")]
+    public bool missionCarryRulesEnabled = true;
     [Tooltip("플레이어 몬스터 공통 지형(지도 설계명세서 v0.1 9-1장): 플레이어 소속 몬스터의 길찾기가 유닛별 시야 기록 대신 '플레이어가 아는 방 지형'(소유 방·아군이 있는 방과 그 인접 방, 한 번 알면 영구)의 실제 벽/바닥을 쓴다. 야생은 해당 없음. 끄면 예전처럼 몬스터마다 시야로 채운 지도를 쓴다 (kill-switch — 몬스터 이동이 달라지므로 이상 동작이 의심되면 먼저 끄고 확인)")]
     public bool playerSharedTerrainEnabled = true;
     [Tooltip("0층 바깥 퇴장 걷기(지도 설계명세서 v0.1 5장): 던전에서 0층으로 돌아온 인류가 0층 대기 공간(숨은 청크)으로 걸어 들어가야 던전 바깥으로 퇴장한 것으로 보고 기록(지도 보고·수치 가중치)을 접수한다. 끄면 0층 도착 즉시 퇴장으로 보는 예전 동작이다 (내부 판단 — kill-switch)")]

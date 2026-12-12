@@ -36,8 +36,9 @@ public partial class Party
 	// 특정 몬스터 소탕이면 그 종류만 센다(파티 구성 v0.9 3-3) — 비어 있으면 일정 수량 소탕처럼 웨이브 공통 집계를 쓴다.
 	public string TargetSpecies;
 
-	// 처치 수량은 웨이브 공통 집계(또는 목표 종류의 집계)를 읽는다. 웨이브 매니저가 없으면 0.
-	public float CommonKillCount => HumanWaveManager.Instance == null ? 0f
+	// 임무표가 있으면 이 파티가 마지막 타격을 가한 수량. 없으면 웨이브 공통 집계(또는 목표 종류의 집계) — 웨이브 매니저가 없으면 0.
+	public float MissionKillCount => Quota.Ticket != null ? Quota.KillTotal
+		: HumanWaveManager.Instance == null ? 0f
 		: string.IsNullOrEmpty(TargetSpecies) ? HumanWaveManager.Instance.CommonMonsterKillCount : HumanWaveManager.Instance.SpeciesKillCount(TargetSpecies);
 
 	// 리더 없는 초기 독립 유닛 집단 — 웨이브 추적용 묶음일 뿐 집결·공동 이동·코어 공동 처리·명령을 만들지 않는다.

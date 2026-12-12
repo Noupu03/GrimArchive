@@ -190,15 +190,24 @@ public abstract class Unit : ScriptableObject {
 	public InteractableObject pendingDismantledPackagePickup;
 	public bool suppressEconomyCommandHook;
 
+	// 플레이어 몬스터가 되찾는 시설 회수물(들고 있는 것 / 주우러 갈 것)과 부수러 가는 시체.
+	public readonly List<InteractableObject> carriedSalvage = new List<InteractableObject>();
+	public readonly List<InteractableObject> salvagePickupQueue = new List<InteractableObject>();
+	public InteractableObject corpseBreakTarget;
+	public bool carryBurdened; // 짐을 내려놓지 못한 채 싸우는 중(CarrySystem)
+	public double? combatDroppedAt; // 교전 때문에 짐을 내려놓은 게임 시간 — 전투·경계가 끝나야 다시 줍는다
+
 	public int currentEvolutionTier = 0;
 	public double cumulativeBaseEvolutionSoulCost = 0.0;
 	public EvolutionSession activeEvolutionSession;
 	public bool IsInEvolutionPresentation => activeEvolutionSession != null && activeEvolutionSession.IsActivePresentation;
 	public bool IsStunnedOrEvolving => StatusEffects.State.stunDuration > 0f || IsInEvolutionPresentation;
-	// 시체·분해물을 들었거나 집으러 가는 중이다.
-	public bool IsHaulingCorpseOrPackage => carriedCorpse != null || pendingCorpsePickupTarget != null || carriedDismantledBuilding != null || pendingDismantledPackagePickup != null;
+	// 시체·분해물·회수물을 들었거나 집으러 가는 중이다.
+	public bool IsHaulingCorpseOrPackage => carriedCorpse != null || pendingCorpsePickupTarget != null || carriedDismantledBuilding != null || pendingDismantledPackagePickup != null
+		|| carriedSalvage.Count > 0 || salvagePickupQueue.Count > 0;
 	// 작업 배정이 있거나 시체·분해물을 다루는 중이다 - 평소 대기 행동(배회)으로 작업 자리를 벗어나면 안 된다.
-	public bool IsOnWorkDuty => assignedWorkBuilding != null || assignedDoorExpansion != null || assignedCoreRestorePos.HasValue || IsHaulingCorpseOrPackage;
+	public bool IsOnWorkDuty => assignedWorkBuilding != null || assignedDoorExpansion != null || assignedCoreRestorePos.HasValue || corpseBreakTarget != null || IsHaulingCorpseOrPackage;
+	public bool IsFighting => fsm?.CurrentState is CombatFSMState;
 	public bool IsInCombatOrAlertState { get { IFSMState s = fsm?.CurrentState; return s is CombatFSMState || s is TacticalFSMState; } }
 
 	public SavedUnitCommandSnapshot CaptureCommandSnapshot() => new SavedUnitCommandSnapshot
@@ -927,6 +936,14 @@ public class Human : UnitFunction
 	// 회수물 소지(회의록 12.02) — 인류 1명의 소지 한도는 일반 회수물 3개분이고, 던전 밖으로 나가면(RetreatExit.Complete) 반출돼 0이 된다.
 	public int carriedUnits;
 	public bool CanCarryMore(int units) => CarryMath.CanCarry(carriedUnits, units);
+	// 들고 있는 실물(임무 결과 명세) — carriedUnits는 이들의 합이다.
+	public readonly List<CarriedItem> carriedItems = new List<CarriedItem>();
+	// 직접 확인했거나 전달받은 임무 기록 — 던전 밖으로 나가면 보고한다.
+	public readonly MissionRecordBook missionRecords = new MissionRecordBook();
+	public readonly Dictionary<Human, int> missionRecordSeen = new Dictionary<Human, int>(); // 상대별로 마지막에 받은 기록 판(Revision)
+	// 출정 때 받은 탐색 임무 보상(비전투에만 적용)
+	public float missionVisionBonus;
+	public int missionPropagationBonus;
 
 	// 비전투 시설 공격(회의록 12.02) — 공격 중인 시설과 공격 행동이 마지막으로 돈 시각 + 유예. 교전이 끊었으면 전투 후 경계를 5초로 한다(facilityAttackInterruptedByCombat).
 	public BuildingData facilityAttackTarget;
@@ -1144,9 +1161,9 @@ public class Human : UnitFunction
 				if (tag.Contains("Door") || tag.Contains("Fence")) isDoor = true;
 			}
 			// 전멸 흔적은 제외(CastRay가 인지 즉시 확인 완료). 코어는 리더 전용 조사 대상이라 제외, 문·목책은 통행용 배경 오브젝트라 제외.
-			// 인류·몬스터 시체는 회수 대상이다(회의록 12.02 — 시체 1구는 회수물 1개분) — 이 인류가 더 들 수 없으면 후보가 아니다.
+			// 인류·몬스터 시체는 회수 대상이다 — 이 인류가 시체(몫)나 시체에 남은 물품을 들 수 없으면 후보가 아니다.
 			if (isTrap || isTrace || isCore || isDoor) continue;
-			if (isCorpse && !CanCarryMore(Mathf.Max(1, obj.CarryUnits))) continue;
+			if (isCorpse && !CarrySystem.CanTakeSomething(this, obj)) continue;
 			if (isLoot && carriedUnits >= CarryMath.CapacityUnits) continue; // 손이 가득 차면 조사·회수하러 가지 않는다(남은 대원이 처리)
 			// 다른 파티원이 이미 currentInvestigation으로 잡은 오브젝트는 후보에서 뺀다(재전파 수신자의 중복 조사·해제 방지). 파티 목표 오브젝트(IsPartyGoalObject)는 '합류'를 요구하는 03번 3항 때문에 예외다.
 			if (!IsPartyGoalObject(obj) && IsInvestigationClaimedByPartyMember(obj.Id)) continue;
@@ -1232,7 +1249,7 @@ public class Human : UnitFunction
 	// 조사를 마쳤지만 아직 회수되지 않은 전리품·시체를 이 인류가 지금 더 들 수 있는가(회의록 12.02 소지 한도).
 	private bool IsRecoverableLeftover(InteractableObject obj)
 	{
-		if (obj == null || obj.Tags == null || !CanCarryMore(Mathf.Max(1, obj.CarryUnits))) return false;
+		if (obj == null || obj.Tags == null || !CarrySystem.CanTakeSomething(this, obj)) return false;
 		return obj.Tags.Exists(t => t.Contains("Loot") || t.Contains("Corpse"));
 	}
 

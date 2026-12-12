@@ -15,7 +15,7 @@ public static class PartyDiagnostics
 		var parts = new System.Collections.Generic.List<string>();
 		if (t.Tiles > 0) parts.Add($"타일 {q.TilesRevealed}/{t.Tiles}");
 		if (t.Rooms > 0) parts.Add($"방 {q.RoomsCompleted}/{t.Rooms}");
-		if (t.Kills > 0) parts.Add($"처치 {party.CommonKillCount:F1}/{t.Kills}");
+		if (t.Kills > 0) parts.Add($"처치 {party.MissionKillCount:F1}/{t.Kills}");
 		if (t.Recovers > 0) parts.Add($"회수 {q.Recovered}/{t.Recovers}");
 		if (t.CoreDestroyed) parts.Add($"코어 파괴 {(q.CoreDestroyed ? "완료" : "미완")}");
 		if (t.Occupied) parts.Add($"점령 {(q.Occupied ? "완료" : "미완")}");

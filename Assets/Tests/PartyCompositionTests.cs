@@ -257,10 +257,6 @@ public class PartyCompositionTests
 				Assert.LessOrEqual(healers, PartyShapeMath.HealerCap(party.MemberTotal), "힐러 상한(총인원 ÷ 3)");
 				Assert.IsFalse(party.IsIndependent);
 			}
-
-			var generalKinds = new HashSet<MissionKind>();
-			foreach (var party in plan.Parties) if (party.Kind.IsGeneral()) generalKinds.Add(party.Kind);
-			Assert.LessOrEqual(generalKinds.Count, 1, "일반 임무는 웨이브당 한 번 정해 일반 파티 전원에 배정한다(3-1)");
 		}
 	}
 

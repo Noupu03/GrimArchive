@@ -248,6 +248,12 @@ public class HumanKnowledgeBase
 		}
 	}
 
+	// 사건 기록이 아니라 이미 외부에 도착한 결과로 종별 이해도를 더한다(임무 성공의 추가 이해도·시체 반출).
+	public void AddUnderstanding(string speciesKey, float amount)
+	{
+		if (!string.IsNullOrEmpty(speciesKey) && amount > 0f) ApplyUnderstandingGlobal(speciesKey, false, amount);
+	}
+
 	// ─────────────────────────── 7장/7-1장/8장. 이해도 전역 반영 (총량 한도 포함) ───────────────────────────
 	private void ApplyUnderstandingGlobal(string targetId, bool isIndividual, float delta)
 	{

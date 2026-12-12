@@ -18,6 +18,8 @@ namespace GrimArchive.Wave
 		public float TotalInterest;
 		public readonly Dictionary<string, float> SpeciesDanger = new Dictionary<string, float>(); // 종류별 기록 위험도 합(소탕 가능 종류)
 		public bool AllWipedException;            // 종류 기록 없이 전멸이 확인됨
+		public int[] MissionStages;               // 종류별 달성 단계(MissionTrack 순) — 있으면 임무 수량을 단계 표에서 정한다(임무 결과 명세). 없으면 party_composition.json의 고정 수량
+		public bool SharedGeneralMission;         // true면 일반 파티 전원에 같은 임무(예전 방식). 기본은 파티마다 따로 추첨한다
 		public bool BossNeeded;                   // 보스 재공략이 필요하다
 		public int OccupyDestinations;            // 새 점령 파티가 필요한 신규 목적지 수
 		public bool OccupyProgressReported;       // 복귀자가 외부에 보고한 점령 진척이 있다
@@ -67,6 +69,7 @@ namespace GrimArchive.Wave
 			};
 			party.Members.AddRange(def.Members);
 			party.TargetSize = party.MemberTotal;
+			party.HasFixedQuota = def.Tiles > 0 || def.Kills > 0 || def.Recovers > 0;
 			if (!def.Leaderless) party.Quota = MakeQuota(party.Kind, ctx, def.Tiles, def.Rooms, def.Kills, def.Recovers);
 			return party;
 		}
@@ -81,20 +84,34 @@ namespace GrimArchive.Wave
 			_ => MissionKind.CoreDestroy,
 		};
 
-		// 일반 임무 수량 — 발급 시 고정하고 진행 중 새 방을 발견해도 늘리지 않는다(임무 문서 소관의 값, 자리표시자).
+		// 일반 임무 수량 — 발급 시 고정하고 진행 중 새 방을 발견해도 늘리지 않는다. 단계 표(MissionStages)가 있으면 그 값(탐색은 타일만 센다), 없으면 고정 자리표시자.
 		static QuotaTargets MakeQuota(MissionKind kind, PlannerContext ctx, int tilesOverride = 0, int roomsOverride = 0, int killsOverride = 0, int recoversOverride = 0)
 		{
 			var r = PartyCompositionTable.Regular;
-			int tiles = tilesOverride > 0 ? tilesOverride : r.Tiles;
-			int rooms = roomsOverride > 0 ? roomsOverride : MissionQuotaMath.RoomRequirement(ctx.UnfinishedNormalRooms, r.RoomBaseCap, r.RoomExtra);
-			int kills = killsOverride > 0 ? killsOverride : kind == MissionKind.MopUpSpecific ? r.SpecificKills : r.Kills;
-			int recovers = recoversOverride > 0 ? recoversOverride : r.Recovers;
+			int tiles, rooms, kills, recovers;
+			if (ctx.MissionStages != null && MissionRules.TryGetTrack(kind, out MissionTrack track))
+			{
+				int target = MissionRules.TargetFor(kind, ctx.MissionStages[(int)track]);
+				tiles = kills = recovers = target;
+				rooms = 0; // 방 전체 확인은 집결·이동 기준이며 탐색 달성 수량에는 타일만 센다(3-1항)
+			}
+			else
+			{
+				tiles = r.Tiles;
+				rooms = MissionQuotaMath.RoomRequirement(ctx.UnfinishedNormalRooms, r.RoomBaseCap, r.RoomExtra);
+				kills = kind == MissionKind.MopUpSpecific ? r.SpecificKills : r.Kills;
+				recovers = r.Recovers;
+			}
+			if (tilesOverride > 0) tiles = tilesOverride;
+			if (roomsOverride > 0) rooms = roomsOverride;
+			if (killsOverride > 0) kills = killsOverride;
+			if (recoversOverride > 0) recovers = recoversOverride;
 			return MissionQuotaMath.ForMission(kind.ToPartyType(), tiles, rooms, kills, recovers);
 		}
 
 		// ── 정규 침공 ──
 
-		// 정규 침공 한 번의 출발 편성 — ①~② 전체 파티 수 → ③~④ 보스·새 점령 우선 + 일반 임무(웨이브당 한 번) → ⑤ 컨셉·인원·유형·클래스 → ⑥ 강한 유닛 → ⑦ 유닛 확정 → 외부 충원.
+		// 정규 침공 한 번의 출발 편성 — ①~② 전체 파티 수 → ③~④ 보스·새 점령 우선 + 일반 임무(파티마다) → ⑤ 컨셉·인원·유형·클래스 → ⑥ 강한 유닛 → ⑦ 유닛 확정 → 외부 충원.
 		// 컨셉 연속 출발 기록(⑧)은 실제 출발 때 호출부가 남긴다 — 여기서는 기록을 복사해 같은 침공의 앞 파티 결과만 바로 반영한다. 만들 수 없으면(표가 비었거나 컨셉이 없음) null.
 		public static WavePlan BuildRegularPlan(PlannerContext ctx, ConceptHistory history, PartyType? forcedMission, Func<float> rand)
 		{
@@ -140,7 +157,7 @@ namespace GrimArchive.Wave
 			public List<PlannedMember> Members;
 		}
 
-		// ①~④ — 출발 파티 수를 정하고 보스 재공략·새 점령을 먼저 배정한 뒤, 남은 일반 파티가 쓸 일반 임무를 웨이브당 한 번 정해 전원에 부여한다.
+		// ①~④ — 출발 파티 수를 정하고 보스 재공략·새 점령을 먼저 배정한 뒤, 남은 일반 파티마다 일반 임무를 따로 추첨한다(임무 결과 명세 1장, 사용자 확정 2026-12-11).
 		static List<MissionKind> ChooseMissionKinds(PlannerContext ctx, RegularSettings settings, float danger, PartyType? forcedMission, Func<float> rand)
 		{
 			var kinds = new List<MissionKind>();
@@ -169,7 +186,11 @@ namespace GrimArchive.Wave
 			if (priority.General > 0)
 			{
 				MissionKind general = PickGeneralMission(ctx, settings, rand);
-				for (int i = 0; i < priority.General; i++) kinds.Add(general); // 일반 임무는 웨이브당 한 번 정해 일반 파티 전원에 배정한다
+				for (int i = 0; i < priority.General; i++)
+				{
+					if (i > 0 && !ctx.SharedGeneralMission) general = PickGeneralMission(ctx, settings, rand);
+					kinds.Add(general);
+				}
 			}
 			return kinds;
 		}
@@ -220,11 +241,15 @@ namespace GrimArchive.Wave
 			return null;
 		}
 
-		// 특정 몬스터 소탕의 실제 종류 — 가능한 종류별 기록 위험도 합에 비례해 추첨한다.
+		// 특정 몬스터 소탕의 실제 종류 — 가능한 종류별 기록 위험도 합에 비례해 추첨하고, 합이 모두 0이면 균등 추첨한다(9-2항).
 		static string PickSpecies(PlannerContext ctx, Func<float> rand)
 		{
 			var list = new List<(string species, float danger)>();
-			foreach (var kv in ctx.SpeciesDanger) if (kv.Value > 0f) list.Add((kv.Key, kv.Value));
+			bool anyPositive = false;
+			foreach (var kv in ctx.SpeciesDanger) anyPositive |= kv.Value > 0f;
+			foreach (var kv in ctx.SpeciesDanger)
+				if (!anyPositive) list.Add((kv.Key, 1f));
+				else if (kv.Value > 0f) list.Add((kv.Key, kv.Value));
 			return list.Count == 0 ? null : PartyRandom.PickWeighted(list, e => e.danger, rand).species;
 		}
 

@@ -639,6 +639,8 @@ public class AStarMovement : IMovementAlgorithm
                     break;
                 }
 
+                if (unit.Session != null && unit.Session.IsBlockedBySalvage(new Vector3Int(nx, ny, floorIdx))) { isWall = true; break; }
+
                 // 인류 방 이탈 금지 — UnitFunction.Move의 걸음 차단과 같은 판정(RoomConfinedMovement가 몬스터에게 하던 것을 인류에게도). 경로가 방 밖으로 안 나가야 막힌 걸음을 반복하며 얼어붙지 않는다.
                 if (unit.IsRoomLeaveBlocked(new Vector2Int(nx, ny))) { isWall = true; break; }
 
@@ -712,6 +714,7 @@ public class AStarMovement : IMovementAlgorithm
         // Move()의 코너 커팅 검사는 CanMove를 쓰므로 다른 진영 소유 문도 막힌 것으로 본다 — 여기서
         // 빠뜨리면 A*가 "닫힌 문 옆 대각선"을 통과 가능이라 오판해 문턱 앞에서 영영 멈추게 된다.
         if (!IgnoreClosedDoors && unit.Session != null && unit.Session.IsBlockedByClosedDoor(new Vector3Int(x, y, floorIdx), unit)) return true;
+        if (unit.Session != null && unit.Session.IsBlockedBySalvage(new Vector3Int(x, y, floorIdx))) return true;
 
         if (!IgnoreAllUnits && unit.Session != null &&
             unit.Session.unitGrid.TryGetValue(new Vector3Int(x, y, floorIdx), out Unit u))

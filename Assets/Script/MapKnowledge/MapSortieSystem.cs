@@ -92,6 +92,7 @@ public static class MapSortieSystem
 	// 파티 출정 — 정산 마감과 스냅샷 지급을 한 번에 처리한다. departingWave: 지금 출발하는 웨이브 번호, isOccupyParty: 점령 파티는 마감을 일으키지 않는다.
 	public static void DepartParty(MapSettlementSystem settlement, Party party, int departingWave)
 	{
+		MissionSystem.OnPartyDeparted(party, GameSession.Instance?.Missions); // 임무 수량 고정·탐색 보상 지급도 출정 순간이다
 		if (settlement == null || party == null) return;
 		bool isOccupy = party.Type == PartyType.Occupy;
 

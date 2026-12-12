@@ -776,6 +776,11 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
             string state = obj.IsCollected ? "회수됨" : obj.IsInvestigated ? "조사 완료(회수 대기)" : "미조사";
             Body($"상태: {state}");
         }
+        if (CarrySystem.Enabled && CarrySystem.IsSalvage(obj))
+        {
+            Body($"시설 회수물 {Mathf.Max(1, obj.CarryUnits)}개분 — 놓인 칸은 지나갈 수 없습니다.");
+            Caption("아군을 고른 뒤 우클릭해 보관·정제 시설까지 옮기면 원래 시설 비용의 20%를 얻습니다.");
+        }
 
         if (obj.CorpseEconomyData != null)
             DrawCorpseInfo(obj);
@@ -791,6 +796,15 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
     {
         CorpseRecord c = obj.CorpseEconomyData;
         Body($"원본: {c.DisplayName} ({c.OriginFaction})");
+        if (CarrySystem.Enabled)
+        {
+            string portions = c.TotalPortions > 1 ? $"남은 몫 {c.Portions}/{c.TotalPortions} · " : string.Empty;
+            Body($"{portions}체력 {CarrySystem.CorpseHp(c):F0} / {CarrySystem.CorpseMaxHp(c):F0}");
+            if (obj.ContainedItems != null) Body($"시체에 남은 물품 {obj.ContainedItems.Count}개");
+            ButtonRow row = BeginButtonRow();
+            if (RowButton(ref row, "부수기", 60f)) BuildingManager.Instance?.TryCommandCorpseBreak(obj);
+            RowLabel(row, "가까운 몬스터를 보내 없앱니다");
+        }
         if (!c.CanBeRefined)
         {
             Body("정제할 수 없는 시체 (장애물로 잔존)");

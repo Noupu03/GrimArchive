@@ -35,7 +35,7 @@ public static class RetreatExit
 	{
 		if (member == null) return;
 		member.ClearInteractionProgress(); // v0.6 9-9장: 웨이브를 떠나는 시점에 조사·해제 진행도 제거(생존자는 재사용된다)
-		member.carriedUnits = 0; // 들고 있던 회수물은 던전 밖으로 반출된다(회의록 12.02 소지 한도)
+		// 들고 있는 실물은 여기서 비우지 않는다 — 던전 바깥으로 완전히 퇴장할 때 반출 처리한다(MissionSystem.OnOutside).
 		member.ClearFacilityAttack();
 		OutsideExitSystem.OnArrivedFloor0(member); // 퇴장 전 상태로 만든다(걷기 끄면 즉시 퇴장 = 예전 동작)
 		member.Session?.Core?.Salvage.OnExported(member); // 코어 잔해를 들고 나갔다면 반출 성공(코어 점령 v0.2 7·8장) — 후퇴·도주로 나간 경우도 같다

@@ -105,6 +105,12 @@ public static class FacilityAttackSystem
 		=> h.facilityAttackTarget != null && h.facilityAttackTarget.CurrentHp > 0f
 			&& FacilityAttackMath.IsActive(Time.time, h.facilityAttackActiveUntil) && IsAdjacent(h.position, h.currentFloor, h.facilityAttackTarget);
 
+	// 원래 시설 비용 — 실제로 낸 값이 없으면(시작 배치 등) 그 종류의 건설비. 회수물을 되찾을 때 20%의 기준이다.
+	static Dictionary<ResourceType, int> OriginalCostOf(BuildingData b)
+		=> b.PaidBuildCosts != null && b.PaidBuildCosts.Count > 0
+			? new Dictionary<ResourceType, int>(b.PaidBuildCosts)
+			: new Dictionary<ResourceType, int> { { ResourceType.LifeEnergy, BuildingManager.GetBuildLifeEnergyCostForKind(b.Kind) } };
+
 	// 고정 초당 피해를 준다. 이번 피해로 시설이 부서지면 그 자리에 회수물이 남는다 — 2×2 이상이면 2개분, 아니면 1개분(CarryMath, 사용자 확정 2026-12-03).
 	public static void ApplyChannelDamage(Human h, float deltaTime)
 	{
@@ -118,7 +124,7 @@ public static class FacilityAttackSystem
 		if (b.CurrentHp > 0f) return;
 
 		CodexSystem.OnFacilityDestroyed(h, b);
-		h.Session.SpawnFacilityLoot(origin, footprint);
+		h.Session.SpawnFacilityLoot(origin, footprint, b.Kind.ToString(), OriginalCostOf(b));
 		h.ClearFacilityAttack();
 	}
 }

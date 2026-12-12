@@ -34,6 +34,7 @@ namespace GrimArchive.Wave
 		public int TargetSize;
 		public readonly List<UnitCount> Members = new List<UnitCount>();
 		public QuotaTargets Quota;
+		public bool HasFixedQuota;         // 편성표가 수량을 직접 정했다 — 출정 때 단계 표로 다시 정하지 않는다
 		public string TargetSpecies;       // 특정 몬스터 소탕의 목표 종류(그 종류의 처치만 수량으로 센다)
 		public float InitialLeaderMinLeadership; // > 0이면 초기 리더의 기본 통솔력을 이 범위로 정한다(2-2: 10~19)
 		public float InitialLeaderMaxLeadership;
