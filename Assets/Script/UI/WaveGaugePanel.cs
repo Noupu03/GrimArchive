@@ -90,7 +90,7 @@ public class WaveGaugePanel : MonoRoutine, ICustomPanel
 
     private void OnGUI()
     {
-        LevelUpFontTheme.ApplyImGuiSkin();
+        UIScale.Begin();
         HumanWaveManager wm = HumanWaveManager.Instance;
         if (wm == null) return;
 
@@ -105,7 +105,7 @@ public class WaveGaugePanel : MonoRoutine, ICustomPanel
         float blinkAlpha = imminent ? (0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * BlinkSpeed)) : 1f;
 
         float barHeight = GetBarHeight();
-        Rect barRect = new Rect((Screen.width - BarWidth) * 0.5f, BarTopMargin, BarWidth, barHeight);
+        Rect barRect = new Rect((UIScale.W - BarWidth) * 0.5f, BarTopMargin, BarWidth, barHeight);
 
         // "왕국의 문 ─ 던전의 문" 장식 캡 폭만큼 좌우로 인셋하고, 프레임 안쪽 세로 중앙에 맞춰
         // 트랙(회색 바)을 프레임 위에 겹쳐 그려 그래픽 내부에 통합한다(별도 바로 분리하지 않음).
@@ -127,7 +127,7 @@ public class WaveGaugePanel : MonoRoutine, ICustomPanel
 
         // 2) 프레임 안쪽 회색 트랙 — 별도 빈 상태 배경 레이어 없이 트랙 자체를 폭만 진행도에 맞춰
         // 그려서 그 자체가 차오르는 것처럼 보이게 한다.
-        GUI.color = imminent ? new Color(1f, 0.82f, 0.25f, blinkAlpha) : Color.white;
+        GUI.color = imminent ? new Color(UITheme.Warning.r, UITheme.Warning.g, UITheme.Warning.b, blinkAlpha) : Color.white;
         DrawSpritePartialWidth(_trackSprite, trackRect, progress);
 
         GUI.color = prevColor;

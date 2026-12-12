@@ -105,14 +105,15 @@ public sealed class PlacementWorldView
 		Vector3 offset = _mode.CurrentFloorOffset;
 		Vector3 o = cam.WorldToScreenPoint(offset);
 		Vector3 u = cam.WorldToScreenPoint(offset + new Vector3(1f, 1f, 0f));
-		_origin = new Vector2(o.x, o.y);
-		_pixelsPerTile = new Vector2(u.x - o.x, u.y - o.y);
+		float f = UIScale.Factor; // 화면 픽셀 → OnGUI 단위(배율 적용)
+		_origin = new Vector2(o.x, o.y) / f;
+		_pixelsPerTile = new Vector2(u.x - o.x, u.y - o.y) / f;
 		_label = labelStyle;
 		_opaqueMemo.Clear();
 
 		// 타일 한 칸의 화면 크기를 기준 줌에서의 크기와 비교한다(직교 카메라면 RefOrthoSize / orthographicSize와 같다).
 		float refPixelsPerTile = Screen.height / (2f * RefOrthoSize);
-		float raw = refPixelsPerTile > 0f ? Mathf.Abs(_pixelsPerTile.y) / refPixelsPerTile : 1f;
+		float raw = refPixelsPerTile > 0f ? Mathf.Abs(_pixelsPerTile.y * f) / refPixelsPerTile : 1f;
 		WorldUiScale = Mathf.Clamp(Mathf.Round(raw / UiScaleStep) * UiScaleStep, MinUiScale, MaxUiScale);
 		return true;
 	}
@@ -122,13 +123,13 @@ public sealed class PlacementWorldView
 		int w = Mathf.Max(1, size.x), h = Mathf.Max(1, size.y);
 		float x = _origin.x + origin.x * _pixelsPerTile.x;
 		float top = _origin.y + (origin.y + h) * _pixelsPerTile.y;
-		return new Rect(x, Screen.height - top, w * _pixelsPerTile.x, h * _pixelsPerTile.y);
+		return new Rect(x, UIScale.H - top, w * _pixelsPerTile.x, h * _pixelsPerTile.y);
 	}
 
 	public Vector2 RoomAnchor(Room room)
 	{
 		Vector2 c = room.Bounds.center;
-		return new Vector2(_origin.x + c.x * _pixelsPerTile.x, Screen.height - (_origin.y + c.y * _pixelsPerTile.y));
+		return new Vector2(_origin.x + c.x * _pixelsPerTile.x, UIScale.H - (_origin.y + c.y * _pixelsPerTile.y));
 	}
 
 	// Repaint에서만 부른다 — 입력을 받지 않는 표시.
@@ -288,7 +289,7 @@ public sealed class PlacementWorldView
 
 	// 월드(타일 단위, y 위쪽) → OnGUI(y 아래쪽) 좌표. RoomAnchor와 같은 변환이다.
 	Vector2 WorldToGui(Vector2 w)
-		=> new Vector2(_origin.x + w.x * _pixelsPerTile.x, Screen.height - (_origin.y + w.y * _pixelsPerTile.y));
+		=> new Vector2(_origin.x + w.x * _pixelsPerTile.x, UIScale.H - (_origin.y + w.y * _pixelsPerTile.y));
 
 	float OutlineThickness(float worldWidth) => Mathf.Max(1.5f, worldWidth * Mathf.Abs(_pixelsPerTile.y)); // 너무 가늘면 사라지므로 최소 두께
 
@@ -408,7 +409,7 @@ public sealed class PlacementWorldView
 			radius = Mathf.Max(r.width, r.height) * 0.5f + 26f;
 			return;
 		}
-		center = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+		center = new Vector2(UIScale.W * 0.5f, UIScale.H * 0.5f);
 		radius = 60f;
 	}
 }

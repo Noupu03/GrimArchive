@@ -24,21 +24,21 @@ public class StatusInfoPanel : MonoRoutine, ICustomPanel
     }
 
     // 우측 상단 보유 자원 표시(명세서 v0.2 2·3항): 내림 정수 표기 및 선점분 괄호 병기("1000 (-800)").
-    private const int PanelWidth = 340;
+    private const int PanelWidth = 352;
     private const int PanelY = 50;
     // 큰 창(연구 창 등)이 이 패널과 겹치지 않게 비워 둘 오른쪽 폭(패널 폭 + 오른쪽 여백 + 간격).
     public const float RightReservedWidth = PanelWidth + 10f + 10f;
-    private const float MinPanelHeight = 104f;
+    private const float MinPanelHeight = 116f;
     private float _contentHeight; // 지난 Repaint에서 잰 내용 높이 - 안내 줄이 붙으면 패널이 늘어난다
 
     private void OnGUI()
     {
-        LevelUpFontTheme.ApplyImGuiSkin();
-        float height = Mathf.Max(MinPanelHeight, _contentHeight + 16f + 8f);
-        Rect rect = new Rect(Screen.width - PanelWidth - 10, PanelY, PanelWidth, height);
-        GUIMenuStyleUtil.DrawPanelBox(rect);
+        UIScale.Begin();
+        float height = Mathf.Max(MinPanelHeight, _contentHeight + 28f + 8f);
+        Rect rect = new Rect(UIScale.W - PanelWidth - 10, PanelY, PanelWidth, height);
+        GUIMenuStyleUtil.DrawPanelBox(rect, GUIMenuStyleUtil.PanelKind.Main);
 
-        GUILayout.BeginArea(new Rect(rect.x + 12, rect.y + 8, rect.width - 24, rect.height - 16));
+        GUILayout.BeginArea(new Rect(rect.x + 18, rect.y + 14, rect.width - 36, rect.height - 28));
         GUILayout.BeginVertical();
 
         ResourceManager rm = ResourceManager.Instance;

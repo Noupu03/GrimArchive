@@ -22,7 +22,7 @@ public sealed class DebugResourceWindow : MonoBehaviour
 
 	private static readonly ResourceType[] Types = { ResourceType.LifeEnergy, ResourceType.SoulShard };
 	private static readonly string[] Labels = { "생명 에너지", "영혼 파편" };
-	private static readonly Color[] Accents = { new Color(0.86f, 0.62f, 0.32f, 1f), new Color(0.62f, 0.74f, 0.9f, 1f) };
+	private static readonly Color[] Accents = { UITheme.Bronze3, UITheme.Blue4 };
 	private static readonly Color CardColor = new Color(1f, 1f, 1f, 0.05f);
 	private static readonly Color TitleColor = new Color(1f, 1f, 1f, 0.08f);
 	private static readonly Color TrackColor = new Color(1f, 1f, 1f, 0.16f);
@@ -70,7 +70,7 @@ public sealed class DebugResourceWindow : MonoBehaviour
 
 	private void OnGUI()
 	{
-		LevelUpFontTheme.ApplyImGuiSkin();
+		UIScale.Begin();
 		if (!_open) return;
 		GUI.depth = -1000;
 		EnsureStyles();
@@ -84,7 +84,7 @@ public sealed class DebugResourceWindow : MonoBehaviour
 		GUI.skin.settings.cursorColor = Color.white;
 		GUI.skin.settings.selectionColor = new Color(0.05f, 0.45f, 1f, 0.5f);
 
-		GUIMenuStyleUtil.DrawPanelBox(_rect);
+		GUIMenuStyleUtil.DrawPanelBox(_rect, GUIMenuStyleUtil.PanelKind.Inset);
 		if (!DrawTitle(e)) return; // 닫기를 눌렀다
 
 		ResourceManager rm = ResourceManager.Instance;
@@ -342,7 +342,7 @@ public sealed class DebugResourceWindow : MonoBehaviour
 		if (!_placed)
 		{
 			// 우측 상단 보유 자원 표시(StatusInfoPanel) 아래쪽에서 시작한다 — 드래그로 옮길 수 있다.
-			_rect = new Rect(Screen.width - Width - 24f, 120f, Width, WindowHeight);
+			_rect = new Rect(UIScale.W - Width - 24f, 120f, Width, WindowHeight);
 			_placed = true;
 		}
 		ClampToScreen();
@@ -350,8 +350,8 @@ public sealed class DebugResourceWindow : MonoBehaviour
 
 	private void ClampToScreen()
 	{
-		_rect.x = Mathf.Clamp(_rect.x, 0f, Mathf.Max(0f, Screen.width - _rect.width));
-		_rect.y = Mathf.Clamp(_rect.y, 0f, Mathf.Max(0f, Screen.height - _rect.height));
+		_rect.x = Mathf.Clamp(_rect.x, 0f, Mathf.Max(0f, UIScale.W - _rect.width));
+		_rect.y = Mathf.Clamp(_rect.y, 0f, Mathf.Max(0f, UIScale.H - _rect.height));
 	}
 
 	private static void Fill(Rect r, Color color)
@@ -368,15 +368,15 @@ public sealed class DebugResourceWindow : MonoBehaviour
 
 		_titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
 		LevelUpFontTheme.Apply(_titleStyle, true);
-		_titleStyle.normal.textColor = Color.white;
+		_titleStyle.normal.textColor = UITheme.Text;
 
 		_subtitleStyle = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
 		LevelUpFontTheme.Apply(_subtitleStyle, false);
-		_subtitleStyle.normal.textColor = new Color(1f, 1f, 1f, 0.45f);
+		_subtitleStyle.normal.textColor = new Color(UITheme.TextDim.r, UITheme.TextDim.g, UITheme.TextDim.b, 0.9f);
 
 		_nameStyle = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
 		LevelUpFontTheme.Apply(_nameStyle, false);
-		_nameStyle.normal.textColor = Color.white;
+		_nameStyle.normal.textColor = UITheme.Text;
 
 		_valueStyle = new GUIStyle(GUI.skin.label) { fontSize = 30, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleRight };
 		LevelUpFontTheme.Apply(_valueStyle, true);

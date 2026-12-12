@@ -48,4 +48,5 @@ public static class AssetKeys
 
     // ── UI (Art/Sprites/UI) ──
     public const string WaveGaugeSprite = "UI/KtoDUI_1";
+    public const string UIThemeAtlas = "UI/ui_theme"; // 공용 UI 테마 아틀라스(UITheme) — Art/Sprites/UI/Theme/ui_theme.png
 }

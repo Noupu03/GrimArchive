@@ -135,7 +135,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4286611584
-  m_fontColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  m_fontColor: {r: 0.43529412, g: 0.40392157, b: 0.34117648, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -258,14 +258,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.55}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: -1656656877, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -288,9 +288,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Haare.Client.UI.CustomImage
   _image: {fileID: 0}
-  CommonSprite: {fileID: 0}
-  HoveredSprite: {fileID: 0}
-  ClickedSprite: {fileID: 0}
+  CommonSprite: {fileID: -1656656877, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
+  HoveredSprite: {fileID: 1320136922, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
+  ClickedSprite: {fileID: 1382246389, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
   OPTION_ANIMATION: 0
   ANIMATION_SLIDE: 0
   slideDuration: 0.5
@@ -317,8 +317,8 @@ MonoBehaviour:
   ButtonText: {fileID: 0}
   ButtonImage: {fileID: 0}
   INTERACTIABLE: 1
-  OPTION_HOVERIMAGE: 0
-  OPTION_HOVERALPHA: 1
+  OPTION_HOVERIMAGE: 1
+  OPTION_HOVERALPHA: 0
   OPTION_ANIMATION: 0
   HOVERANIMATION: 0
   hoverScale: 1.1
@@ -389,14 +389,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.55}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: -1656656877, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -419,9 +419,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Haare.Client.UI.CustomImage
   _image: {fileID: 0}
-  CommonSprite: {fileID: 0}
-  HoveredSprite: {fileID: 0}
-  ClickedSprite: {fileID: 0}
+  CommonSprite: {fileID: -1656656877, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
+  HoveredSprite: {fileID: 1320136922, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
+  ClickedSprite: {fileID: 1382246389, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
   OPTION_ANIMATION: 0
   ANIMATION_SLIDE: 0
   slideDuration: 0.5
@@ -448,8 +448,8 @@ MonoBehaviour:
   ButtonText: {fileID: 0}
   ButtonImage: {fileID: 0}
   INTERACTIABLE: 1
-  OPTION_HOVERIMAGE: 0
-  OPTION_HOVERALPHA: 1
+  OPTION_HOVERIMAGE: 1
+  OPTION_HOVERALPHA: 0
   OPTION_ANIMATION: 0
   HOVERANIMATION: 0
   hoverScale: 1.1
@@ -535,7 +535,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292928985
-  m_fontColor: {r: 0.851, g: 0.898, b: 0.878, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -761,7 +761,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292928985
-  m_fontColor: {r: 0.851, g: 0.898, b: 0.878, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -911,7 +911,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4290759846
-  m_fontColor: {r: 0.651, g: 0.8, b: 0.749, a: 1}
+  m_fontColor: {r: 0.9019608, g: 0.7607843, b: 0.47843137, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1049,7 +1049,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292928985
-  m_fontColor: {r: 0.851, g: 0.898, b: 0.878, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1185,14 +1185,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.55}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: -1656656877, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1215,9 +1215,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Haare.Client.UI.CustomImage
   _image: {fileID: 0}
-  CommonSprite: {fileID: 0}
-  HoveredSprite: {fileID: 0}
-  ClickedSprite: {fileID: 0}
+  CommonSprite: {fileID: -1656656877, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
+  HoveredSprite: {fileID: 1320136922, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
+  ClickedSprite: {fileID: 1382246389, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
   OPTION_ANIMATION: 0
   ANIMATION_SLIDE: 0
   slideDuration: 0.5
@@ -1244,8 +1244,8 @@ MonoBehaviour:
   ButtonText: {fileID: 0}
   ButtonImage: {fileID: 0}
   INTERACTIABLE: 1
-  OPTION_HOVERIMAGE: 0
-  OPTION_HOVERALPHA: 1
+  OPTION_HOVERIMAGE: 1
+  OPTION_HOVERALPHA: 0
   OPTION_ANIMATION: 0
   HOVERANIMATION: 0
   hoverScale: 1.1
@@ -1313,7 +1313,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.5}
+  m_Color: {r: 0.16470589, g: 0.05882353, b: 0.09019608, a: 0.62}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -1406,7 +1406,7 @@ MonoBehaviour:
   m_fontColor32:
     serializedVersion: 2
     rgba: 4292928985
-  m_fontColor: {r: 0.851, g: 0.898, b: 0.878, a: 1}
+  m_fontColor: {r: 0.9098039, g: 0.8627451, b: 0.7529412, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
@@ -1542,14 +1542,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0, g: 0, b: 0, a: 0.55}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: -1656656877, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1572,9 +1572,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Haare.Client.UI.CustomImage
   _image: {fileID: 0}
-  CommonSprite: {fileID: 0}
-  HoveredSprite: {fileID: 0}
-  ClickedSprite: {fileID: 0}
+  CommonSprite: {fileID: -1656656877, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
+  HoveredSprite: {fileID: 1320136922, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
+  ClickedSprite: {fileID: 1382246389, guid: 636ec42d46828c5479fa7c18f297fbb8, type: 3}
   OPTION_ANIMATION: 0
   ANIMATION_SLIDE: 0
   slideDuration: 0.5
@@ -1601,8 +1601,8 @@ MonoBehaviour:
   ButtonText: {fileID: 0}
   ButtonImage: {fileID: 0}
   INTERACTIABLE: 1
-  OPTION_HOVERIMAGE: 0
-  OPTION_HOVERALPHA: 1
+  OPTION_HOVERIMAGE: 1
+  OPTION_HOVERALPHA: 0
   OPTION_ANIMATION: 0
   HOVERANIMATION: 0
   hoverScale: 1.1

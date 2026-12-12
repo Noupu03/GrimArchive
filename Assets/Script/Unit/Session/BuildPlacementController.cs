@@ -214,8 +214,8 @@ public class BuildPlacementController
         if (cam == null) return false;
         Vector3 world = new Vector3(b.Position.x + b.Footprint.x / 2f, b.Position.y + b.Footprint.y / 2f, 0f) + _buildingManager.GetFloorOffset(b.Position.z);
         Vector3 sp = cam.WorldToScreenPoint(world);
-        float pixelsPerTile = Mathf.Abs(cam.WorldToScreenPoint(world + Vector3.right).x - sp.x);
-        center = new Vector2(sp.x, Screen.height - sp.y);
+        float pixelsPerTile = Mathf.Abs(cam.WorldToScreenPoint(world + Vector3.right).x - sp.x) / UIScale.Factor; // OnGUI 단위
+        center = UIScale.ToGui(sp);
         radius = Mathf.Max(b.Footprint.x, b.Footprint.y) * 0.5f * pixelsPerTile + 30f;
         return true;
     }
@@ -292,8 +292,8 @@ public class BuildPlacementController
     // 이동·건설 미리보기에서 지금 정면 방향을 마우스 옆에 알려 준다.
     private static void DrawFacingHint(int rotation)
     {
-        Vector2 m = GameInputScheme.PointerScreenPos;
-        GUIMenuStyleUtil.DrawCaptionBox(new Vector2(m.x + 130f, Screen.height - m.y + 30f), $"정면 {ConstructionRules.FrontDirectionName(rotation)} · R: 시계 방향 회전", 240f);
+        Vector2 m = UIScale.ToGui(GameInputScheme.PointerScreenPos);
+        GUIMenuStyleUtil.DrawCaptionBox(new Vector2(m.x + 130f, m.y + 30f), $"정면 {ConstructionRules.FrontDirectionName(rotation)} · R: 시계 방향 회전", 240f);
     }
 
     public void Update(Vector3 floorOffset, int currentFloor)

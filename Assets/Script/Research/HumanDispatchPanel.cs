@@ -57,7 +57,7 @@ public sealed class HumanDispatchPanel
 		if (groups.Count == 0)
 		{
 			var card = new Rect(Pad, y, cardW, EmptyCardH);
-			GUIMenuStyleUtil.DrawPanelBox(card);
+			GUIMenuStyleUtil.DrawPanelBox(card, GUIMenuStyleUtil.PanelKind.Inset);
 			GUI.Label(new Rect(card.x + Pad, card.y + 10f, card.width - Pad * 2f, card.height - 14f), "성문 앞에 보이는 출정 대원이 없습니다. 다음 출정부터 확인할 수 있습니다.", _body);
 			y += EmptyCardH + Pad;
 		}
@@ -68,7 +68,7 @@ public sealed class HumanDispatchPanel
 			List<Human> visible = g.Value;
 			float h = GroupCardHeight(visible.Count, perRow);
 			var card = new Rect(Pad, y, cardW, h);
-			GUIMenuStyleUtil.DrawPanelBox(card);
+			GUIMenuStyleUtil.DrawPanelBox(card, GUIMenuStyleUtil.PanelKind.Inset);
 			GUIMenuStyleUtil.DrawClippedLabel(new Rect(card.x + Pad, card.y + 6f, card.width - Pad * 2f, 24f), $"{party.Name} · 임무: {party.Type.ToKorean()} · 성문 앞 {visible.Count}명", _head);
 
 			float bx = card.x + Pad, by = card.y + 36f;
@@ -87,7 +87,7 @@ public sealed class HumanDispatchPanel
 		{
 			string cls = _selected.unitType != null ? _selected.unitType.typeName : _selected.name;
 			var card = new Rect(Pad, y, cardW, DetailCardH);
-			GUIMenuStyleUtil.DrawPanelBox(card);
+			GUIMenuStyleUtil.DrawPanelBox(card, GUIMenuStyleUtil.PanelKind.Inset);
 			GUI.Label(new Rect(card.x + Pad, card.y + 8f, card.width - Pad * 2f, 24f), $"선택한 대원 — 병종: {cls}", _head);
 			GUI.Label(new Rect(card.x + Pad, card.y + 38f, card.width - Pad * 2f, card.height - 44f), "장비: 미정(인류 장비 데이터가 아직 없습니다)\n이번 출정에 없는 전력과 전체 장비·병종 목록은 제공하지 않습니다.", _body);
 		}
@@ -132,7 +132,7 @@ public sealed class HumanDispatchPanel
 	void DrawKind(ref float x, float y, float cardW, float gap, string label, string description, HumanDisruptionKind kind, HumanDisruptionKind planned, bool unlocked, HumanWaveManager wm)
 	{
 		var card = new Rect(x, y, cardW, KindCardH);
-		GUIMenuStyleUtil.DrawPanelBox(card);
+		GUIMenuStyleUtil.DrawPanelBox(card, GUIMenuStyleUtil.PanelKind.Inset);
 		// 출정이 시작됐거나 이미 한 종류를 골랐으면 눌러도 소용없으니 비활성으로 보여 준다(고른 종류는 선택 표시).
 		bool canPress = unlocked && wm.CanUseDisruption && (planned == HumanDisruptionKind.None || planned == kind);
 		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(card.x + 8f, card.y + 8f, card.width - 16f, 30f), label, planned == kind, canPress))
@@ -158,11 +158,11 @@ public sealed class HumanDispatchPanel
 	{
 		if (_body != null) return;
 		_body = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true };
-		_body.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_body);
+		_body.normal.textColor = UITheme.Text; GUIMenuStyleUtil.LockStateColors(_body);
 		_head = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
 		LevelUpFontTheme.Apply(_head, true);
-		_head.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_head);
+		_head.normal.textColor = UITheme.Text; GUIMenuStyleUtil.LockStateColors(_head);
 		_sub = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.UpperLeft, wordWrap = true };
-		_sub.normal.textColor = new Color(0.82f, 0.82f, 0.82f, 1f); GUIMenuStyleUtil.LockStateColors(_sub);
+		_sub.normal.textColor = UITheme.TextDim; GUIMenuStyleUtil.LockStateColors(_sub);
 	}
 }

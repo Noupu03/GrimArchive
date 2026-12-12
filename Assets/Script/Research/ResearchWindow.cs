@@ -84,9 +84,9 @@ public sealed class ResearchWindow : MonoBehaviour
 	public static Rect ComputePanelRect()
 	{
 		float left = BottomMenuBar.FloorPanelRightEdge + 8f;
-		float right = Screen.width - StatusInfoPanel.RightReservedWidth;
+		float right = UIScale.W - StatusInfoPanel.RightReservedWidth;
 		float top = (WaveGaugePanel.Instance != null ? WaveGaugePanel.Instance.GetReservedTopHeight() : 60f) + 6f;
-		float bottom = Screen.height - BottomMenuBar.BottomBarReservedHeight - 8f;
+		float bottom = UIScale.H - BottomMenuBar.BottomBarReservedHeight - 8f;
 		return new Rect(left, top, Mathf.Max(640f, right - left), Mathf.Max(300f, bottom - top));
 	}
 
@@ -104,7 +104,7 @@ public sealed class ResearchWindow : MonoBehaviour
 
 	void OnGUI()
 	{
-		LevelUpFontTheme.ApplyImGuiSkin();
+		UIScale.Begin();
 		if (!_open) return;
 		GUI.depth = -500; // 다른 OnGUI 패널보다 위에 그리고 마우스 입력도 먼저 받는다(알림 -600·자원 조절 창 -1000은 이 창 위에 뜬다)
 		ResourceManager rm = ResourceManager.Instance;
@@ -130,13 +130,12 @@ public sealed class ResearchWindow : MonoBehaviour
 
 		_panel = ComputePanelRect();
 		// 불투명 바탕 — 반투명 패널 박스만 쓰면 뒤의 월드·다른 UI가 비쳐 글자와 섞여 보인다.
-		GUI.color = new Color(0.05f, 0.05f, 0.07f, 1f);
-		GUI.DrawTexture(_panel, Texture2D.whiteTexture);
-		GUI.color = Color.white;
-		GUIMenuStyleUtil.DrawButtonBorder(_panel);
+		GUIMenuStyleUtil.DrawPanelBox(_panel, GUIMenuStyleUtil.PanelKind.Main);
+		// 석재 프레임(두께 12)을 피한 안쪽 영역 — 창 안의 배치는 전부 이 기준이다. 마우스 차단·히트 판정은 바깥 _panel 그대로.
+		var inner = new Rect(_panel.x + 8f, _panel.y + 8f, _panel.width - 16f, _panel.height - 16f);
 
 		// 1행: [연구]·[인류 화면] 탭 · (연구 화면이면) 시설 선택 · 닫기 — 시설을 전환하면 층·카메라와 다음에 예약할 시설이 함께 바뀐다(§3-1).
-		float x = _panel.x + 12f, y = _panel.y + 8f;
+		float x = inner.x + 12f, y = inner.y + 8f;
 		if (humanOk)
 		{
 			if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y, 84f, 28f), "연구", _view == View.Research, hasFacility)) _view = View.Research;
@@ -152,7 +151,7 @@ public sealed class ResearchWindow : MonoBehaviour
 		if (_view == View.Research)
 		{
 			// 시설이 많거나 창이 좁으면 버튼 폭을 줄여 닫기 버튼 앞에서 끝낸다(글자는 …로 잘린다).
-			float facilityBtnW = Mathf.Clamp((_panel.xMax - 108f - x) / facilities.Count - 4f, 70f, 128f);
+			float facilityBtnW = Mathf.Clamp((inner.xMax - 108f - x) / facilities.Count - 4f, 70f, 128f);
 			foreach (BuildingData f in facilities)
 			{
 				string label = $"연구시설 {FacilityNumberOf(f.FacilityId)} · {f.Position.z}층";
@@ -160,22 +159,22 @@ public sealed class ResearchWindow : MonoBehaviour
 				x += facilityBtnW + 4f;
 			}
 		}
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(_panel.xMax - 92f, y, 80f, 28f), "닫기", false)) { CloseWindow(); return; }
+		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(inner.xMax - 92f, y, 80f, 28f), "닫기", false)) { CloseWindow(); return; }
 
 		// 2행: (연구) 네 분류 + 공통/문명 / (인류 화면) 지도·출정 정보·방해
-		float y2 = _panel.y + 44f;
+		float y2 = inner.y + 44f;
 		float bodyY = y2 + 38f;
-		float bodyH = _panel.yMax - bodyY - 8f;
+		float bodyH = inner.yMax - bodyY - 8f;
 		if (_view == View.Human)
 		{
-			_human.DrawTabs(_panel.x + 12f, y2);
-			_human.DrawBody(new Rect(_panel.x + 8f, bodyY, _panel.width - 16f, bodyH));
+			_human.DrawTabs(inner.x + 12f, y2);
+			_human.DrawBody(new Rect(inner.x + 8f, bodyY, inner.width - 16f, bodyH));
 		}
 		else
 		{
 			string civ = world.CivilizationOfFloor(_facility.Position.z);
 			if (civ == null) _civView = false;
-			x = _panel.x + 12f;
+			x = inner.x + 12f;
 			string[] categoryNames = { "유닛", "건물·함정", "운영·경제", "인류 진영" };
 			for (int i = 0; i < categoryNames.Length; i++)
 			{
@@ -187,8 +186,8 @@ public sealed class ResearchWindow : MonoBehaviour
 			x += 94f;
 			if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y2, 190f, 28f), $"문명: {FloorCivilizationTable.DisplayName(civ)}", _civView, civ != null)) { _civView = true; _treeScroll = Vector2.zero; }
 
-			var treeRect = new Rect(_panel.x + 8f, bodyY, _panel.width * 0.68f - 12f, bodyH);
-			var queueRect = new Rect(treeRect.xMax + 8f, bodyY, _panel.xMax - treeRect.xMax - 16f, bodyH);
+			var treeRect = new Rect(inner.x + 8f, bodyY, inner.width * 0.68f - 12f, bodyH);
+			var queueRect = new Rect(treeRect.xMax + 8f, bodyY, inner.xMax - treeRect.xMax - 16f, bodyH);
 			DrawTree(treeRect, rm, bm, ledger, world, civ);
 			DrawQueues(queueRect, rm, bm, ledger, world, facilities);
 		}
@@ -232,9 +231,7 @@ public sealed class ResearchWindow : MonoBehaviour
 			byId[d.ResearchId] = d;
 		}
 
-		GUI.color = new Color(0f, 0f, 0f, 0.35f);
-		GUI.DrawTexture(treeRect, Texture2D.whiteTexture);
-		GUI.color = Color.white;
+		GUIMenuStyleUtil.DrawPanelBox(treeRect, GUIMenuStyleUtil.PanelKind.Inset);
 
 		if (visible.Count == 0)
 		{
@@ -258,7 +255,7 @@ public sealed class ResearchWindow : MonoBehaviour
 			foreach (string pre in ResearchTreeLayout.VisiblePrerequisites(d, byId))
 			{
 				Rect from = CardRect(layout[pre]);
-				Color c = ledger.IsCompleted(pre) ? new Color(0.45f, 0.85f, 0.5f, 0.9f) : new Color(0.7f, 0.7f, 0.7f, 0.7f);
+				Color c = ledger.IsCompleted(pre) ? new Color(UITheme.Success.r, UITheme.Success.g, UITheme.Success.b, 0.95f) : new Color(UITheme.Bronze2.r, UITheme.Bronze2.g, UITheme.Bronze2.b, 0.8f);
 				PlacementGui.Line(new Vector2(from.xMax, from.center.y), new Vector2(to.xMin, to.center.y), c, 2f);
 			}
 		}
@@ -283,15 +280,16 @@ public sealed class ResearchWindow : MonoBehaviour
 
 	void DrawCard(Rect r, ResearchCardInfo info)
 	{
-		Color fill, border = Color.white;
+		// 상태는 색으로 구분한다: 완료=녹, 진행=버건디, 대기=청동, 예약=석재(청동 테두리), 가능=밝은 석재+밝은 청동 테두리, 잠김=어두운 석재.
+		Color fill, border;
 		switch (info.Kind)
 		{
-			case ResearchCardKind.Completed: fill = new Color(0.16f, 0.4f, 0.22f, 0.95f); break;
-			case ResearchCardKind.InProgress: fill = new Color(0.08f, 0.32f, 0.6f, 0.95f); border = GUIMenuStyleUtil.ActiveBorderColor; break;
-			case ResearchCardKind.Waiting: fill = new Color(0.5f, 0.38f, 0.1f, 0.95f); break;
-			case ResearchCardKind.Reserved: fill = new Color(0.14f, 0.26f, 0.45f, 0.95f); break;
-			case ResearchCardKind.Available: fill = new Color(0.22f, 0.22f, 0.28f, 0.95f); border = GUIMenuStyleUtil.ActiveBorderColor; break;
-			default: fill = new Color(0.12f, 0.12f, 0.14f, 0.9f); border = new Color(0.5f, 0.5f, 0.5f, 1f); break;
+			case ResearchCardKind.Completed: fill = new Color(0.14f, 0.24f, 0.15f, 1f); border = UITheme.Success; break;
+			case ResearchCardKind.InProgress: fill = UITheme.Burgundy2; border = UITheme.Bronze4; break;
+			case ResearchCardKind.Waiting: fill = UITheme.Bronze1; border = UITheme.Warning; break;
+			case ResearchCardKind.Reserved: fill = UITheme.Stone6; border = UITheme.Bronze2; break;
+			case ResearchCardKind.Available: fill = UITheme.Stone6; border = UITheme.Bronze4; break;
+			default: fill = UITheme.Stone9; border = UITheme.Stone5; break;
 		}
 		GUI.color = fill;
 		GUI.DrawTexture(r, Texture2D.whiteTexture);
@@ -306,15 +304,15 @@ public sealed class ResearchWindow : MonoBehaviour
 		if (showGauge)
 		{
 			var bar = new Rect(r.x + 6f, r.yMax - 12f, r.width - 12f, 6f);
-			GUI.color = new Color(0f, 0f, 0f, 0.6f);
+			GUI.color = UITheme.Ink;
 			GUI.DrawTexture(bar, Texture2D.whiteTexture);
-			GUI.color = new Color(0.55f, 0.9f, 1f, 1f);
+			GUI.color = UITheme.Bronze3;
 			GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01((float)info.Progress01), bar.height), Texture2D.whiteTexture);
 			GUI.color = Color.white;
 		}
 		if (info.IsNew)
 		{
-			GUI.color = new Color(1f, 0.85f, 0.2f, 1f);
+			GUI.color = UITheme.Bronze4;
 			GUI.DrawTexture(new Rect(r.xMax - 16f, r.y + 7f, 9f, 9f), Texture2D.whiteTexture);
 			GUI.color = Color.white;
 		}
@@ -379,8 +377,8 @@ public sealed class ResearchWindow : MonoBehaviour
 		string text2 = sb.ToString();
 		float w = 360f;
 		float h = _body.CalcHeight(new GUIContent(text2), w - 16f) + 12f;
-		var rect = new Rect(Mathf.Min(mouse.x + 16f, Screen.width - w - 8f), Mathf.Min(mouse.y + 16f, Screen.height - h - 8f), w, h);
-		GUIMenuStyleUtil.DrawPanelBox(rect);
+		var rect = new Rect(Mathf.Min(mouse.x + 16f, UIScale.W - w - 8f), Mathf.Min(mouse.y + 16f, UIScale.H - h - 8f), w, h);
+		GUIMenuStyleUtil.DrawPanelBox(rect, GUIMenuStyleUtil.PanelKind.Thin);
 		GUI.Label(new Rect(rect.x + 8f, rect.y + 6f, rect.width - 16f, rect.height - 8f), text2, _body);
 	}
 
@@ -388,9 +386,7 @@ public sealed class ResearchWindow : MonoBehaviour
 
 	void DrawQueues(Rect rect, ResourceManager rm, BuildingManager bm, GlobalResearchLedger ledger, IResearchWorld world, List<BuildingData> facilities)
 	{
-		GUI.color = new Color(0f, 0f, 0f, 0.35f);
-		GUI.DrawTexture(rect, Texture2D.whiteTexture);
-		GUI.color = Color.white;
+		GUIMenuStyleUtil.DrawPanelBox(rect, GUIMenuStyleUtil.PanelKind.Inset);
 
 		const float RowH = 46f;
 		int rows = 3;
@@ -501,13 +497,13 @@ public sealed class ResearchWindow : MonoBehaviour
 		if (_title != null) return;
 		_title = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
 		LevelUpFontTheme.Apply(_title, true);
-		_title.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_title);
+		_title.normal.textColor = UITheme.Text; GUIMenuStyleUtil.LockStateColors(_title);
 		_cardName = new GUIStyle(GUI.skin.label) { fontSize = 13, fontStyle = FontStyle.Bold, alignment = TextAnchor.UpperLeft, richText = false };
 		LevelUpFontTheme.Apply(_cardName, false);
-		_cardName.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_cardName);
+		_cardName.normal.textColor = UITheme.Text; GUIMenuStyleUtil.LockStateColors(_cardName);
 		_cardSub = new GUIStyle(GUI.skin.label) { fontSize = 12, alignment = TextAnchor.UpperLeft, richText = false };
-		_cardSub.normal.textColor = new Color(0.82f, 0.82f, 0.82f, 1f); GUIMenuStyleUtil.LockStateColors(_cardSub);
+		_cardSub.normal.textColor = UITheme.TextDim; GUIMenuStyleUtil.LockStateColors(_cardSub);
 		_body = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.UpperLeft, wordWrap = true };
-		_body.normal.textColor = Color.white; GUIMenuStyleUtil.LockStateColors(_body);
+		_body.normal.textColor = UITheme.Text; GUIMenuStyleUtil.LockStateColors(_body);
 	}
 }

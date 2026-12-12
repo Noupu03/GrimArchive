@@ -285,7 +285,7 @@ public sealed class HumanMapWindow
 	void DrawLegend(Rect view)
 	{
 		var r = new Rect(view.x + 8f, view.yMax - 44f, 300f, 38f);
-		GUIMenuStyleUtil.DrawPanelBox(r);
+		GUIMenuStyleUtil.DrawPanelBox(r, GUIMenuStyleUtil.PanelKind.Inset);
 		GUI.color = new Color(HumanMapRender.SafeColor.r / 255f, HumanMapRender.SafeColor.g / 255f, HumanMapRender.SafeColor.b / 255f, 1f);
 		GUI.DrawTexture(new Rect(r.x + 8f, r.y + 6f, 12f, 12f), Texture2D.whiteTexture);
 		GUI.color = new Color(HumanMapRender.TerrainOnlyColor.r / 255f, HumanMapRender.TerrainOnlyColor.g / 255f, HumanMapRender.TerrainOnlyColor.b / 255f, 1f);
@@ -319,15 +319,15 @@ public sealed class HumanMapWindow
 			lines.Add("마지막으로 알려진 상태: " + (_selIcon.State == MapObjectState.Disarmed ? "해제됨" : "있음"));
 		}
 
-		float height = 12f + lines.Count * 18f;
+		float height = 22f + lines.Count * 18f; // Thin 프레임(8×2) + 여백
 		var rect = new Rect(view.x + _selPoint.x + 12f, view.y + _selPoint.y + 12f, PopupWidth, height);
 		rect.x = Mathf.Clamp(rect.x, view.x + 4f, view.xMax - PopupWidth - 4f);
 		rect.y = Mathf.Clamp(rect.y, view.y + 4f, view.yMax - height - 4f);
 		_lastPopupRect = rect;
 
-		GUIMenuStyleUtil.DrawPanelBox(rect);
+		GUIMenuStyleUtil.DrawPanelBox(rect, GUIMenuStyleUtil.PanelKind.Thin);
 		for (int i = 0; i < lines.Count; i++)
-			GUI.Label(new Rect(rect.x + 8f, rect.y + 6f + i * 18f, rect.width - 16f, 18f), lines[i], i == 0 ? _smallBold : _small);
+			GUI.Label(new Rect(rect.x + 12f, rect.y + 11f + i * 18f, rect.width - 24f, 18f), lines[i], i == 0 ? _smallBold : _small);
 	}
 
 	void EnsureStyles()

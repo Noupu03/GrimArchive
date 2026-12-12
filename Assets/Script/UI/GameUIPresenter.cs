@@ -15,6 +15,7 @@ public class GameUIPresenter : UIPresenter
     {
         try
         {
+            UICanvasScaleSync.AttachToScene();
             await FadeIn();
 
             // UI 리팩토링(2026-08-20, "모든 UI Haare 프레임워크에 편입") — NoticeCenter/UIManager는
@@ -112,6 +113,7 @@ public class GameUIPresenter : UIPresenter
                 LogHelper.Error(LogHelper.GAME, $"[UI] KeyGuidePanel 로드 실패: {e.Message}");
             }
 
+            UICanvasScaleSync.AttachToScene(); // 늦게 뜬 캔버스까지
             await FadeOut();
         }
         catch (System.Exception ex)

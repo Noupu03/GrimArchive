@@ -88,8 +88,11 @@ public sealed class MinimapPresenter : MonoBehaviour
 	void ComputeLayout()
 	{
 		Vector2 size = MinimapMath.FitSize(_floorW, _floorH, MaxMapSize);
-		_mapRect = new Rect(Screen.width - Margin - size.x, Screen.height - Margin - size.y, size.x, size.y);
-		_panelRect = new Rect(_mapRect.x - 4f, _mapRect.y - TitleHeight, size.x + 8f, size.y + TitleHeight + 4f);
+		// 석재 프레임(두께 12) 안에 제목 줄 + 지도를 앉힌다 — 패널이 화면 오른쪽·아래 여백(Margin)에 붙는다.
+		const float Frame = 12f;
+		var panelSize = new Vector2(size.x + Frame * 2f, size.y + TitleHeight + Frame * 2f);
+		_panelRect = new Rect(UIScale.W - Margin - panelSize.x, UIScale.H - Margin - panelSize.y, panelSize.x, panelSize.y);
+		_mapRect = new Rect(_panelRect.x + Frame, _panelRect.y + Frame + TitleHeight, size.x, size.y);
 	}
 
 	// ─────────────────────────── 캐시 재구성 ───────────────────────────
@@ -195,7 +198,7 @@ public sealed class MinimapPresenter : MonoBehaviour
 
 	void OnGUI()
 	{
-		LevelUpFontTheme.ApplyImGuiSkin();
+		UIScale.Begin();
 		if (!_visible || _tex == null) return;
 		Event e = Event.current;
 
@@ -219,10 +222,10 @@ public sealed class MinimapPresenter : MonoBehaviour
 
 		if (e.type != EventType.Repaint) return;
 
-		GUIMenuStyleUtil.DrawPanelBox(_panelRect);
+		GUIMenuStyleUtil.DrawPanelBox(_panelRect, GUIMenuStyleUtil.PanelKind.Main);
 		if (_title == null) { _title = new GUIStyle(GUI.skin.label) { fontSize = 12, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft }; LevelUpFontTheme.Apply(_title, true); GUIMenuStyleUtil.LockStateColors(_title); }
 		int floor = CameraController.Instance.CurrentFloor;
-		GUI.Label(new Rect(_panelRect.x + 6f, _panelRect.y, _panelRect.width - 12f, TitleHeight), floor == 0 ? "미니맵 · 던전입구" : $"미니맵 · {floor}층", _title);
+		GUI.Label(new Rect(_panelRect.x + 14f, _panelRect.y + 12f, _panelRect.width - 28f, TitleHeight), floor == 0 ? "미니맵 · 던전입구" : $"미니맵 · {floor}층", _title);
 
 		GUI.DrawTexture(_mapRect, _tex, ScaleMode.StretchToFill);
 

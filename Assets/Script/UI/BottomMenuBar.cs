@@ -63,9 +63,15 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         _resourceWindow = gameObject.GetComponent<DebugResourceWindow>();
         if (_resourceWindow == null)
             _resourceWindow = gameObject.AddComponent<DebugResourceWindow>();
+
+        // debug "UI 스타일 갤러리" — 새 UI 스킨의 기준 화면. 같은 방식으로 런타임에 붙인다.
+        _styleGallery = gameObject.GetComponent<UIStyleGallery>();
+        if (_styleGallery == null)
+            _styleGallery = gameObject.AddComponent<UIStyleGallery>();
     }
 
     private DebugResourceWindow _resourceWindow;
+    private UIStyleGallery _styleGallery;
 
     public void OpenPanel()
     {
@@ -116,6 +122,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         if (GUIMouseUtil.IsMouseOverRect(GetBarRect())) return true;
         if (GUIMouseUtil.IsMouseOverRect(GetFloorPanelRect())) return true;
         if (_resourceWindow != null && _resourceWindow.IsMouseOver()) return true;
+        if (_styleGallery != null && _styleGallery.IsMouseOver()) return true;
         if (ResearchWindow.IsMouseOverWindow()) return true; // 연구 창 위 입력이 월드 클릭으로 새지 않게
         if (CodexWindow.IsMouseOverWindow()) return true;
         if (MinimapPresenter.IsMouseOverMinimap()) return true; // 미니맵 위 입력이 월드 클릭(선택·이동 명령)으로 새지 않게
@@ -138,13 +145,13 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
     {
         int buttonCount = BarButtonCount;
         float width = buttonCount * BarButtonWidth + (buttonCount - 1) * BarGap;
-        return new Rect(BarMarginX, Screen.height - BarMarginY - BarHeight, width, BarHeight);
+        return new Rect(BarMarginX, UIScale.H - BarMarginY - BarHeight, width, BarHeight);
     }
 
     // 열 하나가 세로로 쌓을 수 있는 최대 행 수 — 넘으면 DrawVerticalSubmenu가 옆 열로 넘겨서 그린다.
     private int GetMaxSubmenuRows()
     {
-        float barY = Screen.height - BarMarginY - BarHeight;
+        float barY = UIScale.H - BarMarginY - BarHeight;
         const float topMargin = 10f;
         float maxHeight = barY - SubmenuBottomGap - topMargin;
         if (maxHeight <= 0f) return 1;
@@ -196,7 +203,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         }
         if (totalColumns == 0) return new Rect(0, 0, 0, 0);
 
-        float barY = Screen.height - BarMarginY - BarHeight;
+        float barY = UIScale.H - BarMarginY - BarHeight;
         float height = rowsUsed * SubmenuButtonHeight + Mathf.Max(0, rowsUsed - 1) * SubmenuGap;
         float width = totalColumns * SubmenuButtonWidth + Mathf.Max(0, totalColumns - 1) * SubmenuColumnGap;
         return new Rect(BarMarginX, barY - SubmenuBottomGap - height, width, height);
@@ -204,7 +211,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
 
     private void OnGUI()
     {
-        LevelUpFontTheme.ApplyImGuiSkin();
+        UIScale.Begin();
         DrawBar();
         DrawSubmenu();
         // DrawFloorPanel()은 FloorPanelOverlay(더 이른 실행 순서)가 대신 호출한다 — 겹칠 때 다른 UI가 층 패널을 덮도록.
@@ -307,36 +314,15 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
 
             if (item.isHeader)
             {
-                Color prevColor = GUI.color;
-                GUI.color = Color.white;
-                GUI.Label(rect, item.label, HeaderStyle);
-                GUI.color = prevColor;
+                // 주제 구분 헤더 — 버건디 제목판 위에 글자를 얹는다(클릭 불가).
+                UITheme.DrawSlice(rect, UISlice.PanelHeader);
+                GUIMenuStyleUtil.DrawFittedLabel(rect, item.label);
             }
             else
             {
                 if (GUIMenuStyleUtil.DrawFlatButton(rect, item.label, item.active, item.interactable))
                     item.onClick?.Invoke();
             }
-        }
-    }
-
-    private GUIStyle _headerStyle;
-    private GUIStyle HeaderStyle
-    {
-        get
-        {
-            if (_headerStyle == null)
-            {
-                _headerStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontSize = GUIMenuStyleUtil.ButtonFontSize,
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter,
-                };
-                LevelUpFontTheme.Apply(_headerStyle, true);
-                GUIMenuStyleUtil.LockStateColors(_headerStyle);
-            }
-            return _headerStyle;
         }
     }
 
@@ -447,7 +433,7 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         if (revealedCount == 0) return new Rect(0f, 0f, 0f, 0f);
 
         float height = revealedCount * FloorPanelButtonHeight + (revealedCount - 1) * FloorPanelGap;
-        float y = (Screen.height - height) * 0.5f;
+        float y = (UIScale.H - height) * 0.5f;
         return new Rect(BarMarginX, y, FloorPanelButtonWidth, height);
     }
 
@@ -475,8 +461,8 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         Rect panelRect = GetFloorPanelRect();
         if (panelRect.height <= 0f) return;
 
-        // 다른 UI와 실제로 겹치면 이번 프레임엔 그리지 않는다 — DebugInfoPanel(uGUI Canvas)은 OnGUI보다
-        // 먼저 그려지는 별개 렌더 패스라 실행 순서만으로는 못 가릴 수 있어 겹치는 쪽이 양보한다.
+        // 다른 UI와 실제로 겹치면 이번 프레임엔 그리지 않는다 — OnGUI 패널끼리는 실행 순서로 덮이는 쪽이 보장되지 않아
+        // 겹치는 쪽이 양보한다(정보창은 순수 IMGUI이지만 같은 방식을 유지).
         if (DebugInfoPanel.Instance != null && DebugInfoPanel.Instance.TryGetVisibleInfoBoxRect(out Rect infoRect) && panelRect.Overlaps(infoRect))
             return;
         if (BuildingControlPanel.Instance != null && BuildingControlPanel.Instance.TryGetVisibleRect(out Rect buildRect) && panelRect.Overlaps(buildRect))
@@ -664,6 +650,10 @@ public class BottomMenuBar : MonoRoutine, ICustomPanel
         bool open = _resourceWindow != null && _resourceWindow.IsOpen;
         items.Add(new SubmenuItem(open ? "■ 자원 조절 창 (열림)" : "□ 자원 조절 창 (닫힘)", open, _resourceWindow != null, () => _resourceWindow.Toggle()));
         items.Add(SubmenuItem.Header("자원"));
+
+        bool galleryOpen = _styleGallery != null && _styleGallery.IsOpen;
+        items.Add(new SubmenuItem(galleryOpen ? "■ UI 스타일 갤러리 (열림)" : "□ UI 스타일 갤러리 (닫힘)", galleryOpen, _styleGallery != null, () => _styleGallery.Toggle()));
+        items.Add(SubmenuItem.Header("UI 스킨"));
         return items;
     }
 

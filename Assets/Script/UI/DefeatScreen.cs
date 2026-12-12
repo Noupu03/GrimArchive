@@ -25,11 +25,9 @@ public class DefeatScreen : MonoBehaviour
     // InputManager가 패배 중에는 월드 입력·일시정지 토글·ESC를 모두 막는다.
     public static bool IsShown { get; private set; }
 
-    private static readonly Color DimColor = new Color(0.15f, 0.02f, 0.02f, 0.75f);
-    private static readonly Color TitleColor = new Color(0.95f, 0.25f, 0.25f, 1f);
-    private static readonly Color BodyColor = new Color(0.9f, 0.9f, 0.9f, 1f);
-    private static readonly Color ButtonColor = GUIMenuStyleUtil.InactiveColor;
-    private static readonly Color ButtonHoverColor = GUIMenuStyleUtil.ActiveColor;
+    private static readonly Color DimColor = new Color(UITheme.Burgundy0.r, UITheme.Burgundy0.g, UITheme.Burgundy0.b, 0.82f);
+    private static readonly Color TitleColor = UITheme.Danger;
+    private static readonly Color BodyColor = UITheme.Text;
 
     private DefeatSummary _summary;
     private GameSession _session;
@@ -69,25 +67,28 @@ public class DefeatScreen : MonoBehaviour
 
     private void OnGUI()
     {
-        LevelUpFontTheme.ApplyImGuiSkin();
+        UIScale.Begin();
         GUI.depth = -10000; // 가장 앞 — 다른 OnGUI 패널보다 먼저 마우스 이벤트를 받는다.
 
         float t = Time.unscaledTime - _shownAt;
         float alpha = DefeatMath.FadeAlpha(t);
-        float scale = Mathf.Max(0.75f, Screen.height / 1080f);
+        const float scale = 1f; // 배율은 UIScale이 처리한다
         EnsureStyles(scale);
 
         Color prevColor = GUI.color;
 
         GUI.color = new Color(DimColor.r, DimColor.g, DimColor.b, DimColor.a * alpha);
-        GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(0f, 0f, UIScale.W, UIScale.H), Texture2D.whiteTexture);
 
         // rythoom은 Dim과 패널을 한 루트의 알파로 같이 페이드한다.
         GUI.color = new Color(1f, 1f, 1f, alpha);
 
         float panelWidth = 640f * scale;
-        float x = (Screen.width - panelWidth) * 0.5f;
-        float y = Screen.height * 0.5f - 210f * scale;
+        float x = (UIScale.W - panelWidth) * 0.5f;
+        float y = UIScale.H * 0.5f - 210f * scale;
+
+        // 글자 뒤의 석재 판 — 딤과 같이 페이드한다(알파는 위에서 GUI.color로 줬다).
+        UITheme.DrawSlice(new Rect(x - 48f * scale, y - 24f * scale, panelWidth + 96f * scale, 448f * scale), UISlice.PanelMain);
 
         _titleStyle.normal.textColor = TitleColor;
         GUI.Label(new Rect(x, y, panelWidth, 80f * scale), "패배", _titleStyle);
@@ -120,12 +121,9 @@ public class DefeatScreen : MonoBehaviour
 
         Event e = Event.current;
         bool hover = e != null && rect.Contains(e.mousePosition);
-        Color fill = hover ? ButtonHoverColor : ButtonColor;
 
-        GUI.color = new Color(fill.r, fill.g, fill.b, fill.a * buttonAlpha);
-        GUI.DrawTexture(rect, Texture2D.whiteTexture);
         GUI.color = new Color(1f, 1f, 1f, buttonAlpha);
-        GUIMenuStyleUtil.DrawButtonBorder(rect);
+        UITheme.DrawSlice(rect, UITheme.ButtonSliceFor(false, true, hover, hover && GUIUtility.hotControl != 0, false));
 
         if (GUI.Button(rect, "타이틀로 이동", _buttonStyle) && !_leaving)
         {
@@ -148,9 +146,9 @@ public class DefeatScreen : MonoBehaviour
         GUIMenuStyleUtil.LockStateColors(_bodyStyle);
         _buttonStyle = new GUIStyle(GUIStyle.none) { fontSize = Mathf.RoundToInt(24f * scale), fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
         LevelUpFontTheme.Apply(_buttonStyle, false);
-        _buttonStyle.normal.textColor = Color.white;
-        _buttonStyle.hover.textColor = Color.white;
-        _buttonStyle.active.textColor = Color.white;
-        _buttonStyle.focused.textColor = Color.white;
+        _buttonStyle.normal.textColor = UITheme.Text;
+        _buttonStyle.hover.textColor = UITheme.Text;
+        _buttonStyle.active.textColor = UITheme.Text;
+        _buttonStyle.focused.textColor = UITheme.Text;
     }
 }

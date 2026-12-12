@@ -120,10 +120,10 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
     }
 
     // 시설·문은 작업자 목록 행이 들어가므로 넓게, 방·그 밖의 오브젝트는 좁게 연다.
-    private const int NarrowWidth = 320;
-    private const int WideWidth = 380;
+    private const int NarrowWidth = 332;
+    private const int WideWidth = 392;
     private const float MinPanelHeight = 96f;
-    private const float PanelPaddingY = 8f;
+    private const float PanelPaddingY = 14f;
     private const float HeaderHeight = 24f;
     private const float FitSlack = 12f; // 내용이 딱 맞을 때 스크롤바가 깜빡이지 않게 둔 여유
     private const string StackId = "BuildingControl";
@@ -137,10 +137,10 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
     {
         float width = PanelWidth;
         float reserved = BottomLeftPanelStack.GetReservedBottomHeight();
-        float maxHeight = Mathf.Max(MinPanelHeight, Screen.height * 0.7f - reserved);
+        float maxHeight = Mathf.Max(MinPanelHeight, UIScale.H * 0.7f - reserved);
         float height = Mathf.Clamp(_contentHeight + HeaderHeight + PanelPaddingY * 2f + FitSlack, MinPanelHeight, maxHeight);
         float x = BottomLeftPanelStack.Report(StackId, HasContent, width);
-        return new Rect(x, Screen.height - height - reserved, width, height);
+        return new Rect(x, UIScale.H - height - reserved, width, height);
     }
 
     public bool IsMouseOverPanel()
@@ -159,13 +159,13 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
 
     private void OnGUI()
     {
-        LevelUpFontTheme.ApplyImGuiSkin();
+        UIScale.Begin();
         if (!HasContent) return;
 
         Rect rect = GetPanelRect();
-        GUIMenuStyleUtil.DrawPanelBox(rect);
+        GUIMenuStyleUtil.DrawPanelBox(rect, GUIMenuStyleUtil.PanelKind.Main);
 
-        GUILayout.BeginArea(new Rect(rect.x + 12f, rect.y + PanelPaddingY, rect.width - 24f, rect.height - PanelPaddingY * 2f));
+        GUILayout.BeginArea(new Rect(rect.x + 18f, rect.y + PanelPaddingY, rect.width - 36f, rect.height - PanelPaddingY * 2f));
         DrawHeader();
 
         _scrollPos = GUILayout.BeginScrollView(_scrollPos, false, false, GUIStyle.none, GUI.skin.verticalScrollbar);

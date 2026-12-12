@@ -9,8 +9,7 @@ public static class GUIMouseUtil
     {
         if (!GameInputScheme.PointerAvailable) return false;
         Vector2 screenPos = GameInputScheme.PointerScreenPos;
-        Vector2 guiPos = new Vector2(screenPos.x, Screen.height - screenPos.y);
-        return rect.Contains(guiPos);
+        return rect.Contains(UIScale.ToGui(screenPos)); // rect는 배율이 적용된 OnGUI 좌표
     }
 
     // 배치 모드 컨트롤러(BuildPlacementController/ObjectPlacementController)와 InputManager의 드래그

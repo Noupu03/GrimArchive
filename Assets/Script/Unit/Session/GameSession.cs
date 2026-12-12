@@ -222,7 +222,8 @@ public class GameSession : NativeRoutine, IOffenseQuery
                 _doorSystem.LoadAssetsAsync(),
                 _fogOfWarSystem.LoadAssetsAsync(),
                 CodexCatalog.LoadAsync().AsUniTask(),
-                VFXManager.PreloadAsync());
+                VFXManager.PreloadAsync(),
+                UITheme.LoadAsync());
 
             TextAsset mapTextAsset = await GameAssets.LoadAsync<TextAsset>(AssetKeys.Map);
             string mapJson = mapTextAsset != null ? mapTextAsset.text : null;

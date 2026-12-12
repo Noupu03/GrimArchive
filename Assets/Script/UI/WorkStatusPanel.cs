@@ -11,9 +11,9 @@ public class WorkStatusPanel : MonoBehaviour
 	public bool IsOpen { get; private set; }
 
 	private const string StackId = "WorkStatus";
-	private const int PanelWidth = 380;
+	private const int PanelWidth = 392;
 	private const float MinPanelHeight = 110f;
-	private const float PanelPaddingY = 8f;
+	private const float PanelPaddingY = 14f;
 	private const float HeaderHeight = 24f;
 	private const float FitSlack = 12f; // 내용이 딱 맞을 때 스크롤바가 깜빡이지 않게 둔 여유
 
@@ -49,17 +49,17 @@ public class WorkStatusPanel : MonoBehaviour
 	private Rect GetRect()
 	{
 		float reserved = BottomLeftPanelStack.GetReservedBottomHeight();
-		float maxHeight = Mathf.Max(MinPanelHeight, Screen.height * 0.7f - reserved);
+		float maxHeight = Mathf.Max(MinPanelHeight, UIScale.H * 0.7f - reserved);
 		float height = Mathf.Clamp(_contentHeight + HeaderHeight + PanelPaddingY * 2f + FitSlack, MinPanelHeight, maxHeight);
 		float x = BottomLeftPanelStack.Report(StackId, IsOpen, PanelWidth);
-		return new Rect(x, Screen.height - height - reserved, PanelWidth, height);
+		return new Rect(x, UIScale.H - height - reserved, PanelWidth, height);
 	}
 
 	public bool IsMouseOverPanel() => IsOpen && GUIMouseUtil.IsMouseOverRect(GetRect());
 
 	private void OnGUI()
 	{
-		LevelUpFontTheme.ApplyImGuiSkin();
+		UIScale.Begin();
 		if (!IsOpen) return;
 
 		// 행 목록은 0.25초마다만 다시 만든다(OnGUI는 프레임당 여러 번 불린다).
@@ -71,8 +71,8 @@ public class WorkStatusPanel : MonoBehaviour
 		}
 
 		Rect rect = GetRect();
-		GUIMenuStyleUtil.DrawPanelBox(rect);
-		GUILayout.BeginArea(new Rect(rect.x + 12f, rect.y + PanelPaddingY, rect.width - 24f, rect.height - PanelPaddingY * 2f));
+		GUIMenuStyleUtil.DrawPanelBox(rect, GUIMenuStyleUtil.PanelKind.Main);
+		GUILayout.BeginArea(new Rect(rect.x + 18f, rect.y + PanelPaddingY, rect.width - 36f, rect.height - PanelPaddingY * 2f));
 
 		DrawHeader();
 

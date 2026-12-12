@@ -37,11 +37,11 @@ public class NoticeCenter : MonoRoutine, ICustomPanel
     }
 
     // 카테고리 구분 없이 쓰는 기본색 — 일반 정보성 알림.
-    public static readonly Color InfoColor = new Color(0.85f, 0.85f, 0.9f, 1f);
+    public static readonly Color InfoColor = UITheme.TextDim;
     // 목표/진행 알림류 — 노란 강조색.
-    public static readonly Color QuestCompleteColor = new Color(1f, 0.85f, 0.25f, 1f);
+    public static readonly Color QuestCompleteColor = UITheme.Bronze4;
     // 위험/경고성(웨이브 임박 등) — 붉은 계열.
-    public static readonly Color WarningColor = new Color(0.95f, 0.35f, 0.3f, 1f);
+    public static readonly Color WarningColor = UITheme.Danger;
 
     private const float DefaultDurationSeconds = 4f;
     // 고정형 알림(PushFixed)의 "지속시간" — ClearFixed(key)로만 사라지므로 충분히 긴 값(하루)을 둔다.
@@ -63,10 +63,8 @@ public class NoticeCenter : MonoRoutine, ICustomPanel
     // 늘어난 박스 안에서 텍스트 위/아래 여백으로 쓴다.
     private const float BoxVerticalPadding = 14f;
     private const float AccentBarWidth = 6f;
-    private const float BorderWidth = 2f;
     private const int FontSize = 19;
-    private static readonly Color BoxBackgroundColor = new Color(0.04f, 0.04f, 0.06f, 0.92f);
-    private static readonly Color TextColor = Color.white;
+    private static readonly Color TextColor = UITheme.Text;
 
     private readonly List<Notice> _notices = new List<Notice>();
 
@@ -137,11 +135,11 @@ public class NoticeCenter : MonoRoutine, ICustomPanel
 
     private void OnGUI()
     {
-        LevelUpFontTheme.ApplyImGuiSkin();
+        UIScale.Begin();
         if (_notices.Count == 0) return;
         GUI.depth = -600; // 연구 창(-500) 같은 큰 창 위에도 알림이 보이게 — 창 안의 실패 사유가 가려지지 않는다.
 
-        float x = (Screen.width - BoxWidth) / 2f;
+        float x = (UIScale.W - BoxWidth) / 2f;
         float y = TopMargin;
         Color prevColor = GUI.color;
 
@@ -169,16 +167,18 @@ public class NoticeCenter : MonoRoutine, ICustomPanel
 
             Rect rect = new Rect(x, y, BoxWidth, boxHeight);
 
-            GUI.color = BoxBackgroundColor * new Color(1f, 1f, 1f, alpha);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
+            // 석재 툴팁 프레임 + 종류색 띠(프레임 안쪽 왼쪽) — 프레임이 페이드와 함께 투명해지도록 알파는 GUI.color로 준다.
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            UITheme.DrawSlice(rect, UISlice.Tooltip);
 
+            float frame = UITheme.TexelGui * 3f;
             GUI.color = notice.AccentColor * new Color(1f, 1f, 1f, alpha);
-            DrawRectBorder(rect, BorderWidth);
-            GUI.DrawTexture(new Rect(rect.x, rect.y, AccentBarWidth, rect.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(rect.x + frame, rect.y + frame, AccentBarWidth, rect.height - frame * 2f), Texture2D.whiteTexture);
+            GUI.color = Color.white; // 글자는 종류색에 곱해지지 않게(알파는 아래 글자색에 넣는다)
 
             style.normal.textColor = TextColor * new Color(1f, 1f, 1f, alpha);
             GUIMenuStyleUtil.LockStateColors(style); // 마우스를 올려도 글자색이 변하지 않게
-            GUI.Label(new Rect(rect.x + AccentBarWidth + 12f, rect.y, textAreaWidth, rect.height), notice.Text, style);
+            GUI.Label(new Rect(rect.x + frame + AccentBarWidth + 10f, rect.y, textAreaWidth, rect.height), notice.Text, style);
 
             y += boxHeight + BoxGap;
         }

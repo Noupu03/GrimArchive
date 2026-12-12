@@ -5,9 +5,10 @@ using VContainer;
 using Haare.Client.Routine;
 using Haare.Client.UI;
 
-// UIManager.OnGUI()의 DrawTopRightUI()/DrawSelectedUnitInfo()를 대체하는 Haare UGUI 패널(프리팹은
-// Assets/Editor/Disposable/UI/HaareUISetup.cs로 생성/배선) — 시야/전파 시각화 토글과 맵 저장/불러오기 버튼은 BottomMenuBar
+// UIManager.OnGUI()의 DrawTopRightUI()/DrawSelectedUnitInfo()를 대체하는 패널 — 시야/전파 시각화 토글과 맵 저장/불러오기 버튼은 BottomMenuBar
 // debug 서브탭으로 옮겨져 이 패널은 선택 유닛 정보만 담당한다. 마우스 휠 줌은 CameraController 전담이므로 건드리지 말 것.
+// 2026-12-12 UI 개편: 정보 박스와 글자를 순수 IMGUI(석재 프레임+글자 자동 축소)로 그린다. 프리팹(Haare가 로드하는 껍데기)은 그대로 두고,
+// 안의 uGUI InfoBox는 크기만 한 번 읽은 뒤 꺼 둔다 — 그래서 배율·스킨이 다른 OnGUI 패널과 한 방식이다.
 [PanelAttribute("Prefabs/DebugInfoPanel")]
 public class DebugInfoPanel : MonoRoutine, ICustomPanel
 {
@@ -18,11 +19,14 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
     // 물어볼 때 쓴다(안 그러면 정보창 클릭이 월드 클릭으로도 처리돼 선택이 풀린다).
     public static DebugInfoPanel Instance { get; private set; }
 
+    // 프리팹의 uGUI 박스 — 크기를 한 번 읽고 꺼 둔다(위 주석). 필드는 프리팹 직렬화 호환용으로 남긴다.
     [SerializeField] private CustomText selectedUnitInfoText;
-    // 이 박스(InfoBox)의 RectTransform을 들고 있다가, 하단 메뉴 바가 차지하는 높이
-    // (BottomMenuBar.GetReservedBottomLeftHeight, 서브메뉴 열림에 따라 매 프레임 바뀜)만큼 매 프레임
-    // 위로 밀어 올려서 겹치지 않게 한다.
     [SerializeField] private RectTransform infoBoxRect;
+
+    private Vector2 _boxSize = new Vector2(360f, 360f);
+    private bool _legacyBoxHidden;
+    private float _stackX, _stackBottom;
+    private string _infoText = "";
 
     private InputManager _inputManager;
 
@@ -61,19 +65,34 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
     public bool TryGetVisibleInfoBoxRect(out Rect rect)
     {
         rect = default;
-        if (infoBoxRect == null || _inputManager == null || _inputManager.selectedUnits.Count == 0) return false;
-        if (!infoBoxRect.gameObject.activeInHierarchy) return false;
+        if (_inputManager == null || _inputManager.selectedUnits.Count == 0) return false;
 
+        Rect box = BoxRect();
         bool tabsVisible = _inputManager.selectedUnits.Count == 1;
         float extraTop = tabsVisible ? (TabHeight + TabGap) : 0f;
-
-        float left = infoBoxRect.anchoredPosition.x;
-        float width = infoBoxRect.sizeDelta.x;
-        float height = infoBoxRect.sizeDelta.y + extraTop;
-        float top = Screen.height - (infoBoxRect.anchoredPosition.y + infoBoxRect.sizeDelta.y + extraTop);
-
-        rect = new Rect(left, top, width, height);
+        rect = new Rect(box.x, box.y - extraTop, box.width, box.height + extraTop);
         return true;
+    }
+
+    // 정보 박스 자체(탭 제외)의 OnGUI 좌표 — 좌하단 스택이 정한 X와 하단 바가 차지한 높이만큼 위에 앉는다.
+    private Rect BoxRect()
+    {
+        HideLegacyBox();
+        return new Rect(_stackX, UIScale.H - _stackBottom - _boxSize.y, _boxSize.x, _boxSize.y);
+    }
+
+    // 프리팹의 uGUI 박스가 크기 기준이다. 한 번 읽은 뒤 박스와 글자를 꺼서 IMGUI 그림과 겹치지 않게 한다.
+    private void HideLegacyBox()
+    {
+        if (_legacyBoxHidden) return;
+        _legacyBoxHidden = true;
+        if (infoBoxRect != null)
+        {
+            Vector2 size = infoBoxRect.sizeDelta;
+            if (size.x > 0f && size.y > 0f) _boxSize = size;
+            infoBoxRect.gameObject.SetActive(false);
+        }
+        if (selectedUnitInfoText != null) selectedUnitInfoText.gameObject.SetActive(false);
     }
 
     public void OpenPanel()
@@ -107,9 +126,6 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
             _lastSelectedUnit = currentFirst;
             RefreshSelectedUnitInfo();
         }
-
-        // InfoBox는 선택된 유닛이 있을 때만 보이게 한다(예전엔 OpenPanel() 이후 항상 SetActive(true)).
-        if (infoBoxRect != null) infoBoxRect.gameObject.SetActive(currentCount > 0);
     }
 
     protected override void UpdateProcess()
@@ -123,33 +139,64 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
     // 기반이라 다른 패널이 새로 나타나도 이 박스가 이미 떠 있었다면 위치가 바뀌지 않는다.
     private void RepositionInfoBoxAboveBottomMenu()
     {
-        if (infoBoxRect == null) return;
-
+        HideLegacyBox();
         bool visible = _inputManager != null && _inputManager.selectedUnits.Count > 0;
-        float x = BottomLeftPanelStack.Report(StackId, visible, infoBoxRect.sizeDelta.x);
-        infoBoxRect.anchoredPosition = new Vector2(x, BottomLeftPanelStack.GetReservedBottomHeight());
+        _stackX = BottomLeftPanelStack.Report(StackId, visible, _boxSize.x);
+        _stackBottom = BottomLeftPanelStack.GetReservedBottomHeight();
     }
 
     private void OnGUI()
     {
-        LevelUpFontTheme.ApplyImGuiSkin();
-        DrawInfoBoxBorder();
-        DrawInfoTabs();
-        DrawEvolutionActionOverlay();
+        UIScale.Begin();
+        if (_inputManager == null || _inputManager.selectedUnits.Count == 0) return;
+        Rect box = BoxRect();
+        DrawInfoBox(box);
+        DrawInfoTabs(box);
+        DrawEvolutionActionOverlay(box);
     }
 
-    // infoBoxRect는 uGUI Image라 GUIMenuStyleUtil을 직접 못 쓰지만, anchoredPosition/sizeDelta를
-    // OnGUI 화면 좌표로 변환해 그 위에 테두리만 겹쳐 그려 하단 메뉴 바와 같은 스타일로 통일한다.
-    private void DrawInfoBoxBorder()
+    // 석재 프레임 + 정보 글자. 글자는 박스에 들어가는 가장 큰 크기(18→10)로 자동 축소한다(예전 TMP 오토사이징과 같은 의도).
+    private const int InfoFontMax = 18;
+    private const int InfoFontMin = 10;
+    private const float FramePad = 18f; // 프레임 두께 12 + 여유
+    private const float FrameTop = 14f;
+    private GUIStyle _infoStyle;
+    private string _fitText;
+    private float _fitW, _fitH;
+    private int _fitSize = 14;
+
+    private void DrawInfoBox(Rect box)
     {
-        if (infoBoxRect == null || !infoBoxRect.gameObject.activeInHierarchy) return;
+        GUIMenuStyleUtil.DrawPanelBox(box, GUIMenuStyleUtil.PanelKind.Main);
 
-        float left = infoBoxRect.anchoredPosition.x;
-        float width = infoBoxRect.sizeDelta.x;
-        float height = infoBoxRect.sizeDelta.y;
-        float top = Screen.height - (infoBoxRect.anchoredPosition.y + height);
+        float bottomReserve = ShowEvolutionButton(out _) ? EvolutionButtonHeight + 8f : 0f;
+        var textRect = new Rect(box.x + FramePad, box.y + FrameTop, box.width - FramePad * 2f, box.height - FrameTop * 2f - bottomReserve);
 
-        GUIMenuStyleUtil.DrawButtonBorder(new Rect(left, top, width, height));
+        if (_infoStyle == null)
+        {
+            _infoStyle = new GUIStyle(GUI.skin.label) { richText = true, wordWrap = true, alignment = TextAnchor.UpperLeft, clipping = TextClipping.Clip };
+            LevelUpFontTheme.Apply(_infoStyle, false);
+            _infoStyle.normal.textColor = UITheme.Text;
+            GUIMenuStyleUtil.LockStateColors(_infoStyle);
+        }
+
+        // 글자 폭 측정은 그릴 때(Repaint)만 — 글자·칸이 바뀔 때만 다시 맞추고, 그 밖의 이벤트는 마지막 크기를 쓴다.
+        if (Event.current.type == EventType.Repaint
+            && (!ReferenceEquals(_fitText, _infoText) || !Mathf.Approximately(_fitW, textRect.width) || !Mathf.Approximately(_fitH, textRect.height)))
+        {
+            _fitText = _infoText;
+            _fitW = textRect.width;
+            _fitH = textRect.height;
+            var content = new GUIContent(_infoText);
+            _fitSize = InfoFontMin;
+            for (int size = InfoFontMax; size >= InfoFontMin; size--)
+            {
+                _infoStyle.fontSize = size;
+                if (_infoStyle.CalcHeight(content, textRect.width) <= textRect.height) { _fitSize = size; break; }
+            }
+        }
+        _infoStyle.fontSize = _fitSize;
+        GUI.Label(textRect, _infoText, _infoStyle);
     }
 
     // 정보 박스 바로 위에 탭 버튼 4개를 그린다. 유닛을 정확히 1기 선택했을 때만 의미가 있다.
@@ -158,14 +205,13 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
     private const float TabGap = 6f;
     private const int TabCount = 4;
 
-    private void DrawInfoTabs()
+    private void DrawInfoTabs(Rect box)
     {
-        if (infoBoxRect == null || _inputManager == null || _inputManager.selectedUnits.Count != 1) return;
+        if (_inputManager == null || _inputManager.selectedUnits.Count != 1) return;
 
-        float boxX = infoBoxRect.anchoredPosition.x;
-        float boxWidth = infoBoxRect.sizeDelta.x;
-        float boxTopY = Screen.height - (infoBoxRect.anchoredPosition.y + infoBoxRect.sizeDelta.y);
-        float y = boxTopY - TabHeight - TabGap;
+        float boxX = box.x;
+        float boxWidth = box.width;
+        float y = box.y - TabHeight - TabGap;
         float tabWidth = (boxWidth - (TabCount - 1) * TabGap) / TabCount;
 
         DrawInfoTabButton(boxX, y, tabWidth, TabHeight, "기본 정보", InfoTab.Basic);
@@ -175,18 +221,20 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
     }
 
 
-    private void DrawEvolutionActionOverlay()
+    // 기본 정보 탭에서 살아 있는 플레이어 몬스터 하나를 골랐을 때만 진화 버튼이 나온다 — 글자 칸이 버튼 자리를 비우는 데도 같은 조건을 쓴다.
+    private const float EvolutionButtonHeight = 28f;
+
+    private bool ShowEvolutionButton(out Unit u)
     {
-        if (infoBoxRect == null || !infoBoxRect.gameObject.activeInHierarchy) return;
-        if (_inputManager == null || _inputManager.selectedUnits.Count != 1 || _currentTab != InfoTab.Basic) return;
+        u = null;
+        if (_inputManager == null || _inputManager.selectedUnits.Count != 1 || _currentTab != InfoTab.Basic) return false;
+        u = _inputManager.selectedUnit;
+        return u != null && u.Health.hp > 0f && u.IsPlayerMonsterFaction;
+    }
 
-        Unit u = _inputManager.selectedUnit;
-        if (u == null || u.Health.hp <= 0f || !u.IsPlayerMonsterFaction) return;
-
-        float left = infoBoxRect.anchoredPosition.x;
-        float width = infoBoxRect.sizeDelta.x;
-        float height = infoBoxRect.sizeDelta.y;
-        float top = Screen.height - (infoBoxRect.anchoredPosition.y + height);
+    private void DrawEvolutionActionOverlay(Rect box)
+    {
+        if (!ShowEvolutionButton(out Unit u)) return;
 
         int cost = 50 * (u.currentEvolutionTier + 1);
         bool canEvo = !u.IsInEvolutionPresentation && u.currentEvolutionTier < 2;
@@ -194,7 +242,7 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
             ? "진화 연출 진행 중..."
             : (u.currentEvolutionTier >= 2 ? "최대 진화 달성" : $"개체 진화 ({cost} 영혼 파편)");
 
-        Rect btnRect = new Rect(left + 12f, top + height - 38f, width - 24f, 28f);
+        Rect btnRect = new Rect(box.x + FramePad, box.yMax - FrameTop - EvolutionButtonHeight, box.width - FramePad * 2f, EvolutionButtonHeight);
         if (GUIMenuStyleUtil.DrawFlatButton(btnRect, btnText, false, canEvo))
         {
             BuildingManager.Instance?.TryTriggerUnitEvolution(u);
@@ -218,18 +266,16 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
     // 갱신하려고 호출하는 공개 진입점.
     public void RefreshSelectedUnitInfo()
     {
-        if (selectedUnitInfoText == null) return;
-
         if (_inputManager == null || _inputManager.selectedUnits.Count == 0)
         {
-            selectedUnitInfoText.SetupText("");
+            _infoText = "";
             return;
         }
 
         // 다수 선택 시엔 스탯 대신 선택된 유닛 목록만 보여준다.
         if (_inputManager.selectedUnits.Count > 1)
         {
-            selectedUnitInfoText.SetupText(BuildMultiSelectListText(_inputManager.selectedUnits));
+            _infoText = BuildMultiSelectListText(_inputManager.selectedUnits);
             return;
         }
 
@@ -241,7 +287,7 @@ public class DebugInfoPanel : MonoRoutine, ICustomPanel
             InfoTab.Skills => BuildSkillsTabText(u),
             _ => BuildDetailedStatsTabText(u),
         };
-        selectedUnitInfoText.SetupText(text);
+        _infoText = text;
     }
 
     // "기본 정보" 탭 — 이름/진영/LV/EXP/킬카운트만.

@@ -72,9 +72,7 @@ public sealed class HumanScreenUI
 		EnsureStyles();
 		GlobalResearchLedger ledger = rm.ResearchLedger;
 
-		GUI.color = new Color(0f, 0f, 0f, 0.35f);
-		GUI.DrawTexture(content, Texture2D.whiteTexture);
-		GUI.color = Color.white;
+		GUIMenuStyleUtil.DrawPanelBox(content, GUIMenuStyleUtil.PanelKind.Inset);
 
 		if (!IsUnlocked(_tab, ledger)) { DrawLocked(content, ledger); return; }
 
@@ -121,10 +119,10 @@ public sealed class HumanScreenUI
 		if (_body != null) return;
 		_head = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleLeft };
 		LevelUpFontTheme.Apply(_head, true);
-		_head.normal.textColor = Color.white;
+		_head.normal.textColor = UITheme.Text;
 		GUIMenuStyleUtil.LockStateColors(_head);
 		_body = new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.UpperLeft, wordWrap = true };
-		_body.normal.textColor = Color.white;
+		_body.normal.textColor = UITheme.Text;
 		GUIMenuStyleUtil.LockStateColors(_body);
 	}
 }

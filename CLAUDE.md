@@ -271,6 +271,9 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 - 라벨 스타일은 글자색 지정 직후 `LockStateColors`(hover 색 변화 방지).
 - 넘침 방지: `DrawFlatButton(Layout)`·`DrawClippedLabel`·`DrawListRow`. 글자 폭 측정은 Repaint에서만, 컨트롤 호출 순서는 이벤트와 무관하게 같게.
 - 큰 창은 연구 창처럼 다른 패널 영역을 비우고 depth·입력 차단을 처리한다.
+- **UI 개편(2026-12-12, `UI개편_구현현황_2026-12-12.txt`)**: OnGUI 진입은 `UIScale.Begin()`(기준 1920×1080 배율). 레이아웃은 `UIScale.W/H`, 포인터 좌표는 `UIScale.ToGui`/`ToGuiRect` — `Screen.width/height`·`Input` 좌표를 직접 쓰지 않는다.
+- 그림은 `UITheme.DrawSlice` + `GUIMenuStyleUtil`(`DrawPanelBox` Main 12·Thin 8·Inset 6 프레임 두께, `DrawHeader`, `DrawProgressBar`, `DrawTabButton`)로 그린다. 안쪽 여백은 프레임 두께 이상으로. 색은 `UITheme` 팔레트 — 새 `whiteTexture` 사각형·흰 테두리를 만들지 않는다(지도·월드 오버레이의 데이터 색은 예외).
+- 테마 조각은 `Editor/Tools/UI/ThemeGen/gen_ui_theme.py`가 만든다(`UIThemeAtlasData.cs`는 자동 생성 — 직접 고치지 않음). 만든 뒤 `Tools(new)/UI/테마 아틀라스 적용`과 `uGUI 패널 리스킨`을 실행. uGUI 프리팹(타이틀·설정·키 가이드)은 `UIPrefabReskinTool`로만 바꾼다.
 
 ## 비주얼
 

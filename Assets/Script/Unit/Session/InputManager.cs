@@ -819,7 +819,7 @@ public class InputManager : MonoBehaviour
 	// =====================================================
 	void OnGUI()
 	{
-		LevelUpFontTheme.ApplyImGuiSkin();
+		UIScale.Begin();
 		_placementMode?.UI.Draw(); // 비활성이면 아무것도 그리지 않는다
 		_buildPlacement?.DrawOverlay(); // 시설 정면 방향 선택 버튼·방향 안내
 		DrawRoomPopulationTooltip();
@@ -856,19 +856,12 @@ public class InputManager : MonoBehaviour
 			GUIMenuStyleUtil.LockStateColors(_roomTooltipStyle);
 		}
 		string text = RoomStatusText.PopulationDetail(room);
-		var rect = new Rect(screenPos.x + 14f, Screen.height - screenPos.y + 14f, 200f, 22f);
-		GUIMenuStyleUtil.DrawPanelBox(rect);
-		GUIMenuStyleUtil.DrawClippedLabel(new Rect(rect.x + 6f, rect.y + 2f, rect.width - 12f, rect.height - 4f), text, _roomTooltipStyle);
+		Vector2 guiPos = UIScale.ToGui(screenPos);
+		var rect = new Rect(guiPos.x + 14f, guiPos.y + 14f, 208f, 32f);
+		GUIMenuStyleUtil.DrawPanelBox(rect, GUIMenuStyleUtil.PanelKind.Thin);
+		GUIMenuStyleUtil.DrawClippedLabel(new Rect(rect.x + 10f, rect.y + 4f, rect.width - 20f, rect.height - 8f), text, _roomTooltipStyle);
 	}
 
-	// Mouse.current.position은 좌하단 원점, OnGUI는 좌상단 원점이라 Y를 뒤집어야 한다.
-	private Rect GetGUIRect(Vector2 a, Vector2 b)
-	{
-		float xMin = Mathf.Min(a.x, b.x);
-		float xMax = Mathf.Max(a.x, b.x);
-		float yMin = Screen.height - Mathf.Max(a.y, b.y);
-		float yMax = Screen.height - Mathf.Min(a.y, b.y);
-
-		return new Rect(xMin, yMin, xMax - xMin, yMax - yMin);
-	}
+	// Mouse.current.position은 좌하단 원점·화면 픽셀, OnGUI는 좌상단 원점·배율 적용 좌표라 UIScale이 변환한다.
+	private Rect GetGUIRect(Vector2 a, Vector2 b) => UIScale.ToGuiRect(a, b);
 }

@@ -63,7 +63,7 @@ public class UIManager : MonoRoutine, ICustomPanel
 
     void OnGUI()
     {
-        LevelUpFontTheme.ApplyImGuiSkin();
+        UIScale.Begin();
         if (_gameSession == null) return;
 
         DrawTopLeftUI();
@@ -81,7 +81,7 @@ public class UIManager : MonoRoutine, ICustomPanel
 		if (_speedIndicatorStyle == null)
 		{
 			_speedIndicatorStyle = new GUIStyle(GUI.skin.label) { fontSize = SpeedIndicatorFontSize, font = LevelUpFontTheme.BoldFont, fontStyle = FontStyle.Normal, richText = true };
-			_speedIndicatorStyle.normal.textColor = Color.white;
+			_speedIndicatorStyle.normal.textColor = UITheme.Text;
 			GUIMenuStyleUtil.LockStateColors(_speedIndicatorStyle);
 		}
 		return _speedIndicatorStyle;
@@ -92,7 +92,7 @@ public class UIManager : MonoRoutine, ICustomPanel
 		if (_speedIndicatorHintStyle == null)
 		{
 			_speedIndicatorHintStyle = new GUIStyle(GUI.skin.label) { fontSize = SpeedIndicatorHintFontSize, font = LevelUpFontTheme.SemiBoldFont, richText = true };
-			_speedIndicatorHintStyle.normal.textColor = new Color(0.85f, 0.85f, 0.85f, 1f);
+			_speedIndicatorHintStyle.normal.textColor = UITheme.TextDim;
 			GUIMenuStyleUtil.LockStateColors(_speedIndicatorHintStyle);
 		}
 		return _speedIndicatorHintStyle;
@@ -110,14 +110,14 @@ public class UIManager : MonoRoutine, ICustomPanel
         Vector2 size1 = line1Style.CalcSize(new GUIContent(line1));
         Vector2 size2 = line2Style.CalcSize(new GUIContent(line2));
 
-        const int paddingX = 10;
-        const int paddingY = 6;
+        const int paddingX = 16;
+        const int paddingY = 12; // Thin 프레임(두께 8) 안쪽 여백
         const int lineGap = 2;
         float width = Mathf.Max(size1.x, size2.x) + paddingX * 2;
         float height = size1.y + size2.y + lineGap + paddingY * 2;
 
         Rect rect = new Rect(10, y, width, height);
-        GUIMenuStyleUtil.DrawPanelBox(rect);
+        GUIMenuStyleUtil.DrawPanelBox(rect, GUIMenuStyleUtil.PanelKind.Thin);
         GUI.Label(new Rect(rect.x + paddingX, rect.y + paddingY, size1.x, size1.y), line1, line1Style);
         GUI.Label(new Rect(rect.x + paddingX, rect.y + paddingY + size1.y + lineGap, size2.x, size2.y), line2, line2Style);
     }

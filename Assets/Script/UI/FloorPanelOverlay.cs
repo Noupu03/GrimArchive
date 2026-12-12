@@ -9,7 +9,7 @@ public class FloorPanelOverlay : MonoBehaviour
 {
     private void OnGUI()
     {
-        LevelUpFontTheme.ApplyImGuiSkin();
+        UIScale.Begin();
         BottomMenuBar.Instance?.DrawFloorPanel();
     }
 }

@@ -45,6 +45,8 @@ public class TitlePresenter : IPresenter
         if (panel.QuitButton != null)
             panel.QuitButton.Onclicked.AsObservable().Subscribe(_ => QuitGame()).AddTo(disposables);
 
+        UICanvasScaleSync.AttachToScene();
+        UITheme.LoadAsync().Forget(); // 공용 테마 아틀라스(누적 도감 버튼 등 IMGUI가 쓴다)
         panel.OpenPanel();
         CodexWindow.AttachToTitle(panel); // 누적 도감 버튼(도감 명세 v0.1 1장)
     }

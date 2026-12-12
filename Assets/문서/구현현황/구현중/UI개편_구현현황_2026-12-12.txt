@@ -1,0 +1,69 @@
+UI 전면 개편 구현현황 (2026-12-12)
+=====================================
+
+■ 다음 우선순위
+──────────────────────────────────────────────────────────────────
+1. [눈 확인 — 최우선] 실제 게임 데이터가 든 화면은 아직 못 봤다. Unity 에디터에서 플레이해 아래 체크리스트의 ☐ 항목을 본다. 12-12 후반에 숨은 데스크톱 캡처로 껍데기 화면(하단 바·서브메뉴·알림·패배·상태/작업 패널·도감 창·선택 유닛 정보창·갤러리)은 직접 봤고, 배율 1.0/1.5/2.0 글자 선명도도 확인했다(검증 절).
+2. 눈 확인에서 나온 겹침·여백·색 문제를 패널별로 다듬는다. 아직 못 본 곳: 연구 창·인류 화면·파견 패널·미니맵·배치모드 UI·건물 패널(게임 상태가 있어야 그려지는 패널).
+3. 남은 것(범위 밖으로 둔 것): PlacementWorldView의 월드 오버레이(타일·화살표 데이터 색), 지도·미니맵의 데이터 색, 도감 상세 페이지 안쪽 장식, CoreCanvas의 FPS 글자. 데이터 표시색은 의미가 있어 팔레트로 바꾸지 않았다.
+
+■ 결정(사용자, 2026-12-12)
+──────────────────────────────────────────────────────────────────
+- 아트 방향: 어두운 석재 + 청동 + 버건디. 프레임은 기존 웨이브 게이지(KtoDUI_1)의 웜그레이 석재(#a8a294/#7c6c63/#433738, 검은 외곽선)와 맞췄고, 청동은 안쪽 선·리벳·버튼 테두리·활성 강조에, 버건디는 플레이어 쪽 강조에 쓴다. 청색은 인류 화면·인류 도감에만.
+- 구현 방식: IMGUI 유지 + 공용 테마 계층(UITheme/UIScale). 새 프리팹 없이 OnGUI + GUIMenuStyleUtil 규칙은 그대로.
+- 범위: 인게임 HUD·창 전부 + uGUI 패널 + 해상도 배율 대응. 에셋은 직접 제작(외부 팩 미사용).
+- 스타일 시트(UI개편_스타일시트_2026-12-12.png) 승인 후 2~5단계를 이어서 진행했다.
+- 코드에서 확인한 사실: uGUI "4종" 중 EncyclopediaPanel/UI_Encyclopedia* 프리팹은 어디서도 참조되지 않는다(Addressables 등록만) → 손대지 않았다. 실사용 uGUI는 타이틀·설정·키가이드 3종. LevelUpFontTheme의 Resources.Load는 기존 CLAUDE.md 위반(이번 범위 밖, 그대로).
+
+■ 구조
+──────────────────────────────────────────────────────────────────
+- UIScale (Script/UI/UIScale.cs): 기준 1920×1080, Factor=min(w/1920,h/1080)를 [0.6,3]으로 제한. OnGUI 진입마다 UIScale.Begin()(폰트 스킨 + UITheme.ApplySkin + GUI.matrix). 레이아웃은 UIScale.W/H, 포인터는 UIScale.ToGui/ToGuiRect. 1920×1080에서는 항등. DebugOverride로 배율 강제(갤러리 버튼).
+- UICanvasScaleSync: ScaleWithScreenSize 캔버스를 ConstantPixelSize + UIScale.Factor로 맞춘다(GameUIPresenter·TitlePresenter가 부팅 때 AttachToScene).
+- UITheme (Script/UI/UITheme.cs): 팔레트, DrawSlice(9분할 — 모서리는 정수 화면 픽셀이 되는 텍셀 크기로 고정·변만 늘림), ButtonSliceFor(상태→조각), TexelGui, ApplySkin(기본 글자색 + 청동 스크롤바 썸·석재 트랙, 화살표 버튼 제거), 아틀라스 없을 때 순색 폴백.
+- 아틀라스: Art/Sprites/UI/Theme/ui_theme.png(Addressables "UI/ui_theme", AssetKeys.UIThemeAtlas, 조각 24개). 좌표·9분할 여백 표는 Script/UI/UIThemeAtlasData.cs(자동 생성, 직접 고치지 않음). 로드는 GameSession.Initialize WhenAll과 TitlePresenter.
+- uGUI용 스프라이트 시트: Art/Sprites/UI/Theme/ui_theme_sprites.png — 아틀라스의 바이트 동일 복사본(Sprite Multiple, 조각 24개·9분할 여백, PPU 50 = 텍셀 1칸이 캔버스 2단위). IMGUI가 읽는 ui_theme.png는 Texture2D 그대로 둔다. 둘이 어긋나면 SpriteSheetCopy_IsIdenticalToAtlas 테스트가 실패한다.
+- 생성기: Editor/Tools/UI/ThemeGen/gen_ui_theme.py (python 3 + Pillow, `python gen_ui_theme.py [--preview 시트.png]`). 조각을 바꾸려면 빌더 함수만 고친다. 바꾼 뒤: 메뉴 Tools(new)/UI/테마 아틀라스 적용(UIThemeAtlasSetup) → Tools(new)/UI/uGUI 패널 리스킨(UIPrefabReskinTool, 시트 복사본 갱신 포함). 배치: -executeMethod UIThemeAtlasSetup.Apply / UIPrefabReskinTool.Apply.
+- 공용 위젯(GUIMenuStyleUtil, 시그니처 유지): DrawFlatButton(호버·눌림·비활성·활성=버건디, blue=인류용)·DrawFlatButtonLayout·DrawListRow·DrawCaptionBox·DrawPanelBox(PanelKind Auto/Main 12/Thin 8/Inset 6)·DrawTabButton·DrawHeader(제목판)·DrawProgressBar(BarTone)·DrawDivider. 옛 색 상수(ActiveColor 등)는 팔레트 별칭으로 남겼다. 프레임 안쪽 여백은 PanelPadding 18·ThinPadding 12.
+- UIStyleGallery: 디버그 > "UI 스타일 갤러리". 팔레트·조각·상태·글자·창 샘플 + 배율 강제 버튼(자동/0.75/1.0/1.5/2.0).
+
+■ 패널별로 바꾼 것
+──────────────────────────────────────────────────────────────────
+- 하단 바·서브메뉴: 버튼 새 조각, 서브메뉴 소제목은 버건디 제목판 위 글자. 버튼 글자는 프레임을 뺀 높이에 맞춰 줄어든다.
+- 알림(NoticeCenter): 석재 툴팁 프레임 + 종류색 띠, 글자 양피지색. 알림 색(Info/QuestComplete/Warning)은 팔레트 값.
+- 연구 창·도감 창: Main 프레임 + 안쪽 영역(inner, 프레임 12를 피해 8 들임)으로 배치. 트리·대기열·목록은 Inset 바탕. 연구 카드 상태색(완료=녹·진행=버건디·대기=청동·예약/가능=석재·잠김=어두운 석재)과 선행선·진행 바·NEW 표시를 팔레트로.
+- 상태 정보(StatusInfoPanel)·작업 현황(WorkStatusPanel)·건물 제어(BuildingControlPanel): Main 프레임, 폭 +12, 안쪽 여백 18/14. 높이는 내용에 맞춰 자동.
+- DebugInfoPanel(선택 유닛 정보): uGUI 박스를 걷고 순수 IMGUI로 이전. 프리팹은 그대로 두고(Haare가 로드) uGUI InfoBox의 크기만 읽은 뒤 꺼 둔다. 글자는 18→10 중 박스에 들어가는 가장 큰 크기로 자동 축소(예전 TMP 오토사이징과 같은 의도), 진화 버튼 자리를 비운다. TryGetVisibleInfoBoxRect/BottomLeftPanelStack 연동 유지.
+- 미니맵: Main 프레임 안에 제목 줄 + 지도를 앉혔다(패널이 화면 모서리 여백에 붙음). 인류 화면(지도 범례·팝업·본문 바탕)·파견 카드: Inset/Thin.
+- 배치모드 UI: 모든 패널 Inset, 카드·슬롯·구역 색을 팔레트로(드롭 구역의 초록 하이라이트는 의미 색이라 유지).
+- 패배 화면: 버건디 딤 + 석재 판 + 새 버튼 조각(자체 배율 제거).
+- 배속 표시(UIManager): Thin 프레임, 방 정원 툴팁·DrawCaptionBox: Thin(높이 32).
+- 웨이브 게이지: 프레임은 기존 KtoDUI_1 그대로, 임박 점멸색만 팔레트 경고색.
+- 디버그 자원 창: Inset 바탕·글자색·강조색 팔레트(레이아웃 그대로).
+- uGUI 3종(타이틀·ESC 설정·키 가이드): UIPrefabReskinTool이 PrefabUtility로 리스킨. 버튼은 조각 3장(기본·호버·눌림)을 CustomImage에 꽂고 CustomButton의 호버 이미지 옵션 ON·알파 호버 OFF. 설정·키 가이드는 가운데 석재 판(Frame) + 잉크색 딤, 제목은 청동색. 타이틀은 일러스트 유지 + 버건디 스크림.
+
+■ 검증(2026-12-12)
+──────────────────────────────────────────────────────────────────
+- 컴파일: dotnet build -t:Rebuild 오류 0·경고 65(기준선 71 이하). 에디터 어셈블리(UIPrefabReskinTool·UIThemeAtlasSetup)는 Unity 배치 실행 로그로 확인(오류 0).
+- Unity 배치 테스트(최종) 1464 통과/33 실패 — 실패 33건 이름이 기준선과 동일. 신규 UIScaleTests 8·UIThemeTests 10(좌표표↔PNG 일치·조각 비중첩·9분할 덮임·작은 사각형 축소·폴백·시트 복사본 동일·물리 픽셀 스냅).
+- uGUI 3종: 배치 모드(−nographics 없이)에서 임시 에디터 스크립트로 캔버스를 카메라→RenderTexture로 그려 PNG로 직접 확인했다(1920×1080). 타이틀 버튼·설정 판·키 가이드 판·글자색이 의도대로 나왔다. 호버·눌림 상태와 1280×720·실제 해상도 변경은 못 봤다(임시 스크립트는 삭제).
+- IMGUI 캡처 방법(12-12 후반에 찾음): 에디터 배치 플레이도, 스탠드얼론 플레이어의 -batchmode도 OnGUI Repaint가 오지 않는다(repaints=0). 해법은 스탠드얼론 플레이어를 -batchmode 없이 **숨은 Windows 데스크톱**에서 실행하는 것 — CreateDesktopW(이름, [NullString]::Value, IntPtr.Zero, 0, 0x000F01FF, IntPtr.Zero) + CreateProcessW(lpDesktop=그 이름). 화면에 창이 안 뜨고(사용자 규칙 "창 치워" 준수) Repaint가 정상으로 오며 ScreenCapture.CaptureScreenshotAsTexture가 IMGUI까지 찍는다. 주의: 이 프로젝트의 플레이어 빌드는 Assets/Tests가 asmdef 없이 Assembly-CSharp에 들어가 UnityLinker가 nunit.framework를 못 찾아 실패한다(기존 문제) → 빌드하는 동안만 Assets/Tests(+.meta)를 밖으로 옮겼다가 복구한다(에디터 닫힌 상태). 캡처용 임시 장면·빌드 스크립트·러너는 검증 뒤 삭제했다(저장소에 남기지 않음).
+- IMGUI 눈 확인 결과(1920×1080, 이 방법): 하단 바와 명령/설치/배치/debug 서브메뉴 스택, 알림 3종(종류색 띠), 패배 화면, 작업 현황·자원 패널 껍데기, 도감 창 껍데기, 선택 유닛 정보창(기본 정보·다수 선택 40줄 자동 축소·탭 4개), 스타일 갤러리가 의도대로 나왔다. 배율 2.0(갤러리)·1.5(정보창·하단 바)에서도 글자가 선명했다(도트 조각은 정수 텍셀, 글자는 GUI.matrix 확대로도 번지지 않음 → fontSize×Factor 대체안은 필요 없었다).
+- 이 확인에서 찾아 고친 결함 4건: ① 알림 글자가 종류색(GUI.color)에 곱해져 어둡게 보임 → 띠를 그린 뒤 GUI.color 복원, ② debug 서브메뉴의 긴 소제목("더미 건물 (기능 없음, 건물 판정만)")이 소제목 판 밖으로 넘침 → DrawFittedLabel(폭에 맞춰 축소) 신설·사용, ③ 소수 폭 탭/버튼(예: 85.5)에서 9조각 사이에 한 픽셀 세로 이음선 → UIScale.SnapToPixels로 DrawSlice가 사각형을 물리 픽셀 격자에 맞춤, ④ 맞춤 버튼 좌우 여백이 프레임 두께와 겹쳐 글자가 테두리에 닿음 → 맞춤 여백 16→24.
+- 못 본 것: 실제 게임 데이터가 있어야 그려지는 패널(연구 창 본문·인류 화면·파견 패널·미니맵·배치모드 UI·건물 패널·유닛 있는 정보창), 마우스 호버·눌림·판정, 1280×720 같은 실제 해상도 변경, 2560×1440 이상. 정보창의 40줄 목록은 박스 아래에서 줄이 잘리는데 이는 기존 uGUI 박스와 같은 동작이다.
+- 새 .cs는 gitignore된 Assembly-CSharp.csproj에 <Compile Include>를 넣어야 dotnet build가 본다(Unity가 에디터에서 재생성하기도 한다).
+
+■ Unity 플레이 확인 체크리스트 (☑ = 12-12 숨은 데스크톱 캡처로 확인, □ = 미확인)
+──────────────────────────────────────────────────────────────────
+[1920×1080 — 기준]
+□ (하단 바·알림·작업 패널·도감 창 껍데기 ☑ / 층 패널·자원 패널 본문·웨이브 게이지·미니맵·연구 창 □) 위치가 정상이고 서로 겹치지 않는다(프레임이 두꺼워져 폭이 +12 된 패널 포함).
+□ 패널 위 클릭이 월드로 새지 않는다(하단 바, 연구 창, 정보창, 배치모드 UI). 선택한 유닛 정보창(이번에 IMGUI로 옮김) 위를 눌러도 선택이 풀리지 않는다.
+□ 선택 유닛 정보창: 탭 4개 표시와 글자 자동 축소는 ☑. 탭 전환 클릭·다수 선택 목록·진화 버튼(플레이어 몬스터) 동작은 □.
+□ 버튼 비활성·활성 색 구분은 ☑(갤러리). 실제 마우스 호버·눌림, 목록 줄 호버/선택, 스크롤바 동작은 □.
+□ 연구 창: 연구 카드 상태색, 진행 바, 툴팁, 시설 대기열. 도감 창: 목록·그림 칸·본문.
+□ 미니맵이 화면 오른쪽 아래 모서리에 붙고 지도 위 점이 맞다. 배치모드의 방 패널·카드·순서 슬롯이 읽힌다.
+□ 패배 화면 석재 판·알림 종류색 띠는 ☑. 패배 버튼 호버·배속 표시는 □.
+□ 타이틀·ESC 설정·키 가이드: 버튼 호버/눌림 조각이 바뀐다(CustomButton 호버 이미지 옵션), 석재 판 위 글자가 읽힌다.
+[배율]
+□ 2560×1440 / 1280×720 / 21:9에서 UI가 같은 비율로 커지고 줄어든다. 마우스 판정(클릭·드래그 선택 상자·방 툴팁·시설 방향 버튼)이 보이는 위치와 맞다.
+☑ 배율 1.5/2.0에서 IMGUI 글자 선명도 — 확인함(흐려지지 않음, 대체안 불필요). 2560×1440 이상 실제 해상도는 □.
+□ 갤러리를 연 채 배율 버튼을 바꿔도 클릭·스크롤이 맞다.

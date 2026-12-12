@@ -115,6 +115,7 @@ public class CodexWindow : MonoBehaviour
 
 	private void OnGUI()
 	{
+		UIScale.Begin();
 		if (_titleMode)
 		{
 			if (_titlePanel == null) { Destroy(gameObject); return; }
@@ -128,17 +129,16 @@ public class CodexWindow : MonoBehaviour
 		if (e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape) { CloseWindow(); e.Use(); return; }
 
 		_panel = ComputePanelRect();
-		GUI.color = new Color(0.05f, 0.05f, 0.07f, 1f);
-		GUI.DrawTexture(_panel, Texture2D.whiteTexture);
-		GUI.color = Color.white;
-		GUIMenuStyleUtil.DrawButtonBorder(_panel);
+		GUIMenuStyleUtil.DrawPanelBox(_panel, GUIMenuStyleUtil.PanelKind.Main);
+		// 석재 프레임(두께 12)을 피한 안쪽 영역 — 창 안의 배치는 이 기준이고, 마우스 차단·히트 판정은 바깥 _panel 그대로.
+		var inner = new Rect(_panel.x + 8f, _panel.y + 8f, _panel.width - 16f, _panel.height - 16f);
 
-		float x = _panel.x + 12f, y = _panel.y + 8f;
+		float x = inner.x + 12f, y = inner.y + 8f;
 		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x, y, 108f, 28f), "인류 도감", _tab == Tab.Human)) SwitchTab(Tab.Human);
 		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(x + 112f, y, 108f, 28f), "야전도감", _tab == Tab.Field)) SwitchTab(Tab.Field);
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(_panel.xMax - 92f, y, 80f, 28f), "닫기", false)) { CloseWindow(); return; }
+		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(inner.xMax - 92f, y, 80f, 28f), "닫기", false)) { CloseWindow(); return; }
 
-		var body = new Rect(x, y + 38f, _panel.width - 24f, _panel.yMax - y - 48f);
+		var body = new Rect(x, y + 38f, inner.width - 24f, inner.yMax - y - 48f);
 		if (_tab == Tab.Field && !FieldUnlocked)
 		{
 			GUI.Label(body, "야전도감은 인류 진영 화면 해금 연구를 마치면 열립니다.", GUIMenuStyleUtil.CompactBodyLabelStyle);
@@ -156,12 +156,12 @@ public class CodexWindow : MonoBehaviour
 	private void DrawTitleButton()
 	{
 		if (!_titlePanel.gameObject.activeInHierarchy) return;
-		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(Screen.width - 200f, Screen.height - 68f, 180f, 44f), "누적 도감", false)) Open();
+		if (GUIMenuStyleUtil.DrawFlatButton(new Rect(UIScale.W - 200f, UIScale.H - 68f, 180f, 44f), "누적 도감", false)) Open();
 	}
 
 	// 게임 중에는 연구 창과 같은 가운데 구역을 쓴다.
 	private Rect ComputePanelRect() => _titleMode
-		? new Rect(Screen.width * 0.08f, Screen.height * 0.08f, Screen.width * 0.84f, Screen.height * 0.84f)
+		? new Rect(UIScale.W * 0.08f, UIScale.H * 0.08f, UIScale.W * 0.84f, UIScale.H * 0.84f)
 		: ResearchWindow.ComputePanelRect();
 
 	private void SwitchTab(Tab tab)
@@ -183,6 +183,7 @@ public class CodexWindow : MonoBehaviour
 			return;
 		}
 
+		GUIMenuStyleUtil.DrawPanelBox(area, GUIMenuStyleUtil.PanelKind.Inset); // 목록 줄(투명 바탕)이 얹힐 파인 바탕
 		int categories = 0;
 		string last = null;
 		foreach (CodexListItem item in items)
@@ -237,7 +238,7 @@ public class CodexWindow : MonoBehaviour
 		}
 
 		var picture = new Rect(area.x, top, PictureSize, PictureSize);
-		GUIMenuStyleUtil.DrawPanelBox(picture);
+		GUIMenuStyleUtil.DrawPanelBox(picture, GUIMenuStyleUtil.PanelKind.Inset);
 		Sprite sprite = SpriteOf(_page);
 		if (sprite != null) DrawSprite(new Rect(picture.x + 10f, picture.y + 10f, picture.width - 20f, picture.height - 20f), sprite);
 

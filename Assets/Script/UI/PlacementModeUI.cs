@@ -12,8 +12,8 @@ public sealed class PlacementModeUI
 	const float RightColumnWidth = 172f;
 	const float ButtonHeight = 34f;
 
-	static readonly Color PanelCellColor = new Color(0.22f, 0.22f, 0.3f, 0.95f);
-	static readonly Color SelectedColor = new Color(1f, 0.9f, 0.25f, 0.55f);
+	static readonly Color PanelCellColor = new Color(UITheme.Stone6.r, UITheme.Stone6.g, UITheme.Stone6.b, 0.95f);
+	static readonly Color SelectedColor = new Color(UITheme.Bronze3.r, UITheme.Bronze3.g, UITheme.Bronze3.b, 0.6f);
 	static readonly string[] SlotNumbers = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
 
 	// GUIMouseUtil.IsPointerOverAnyPanel이 다른 패널과 같은 방식으로 조회한다.
@@ -58,7 +58,7 @@ public sealed class PlacementModeUI
 		return new Rect(Margin, screenHeight - reservedBottom - height, width, height);
 	}
 
-	static Rect CurrentUnplaceZone() => UnplaceZoneRect(Screen.width, Screen.height, BottomLeftPanelStack.GetReservedBottomHeight());
+	static Rect CurrentUnplaceZone() => UnplaceZoneRect(UIScale.W, UIScale.H, BottomLeftPanelStack.GetReservedBottomHeight());
 
 	public bool IsOverUnplaceZone() => GUIMouseUtil.IsMouseOverRect(CurrentUnplaceZone());
 
@@ -107,8 +107,8 @@ public sealed class PlacementModeUI
 
 		Rect zone = CurrentUnplaceZone();
 		bool over = GUIMouseUtil.IsMouseOverRect(zone);
-		PlacementGui.Fill(zone, over ? new Color(0.3f, 1f, 0.4f, 0.28f) : new Color(1f, 0.9f, 0.25f, 0.16f));
-		GUIMenuStyleUtil.DrawButtonBorder(zone, over ? PlacementWorldView.ArrowGreen : Color.yellow);
+		PlacementGui.Fill(zone, over ? new Color(0.3f, 1f, 0.4f, 0.28f) : new Color(UITheme.Bronze3.r, UITheme.Bronze3.g, UITheme.Bronze3.b, 0.18f));
+		GUIMenuStyleUtil.DrawButtonBorder(zone, over ? PlacementWorldView.ArrowGreen : UITheme.Bronze4);
 		string name = dragged.unitType != null ? dragged.unitType.typeName : "?";
 		GUI.Label(zone, over ? $"놓으면 {name} 미배치" : $"여기로 끌어 놓으면 {name} 미배치", _centered);
 	}
@@ -152,11 +152,11 @@ public sealed class PlacementModeUI
 			Vector2 c = _world.RoomAnchor(room);
 			var panel = new Rect(c.x - w * 0.5f, c.y - h - RoomPanelGap * s, w, h);
 			// 화면과 겹치지 않으면 그리지 않는다 — 크게 확대하면 패널이 커서 앵커 기준으로는 판단할 수 없다.
-			if (panel.xMax < 0f || panel.x > Screen.width || panel.yMax < 0f || panel.y > Screen.height) continue;
+			if (panel.xMax < 0f || panel.x > UIScale.W || panel.yMax < 0f || panel.y > UIScale.H) continue;
 
 			RoomText text = GetRoomText(room, defense);
 			Reg(panel); // 스케일이 이미 사각형에 들어가 있어(GUI.matrix 미사용) 마우스 판정용 화면 좌표와 같다
-			GUIMenuStyleUtil.DrawPanelBox(panel);
+			GUIMenuStyleUtil.DrawPanelBox(panel, GUIMenuStyleUtil.PanelKind.Inset);
 			var popRect = new Rect(panel.x + 6f * s, panel.y + 2f * s, w - 12f * s, 16f * s);
 			GUIMenuStyleUtil.DrawClippedLabel(popRect, text.PopText, _roomLabel);
 			GUIMenuStyleUtil.DrawClippedLabel(new Rect(panel.x + 6f * s, panel.y + 18f * s, w - 12f * s, 16f * s), text.PlanText, _roomLabel);
@@ -179,7 +179,7 @@ public sealed class PlacementModeUI
 		if (hoverDetail != null && Event.current.type == EventType.Repaint)
 		{
 			var tip = new Rect(hoverRect.x, hoverRect.y - 22f * s, w, 20f * s);
-			GUIMenuStyleUtil.DrawPanelBox(tip);
+			GUIMenuStyleUtil.DrawPanelBox(tip, GUIMenuStyleUtil.PanelKind.Inset);
 			GUIMenuStyleUtil.DrawClippedLabel(new Rect(tip.x + 6f * s, tip.y + 2f * s, tip.width - 12f * s, 16f * s), hoverDetail, _roomLabel);
 		}
 	}
@@ -201,9 +201,9 @@ public sealed class PlacementModeUI
 	void DrawBanner()
 	{
 		const float w = 360f, h = 26f;
-		var r = new Rect((Screen.width - w) * 0.5f, 8f, w, h);
+		var r = new Rect((UIScale.W - w) * 0.5f, 8f, w, h);
 		Reg(r);
-		GUIMenuStyleUtil.DrawPanelBox(r);
+		GUIMenuStyleUtil.DrawPanelBox(r, GUIMenuStyleUtil.PanelKind.Inset);
 		GUI.Label(r, "배치모드 · 일시정지 중 — 우클릭/ESC: 닫기·선택 해제", _centered);
 	}
 
@@ -211,8 +211,8 @@ public sealed class PlacementModeUI
 
 	void DrawRightColumn(DefensePlacementSystem defense, PlacementSelection selection)
 	{
-		float x = Screen.width - RightColumnWidth - Margin;
-		float y = Screen.height - BottomLeftPanelStack.GetReservedBottomHeight() - MinimapPresenter.ReservedHeight - Margin - ButtonHeight; // 열이 던전 미니맵 위로 쌓인다
+		float x = UIScale.W - RightColumnWidth - Margin;
+		float y = UIScale.H - BottomLeftPanelStack.GetReservedBottomHeight() - MinimapPresenter.ReservedHeight - Margin - ButtonHeight; // 열이 던전 미니맵 위로 쌓인다
 
 		var rangeRect = new Rect(x, y, RightColumnWidth, ButtonHeight);
 		Reg(rangeRect);
@@ -256,7 +256,7 @@ public sealed class PlacementModeUI
 		var panel = new Rect(x, y - height, RightColumnWidth, height);
 		y = panel.y;
 		Reg(panel);
-		GUIMenuStyleUtil.DrawPanelBox(panel);
+		GUIMenuStyleUtil.DrawPanelBox(panel, GUIMenuStyleUtil.PanelKind.Inset);
 		GUI.Label(new Rect(panel.x + 6f, panel.y + 1f, panel.width - 12f, 18f), count > 0 ? "배치 순서 (1번이 다음)" : "배치 순서 — 비어 있음", _small);
 
 		Event e = Event.current;
@@ -265,7 +265,7 @@ public sealed class PlacementModeUI
 			Unit u = selection.Order[i];
 			var r = new Rect(panel.x + 6f + (i % perRow) * (slot + gap), panel.y + 20f + (i / perRow) * (slot + gap), slot, slot);
 			PlacementGui.Fill(r, _mode.OrderSwapFirst == i ? SelectedColor : PanelCellColor);
-			GUIMenuStyleUtil.DrawButtonBorder(r, i == 0 ? PlacementWorldView.ArrowGreen : Color.white);
+			GUIMenuStyleUtil.DrawButtonBorder(r, i == 0 ? PlacementWorldView.ArrowGreen : UITheme.Bronze2);
 			GUI.Label(new Rect(r.x, r.y + 2f, r.width, 16f), PlacementGui.ShortName(u), _centered);
 			GUI.Label(new Rect(r.x, r.yMax - 15f, r.width, 14f), i < SlotNumbers.Length ? SlotNumbers[i] : (i + 1).ToString(), _centered);
 
@@ -291,7 +291,7 @@ public sealed class PlacementModeUI
 		IReadOnlyList<Unit> unplaced = _mode.UnplacedUnits();
 		if (unplaced.Count == 0) { BottomLeftPanelStack.Report(StackId, false, 0f); return; }
 
-		float maxWidth = Mathf.Max(CardWidth + 80f, Screen.width - (RightColumnWidth + Margin * 2f) - 40f);
+		float maxWidth = Mathf.Max(CardWidth + 80f, UIScale.W - (RightColumnWidth + Margin * 2f) - 40f);
 		int perPage = Mathf.Max(1, Mathf.FloorToInt((maxWidth - 120f) / (CardWidth + 4f)));
 		int pages = Mathf.Max(1, Mathf.CeilToInt(unplaced.Count / (float)perPage));
 		_cardPage = Mathf.Clamp(_cardPage, 0, pages - 1);
@@ -300,9 +300,9 @@ public sealed class PlacementModeUI
 		float height = CardHeight + 28f;
 
 		float x = BottomLeftPanelStack.Report(StackId, true, width);
-		var panel = new Rect(x, Screen.height - height - BottomLeftPanelStack.GetReservedBottomHeight(), width, height);
+		var panel = new Rect(x, UIScale.H - height - BottomLeftPanelStack.GetReservedBottomHeight(), width, height);
 		Reg(panel);
-		GUIMenuStyleUtil.DrawPanelBox(panel);
+		GUIMenuStyleUtil.DrawPanelBox(panel, GUIMenuStyleUtil.PanelKind.Inset);
 		GUI.Label(new Rect(panel.x + 6f, panel.y + 2f, 110f, 18f), UnplacedLabel(unplaced.Count), _small);
 
 		if (pages > 1)
@@ -318,7 +318,7 @@ public sealed class PlacementModeUI
 			var r = new Rect(panel.x + 120f + i * (CardWidth + 4f), panel.y + 22f, CardWidth, CardHeight);
 			bool selected = _mode.Selection.Selected.Contains(u);
 			PlacementGui.Fill(r, selected ? SelectedColor : PanelCellColor);
-			GUIMenuStyleUtil.DrawButtonBorder(r, selected ? Color.yellow : Color.white);
+			GUIMenuStyleUtil.DrawButtonBorder(r, selected ? UITheme.Bronze4 : UITheme.Bronze2);
 			GUIMenuStyleUtil.DrawClippedLabel(new Rect(r.x + 4f, r.y + 4f, r.width - 8f, 18f), u.unitType != null ? u.unitType.typeName : "?", _small);
 			GUIMenuStyleUtil.DrawClippedLabel(new Rect(r.x + 4f, r.y + 24f, r.width - 8f, 18f), CardLabel(u), _small);
 
@@ -361,9 +361,9 @@ public sealed class PlacementModeUI
 		List<Unit> units = defense.UnitsSavedInRoom(room.Floor, room.RoomId);
 		const float w = 460f, rowH = 56f;
 		float h = 30f + Mathf.Max(1, units.Count) * rowH;
-		var panel = new Rect(Margin + 10f, 44f, w, Mathf.Min(h, Screen.height - 120f));
+		var panel = new Rect(Margin + 10f, 44f, w, Mathf.Min(h, UIScale.H - 120f));
 		Reg(panel);
-		GUIMenuStyleUtil.DrawPanelBox(panel);
+		GUIMenuStyleUtil.DrawPanelBox(panel, GUIMenuStyleUtil.PanelKind.Inset);
 		GUIMenuStyleUtil.DrawClippedLabel(new Rect(panel.x + 8f, panel.y + 4f, w - 16f, 20f), $"{room.RoomName} — 방어 배치 유닛 {units.Count}기 (한 명을 누르면 그 유닛만 이동 적용)", _small);
 
 		if (units.Count == 0)
@@ -384,7 +384,7 @@ public sealed class PlacementModeUI
 	void DrawUnitRow(Rect row, Unit unit, bool editable)
 	{
 		UnitStatusLine line = _mode.DescribeUnit(unit);
-		PlacementGui.Fill(row, new Color(0.18f, 0.18f, 0.24f, 0.9f));
+		PlacementGui.Fill(row, new Color(UITheme.Stone7.r, UITheme.Stone7.g, UITheme.Stone7.b, 0.95f));
 		GUIMenuStyleUtil.DrawClippedLabel(new Rect(row.x + 4f, row.y + 1f, 130f, 18f), line.Name, _small);
 		GUIMenuStyleUtil.DrawClippedLabel(new Rect(row.x + 4f, row.y + 19f, 160f, 18f), line.Location, _small);
 		GUIMenuStyleUtil.DrawClippedLabel(new Rect(row.x + 170f, row.y + 1f, 176f, 18f), line.Activity, _small);
@@ -393,7 +393,7 @@ public sealed class PlacementModeUI
 		if (line.Progress.HasValue)
 		{
 			var bar = new Rect(row.x + 170f, row.y + 24f, 120f, 8f);
-			PlacementGui.Fill(bar, new Color(0.1f, 0.1f, 0.1f, 1f));
+			PlacementGui.Fill(bar, UITheme.Ink);
 			PlacementGui.Fill(new Rect(bar.x, bar.y, bar.width * Mathf.Clamp01(line.Progress.Value), bar.height), PlacementWorldView.ArrowGreen);
 			// 게이지가 있어도 메모(진화 남은 시간·반복 작업 안내)는 아래 줄에 보여 준다 — 실패 사유가 있으면 그쪽이 우선이다.
 			if (hasNote && string.IsNullOrEmpty(line.Failure))
@@ -413,8 +413,7 @@ public sealed class PlacementModeUI
 	void DrawDragBox()
 	{
 		if (!_mode.DragBoxActive) return;
-		Vector2 a = _mode.DragStartScreen, b = _mode.DragCurrentScreen;
-		var r = new Rect(Mathf.Min(a.x, b.x), Screen.height - Mathf.Max(a.y, b.y), Mathf.Abs(b.x - a.x), Mathf.Abs(b.y - a.y));
+		Rect r = UIScale.ToGuiRect(_mode.DragStartScreen, _mode.DragCurrentScreen);
 		PlacementGui.Fill(r, new Color(0.3f, 1f, 0.3f, 0.15f));
 		GUIMenuStyleUtil.DrawButtonBorder(r, new Color(0.3f, 1f, 0.3f, 0.9f));
 	}
