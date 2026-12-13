@@ -41,6 +41,9 @@ public static class DefenseSystem
 		defender.ReserveActionRecovery(motion + EvasionRecoveryHoldSeconds);
 	}
 
+	// 방어 계열 발동 확률(회피·패링 성공률, 막기 발동)에 공통으로 곱하는 배율 — CombatConstants.DEFENSE_PROC_MULTIPLIER 참고.
+	internal static float ScaleProcChance(float chance) => Mathf.Clamp01(chance * CombatConstants.DEFENSE_PROC_MULTIPLIER);
+
 	internal static bool IsOutsideThreat(Unit defender, Vector2Int position, ThreatTileData threat)
 	{
 		if (threat == null) return true;
@@ -217,11 +220,11 @@ public static class DefenseSystem
 			{
 				if (defender.CombatState.State.evadeCooldown > 0f) break;
 				// 계수가 크면 상한에 쉽게 붙어 스탯 차이가 무의미해지므로 낮게 유지한다.
-				float success = Mathf.Clamp(
+				float success = ScaleProcChance(Mathf.Clamp(
 					defender.BaseStat.agility * 0.003f + defender.BaseStat.sense * 0.001f + RetreatSystem.DefenseSuccessDelta(defender), // 정신력 단계의 방어 성공률 증감(후퇴도주 3-2장)
 					CombatConstants.MIN_DEFENSE_SUCCESS_RATE,
 					CombatConstants.MAX_DEFENSE_SUCCESS_RATE
-				);
+				));
 
 				if (Random.value <= success)
 				{
@@ -297,6 +300,9 @@ public static class DefenseSystem
 		{
 			case DefenseType.Block:
 			{
+				// 막기는 예전엔 후보로 뽑히면 항상 발동했다 — 게임이 루즈해서 발동 확률에도 같은 배율을 건다(실패하면 방어 없이 그대로 맞는다).
+				if (Random.value > ScaleProcChance(1f)) break;
+
 				// 계수가 크면 평범한 스탯값도 상한에 붙어 방어력 차이가 무의미해진다 — 상한
 				// (0.50) 아래에서 스탯에 따라 실제로 갈리도록 낮은 계수를 사용한다.
 				float reduction = Mathf.Clamp(
@@ -319,11 +325,11 @@ public static class DefenseSystem
 			{
 				// 패링은 성공 시 피해 0 + 반격이라 가장 강한 방어이므로 상한을 낮게(0.35) 잡아
 				// 남발되지 않게 한다.
-				float success = Mathf.Clamp(
+				float success = ScaleProcChance(Mathf.Clamp(
 					defender.concentration * 0.002f + defender.BaseStat.sense * 0.001f + defender.BaseStat.agility * 0.001f + RetreatSystem.DefenseSuccessDelta(defender), // 정신력 단계의 방어 성공률 증감(후퇴도주 3-2장)
 					0.05f,
 					0.35f
-				);
+				));
 
 				if (Random.value <= success)
 				{

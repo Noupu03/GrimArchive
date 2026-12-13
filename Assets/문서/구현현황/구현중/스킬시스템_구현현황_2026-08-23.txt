@@ -265,3 +265,9 @@ Execute의 target 의미: 이제 "ResolveTarget이 돌려준 대상"이라 아�
    PlayableClassSkillTests의 아키타입 라우팅 테스트는 "파이어볼"을 skillArchetype="GroundAoE"로
    만들어 SkillAction_GroundAoE를 기대하는데, GroundAoE 클래스와 그 case는 그대로이고
    SkillAction_Fireball도 GroundAoE 파생이라 영향 없다.
+
+[2026-12-13 추가] 방어 계열 발동 확률 거의 반토막 (사용자 요청 — 전투가 너무 루즈함)
+- 대상: 회피 성공률(민첩·감각 기반, 상·하한 0.05~0.60), 패링 성공률(집중·감각·민첩 기반, 0.05~0.35), 막기 발동 확률. 막기는 예전엔 후보로 뽑히면 100% 발동했는데 이제 같은 배율로 굴린다(실패하면 방어 없이 그대로 맞음).
+- 방식: 상·하한을 거친 최종 확률에 `CombatConstants.DEFENSE_PROC_MULTIPLIER`(0.5)를 곱한다(`DefenseSystem.ScaleProcChance`). 그래서 스탯 계수·정신력 증감·상하한은 그대로이고 실효 범위만 회피 0.025~0.30, 패링 0.025~0.175, 막기 발동 50%가 된다. 값 하나로 전체 조정(1이면 이전과 같음).
+- 건드리지 않은 것: 막기 피해 감소율(0.01~0.50), 회피 재사용 1.2초, 후보 뽑기 가중치(막기 vs 패링·회피), 1층 스킬 효과(몸통 잠그기·방어 자세 등은 확률이 아님).
+- 검증: 빌드 오류 0·경고 73. `DefenseProcTests` 3건 추가. 확률 기반이라 `CombatSimulationTests` 같은 전투 시뮬레이션 결과가 달라질 수 있다 — 에디터가 열려 있어 배치 실행 못 함, 닫은 뒤 전체 스위트를 기준선(실패 30건 안팎)과 비교할 것.
