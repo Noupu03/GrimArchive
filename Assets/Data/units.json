@@ -1104,7 +1104,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_Dullahan",
+        "spriteLibrary": "Mon_ToyKing",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -1152,7 +1152,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_WoodDollGolem",
+        "spriteLibrary": "Mon_RagGolem",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",

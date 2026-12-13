@@ -580,6 +580,7 @@
       "skillArchetype": "Generic",
       "hitEffectPrefab": "VFX_HitSpark",
       "isProjectile": true,
+      "projectilePrefab": "호두까기_투사체",
       "projectileSpeed": 8.0,
       "isPiercing": false
     },
@@ -606,6 +607,7 @@
       "skillArchetype": "Generic",
       "hitEffectPrefab": "VFX_HitSpark",
       "isProjectile": true,
+      "projectilePrefab": "호두까기_투사체",
       "projectileSpeed": 8.0,
       "isPiercing": false,
       "multiHitCount": 2
