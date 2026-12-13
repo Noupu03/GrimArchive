@@ -144,9 +144,17 @@ public static class CombatConstants
 	public const float MIN_DEFENSE_SUCCESS_RATE = 0.05f;
 	// 최대 방어 성공률 — 너무 높으면 회피/패링이 사실상 항상 성공해 전투가 끝나지 않는다.
 	public const float MAX_DEFENSE_SUCCESS_RATE = 0.60f;
-	// 방어 계열 발동 확률 배율 — 회피 성공률·패링 성공률·막기 발동 확률에 곱한다. 전투가 너무 루즈해서 2026-12-13 사용자 요청으로 거의 반토막(0.5) 냈다.
-	// 스탯 계수·상·하한은 그대로이고 이 배율만 바꾸면 전체가 같이 움직인다(되돌리려면 1). 막기 피해 감소율(0.01~0.50)·회피 재사용 1.2초는 대상이 아니다.
+	// 방어 계열 발동 확률 배율 — 전투가 너무 루즈해서 2026-12-13 사용자 요청으로 낮췄다. 스탯 계수·상·하한은 그대로이고 이 배율만 바꾸면 움직인다(되돌리려면 1).
+	// 회피 성공률(거의 반토막, 0.5). 회피 재사용 1.2초는 대상이 아니다.
 	public const float DEFENSE_PROC_MULTIPLIER = 0.5f;
+	// 같은 날 "방어·패링 더 너프" 요청으로 회피와 따로 더 낮췄다 — 패링 성공률 배율(상한 0.35 → 약 0.105).
+	public const float PARRY_PROC_MULTIPLIER = 0.3f;
+	// 막기 발동 확률 배율(후보로 뽑혔을 때) — 예전엔 100%였다.
+	public const float BLOCK_PROC_MULTIPLIER = 0.35f;
+	// 막기 피해 감소율에 곱하는 배율(0.01~0.50 클램프 뒤 곱해 실효 상한 약 0.375).
+	public const float BLOCK_REDUCTION_MULTIPLIER = 0.75f;
+	// 유닛 공격력(물리·마법) 스펙 배율 — 같은 날 "공격력 조금씩 올려줘" 요청. UnitVisualDefinition.ApplyStatsTo가 프리팹 값에 곱한다(프리팹·units.json 숫자는 그대로, 1이면 원래대로).
+	public const float ATTACK_SPEC_MULTIPLIER = 1.1f;
 	// =======점멸=======
 	// 점멸 비활성화 — false면 선제 반응 후보에서 점멸이 빠지고 회피만 남는다(실행 로직은 남아있어
 	// true로 되돌리면 즉시 부활).

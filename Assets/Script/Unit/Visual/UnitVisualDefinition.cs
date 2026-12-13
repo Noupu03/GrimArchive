@@ -87,8 +87,8 @@ public class UnitVisualDefinition : MonoBehaviour
 
         unit.Health.maxHp = stats.maxHp; unit.Health.hp = stats.maxHp;
         unit.Health.maxMp = stats.maxMp; unit.Health.mp = stats.maxMp;
-        var combatStats = unit.CombatStat; if(combatStats != null) { combatStats.physicalAttack = stats.physicalAttack;
-        combatStats.magicalAttack = stats.magicalAttack;
+        var combatStats = unit.CombatStat; if(combatStats != null) { combatStats.physicalAttack = stats.physicalAttack * CombatConstants.ATTACK_SPEC_MULTIPLIER; // 공격력 스펙 배율(전체 소폭 상향, CombatConstants 참고)
+        combatStats.magicalAttack = stats.magicalAttack * CombatConstants.ATTACK_SPEC_MULTIPLIER;
         combatStats.physicalDefense = stats.physicalDefense;
         combatStats.magicalDefense = stats.magicalDefense;
         unit.BaseStat.HPRegen = stats.HPRegen;

@@ -23,6 +23,11 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
     private int _batchCount = 1;
     private bool _useCoreSalvageToggle = true;
     private Vector2 _scrollPos;
+    // 생산 대기열 드롭다운 — 접힘이 기본이고 펼쳐도 높이가 고정이라, 줄이 늘어나도 패널이 커지며 위쪽 생산 버튼이 밀려나지 않는다.
+    private bool _queueOpen;
+    private Vector2 _queueScroll;
+    private const int QueueVisibleRows = 5;
+    private const float QueueRowHeight = 24f;
     private float _contentHeight; // 지난 Repaint에서 잰 내용 높이 - 패널 높이를 정한다
 
     private bool HasContent => _current != null || _currentObject != null || _currentRoom != null;
@@ -92,6 +97,7 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
     public void ShowForBuilding(BuildingData building)
     {
         CancelPlacementIfLeaving(building);
+        if (_current != building) { _queueOpen = false; _queueScroll = Vector2.zero; }
         _current = building;
         _currentObject = null;
         _currentRoom = null;
@@ -613,39 +619,64 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
         }
 
         GUILayout.Space(4f);
-        var entries = b.ProductionQueue.Entries;
-        Body($"생산 대기열 ({entries.Count}건)");
+        DrawProductionQueueDropdown(b);
+    }
 
+    private static string QueueEntryText(ProductionQueueEntry e, int index)
+    {
+        string stateLabel = e.IsBlockedWaitingSpawnUI
+            ? FacilityProductionQueue.WaitingSpawnStatusText
+            : (index == 0 && e.HasActiveUnit ? $"{e.ActiveProgress01 * 100.0:F0}%" : "대기");
+        return $"{index + 1}. {e.Spec.DisplayName} ×{e.TotalRemainingUnits} · {stateLabel}";
+    }
+
+    // 접힘: 머리 버튼 + 한 줄 요약(지금 만드는 것). 펼침: 고정 높이 스크롤 목록 — 어느 쪽이든 줄 수와 무관하게 높이가 일정하다.
+    private void DrawProductionQueueDropdown(BuildingData b)
+    {
+        var entries = b.ProductionQueue.Entries;
+        if (Btn($"{(_queueOpen ? "▼" : "▸")} 생산 대기열 ({entries.Count}건)", _queueOpen)) _queueOpen = !_queueOpen;
+
+        if (!_queueOpen)
+        {
+            Rect line = GUILayoutUtility.GetRect(0f, 18f, GUILayout.ExpandWidth(true));
+            GUIMenuStyleUtil.DrawClippedLabel(line, entries.Count == 0 ? "대기열이 비어 있습니다" : "진행: " + QueueEntryText(entries[0], 0), GUIMenuStyleUtil.CaptionLabelStyle);
+            return;
+        }
+
+        // 버튼 동작은 목록을 다 그린 뒤 적용한다 — 그리는 도중 대기열이 바뀌면 Layout/Repaint의 컨트롤 수가 어긋난다.
+        int actEntryId = -1, actIndex = -1;
+        char act = ' ';
+
+        _queueScroll = GUILayout.BeginScrollView(_queueScroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUILayout.Height(QueueVisibleRows * QueueRowHeight));
+        if (entries.Count == 0) Caption("대기열이 비어 있습니다");
         for (int i = 0; i < entries.Count; i++)
         {
             ProductionQueueEntry e = entries[i];
-            double pct = e.ActiveProgress01 * 100.0;
-            string stateLabel = e.IsBlockedWaitingSpawnUI
-                ? FacilityProductionQueue.WaitingSpawnStatusText
-                : (i == 0 && e.HasActiveUnit ? $"{pct:F0}%" : "대기");
-
             ButtonRow row = BeginButtonRow();
             bool cancel = RowButton(ref row, "취소", 44f);
             bool down = RowButton(ref row, "▼", 28f);
             bool up = RowButton(ref row, "▲", 28f);
             bool minus = RowButton(ref row, "-1", 30f);
-            RowLabel(row, $"{i + 1}. {e.Spec.DisplayName} ×{e.TotalRemainingUnits} · {stateLabel}");
+            RowLabel(row, QueueEntryText(e, i));
 
             if (e.IsBlockedWaitingSpawnUI)
                 Caption($"└ {FacilityProductionQueue.WaitingSpawnReasonText}");
 
-            if (minus)
-                b.ProductionQueue.TryReduceWaitingCount(e.EntryId, 1, _resourceManager?.Accounts);
-            if (up && i > 0 && _resourceManager != null)
-                b.ProductionQueue.TryMoveEntry(e.EntryId, i - 1, _resourceManager.Accounts, _resourceManager.IsSoulShardSpendUnlocked);
-            if (down && i + 1 < entries.Count && _resourceManager != null)
-                b.ProductionQueue.TryMoveEntry(e.EntryId, i + 1, _resourceManager.Accounts, _resourceManager.IsSoulShardSpendUnlocked);
-            if (cancel && _resourceManager != null)
+            if (act == ' ' && (cancel || down || up || minus))
             {
-                b.ProductionQueue.CancelEntry(e.EntryId, _resourceManager.Accounts);
-                break;
+                act = cancel ? 'c' : down ? 'd' : up ? 'u' : 'm';
+                actEntryId = e.EntryId;
+                actIndex = i;
             }
         }
+        GUILayout.EndScrollView();
+
+        if (act == ' ') return;
+        if (act == 'm') b.ProductionQueue.TryReduceWaitingCount(actEntryId, 1, _resourceManager?.Accounts);
+        else if (_resourceManager == null) return;
+        else if (act == 'u' && actIndex > 0) b.ProductionQueue.TryMoveEntry(actEntryId, actIndex - 1, _resourceManager.Accounts, _resourceManager.IsSoulShardSpendUnlocked);
+        else if (act == 'd' && actIndex + 1 < entries.Count) b.ProductionQueue.TryMoveEntry(actEntryId, actIndex + 1, _resourceManager.Accounts, _resourceManager.IsSoulShardSpendUnlocked);
+        else if (act == 'c') b.ProductionQueue.CancelEntry(actEntryId, _resourceManager.Accounts);
     }
 
     private void DrawCorpseRefineryFacilityBody(BuildingData b)
