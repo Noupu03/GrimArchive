@@ -42,6 +42,8 @@ public class BuildingData
 
 	public bool IsResourceBuilding => Kind == FacilityKind.LifeEnergy;
 	public bool IsDummy => Kind == FacilityKind.Dummy;
+	// 문 재설치·함정 설치 작업의 계획 객체 — 시설이 아니라서 도감·지도 관측·시설 공격·가동 대상이 아니다.
+	public bool IsSiteWork => Kind == FacilityKind.DoorSite || Kind == FacilityKind.TrapSite;
 
 	// 현장 작업(한 번에 한 종류만 허용 — 16항)
 	public FacilityFieldTaskKind ActiveFieldTask = FacilityFieldTaskKind.None;
@@ -155,6 +157,8 @@ public partial class BuildingManager : NativeRoutine
 		Instance = this;
 		_cachedUnitBuildingSprite = await GameAssets.LoadSpriteAsync(AssetKeys.UnitBuildingSprite);
 		_cachedResourceBuildingSprite = await GameAssets.LoadSpriteAsync(AssetKeys.ResourceBuildingSprite);
+		_doorSiteSprite = await GameAssets.LoadSpriteAsync(AssetKeys.DoorClosedSprite); // 문 재설치·함정 설치 계획의 홀로그램 그림
+		_trapSiteSprite = await GameAssets.LoadSpriteAsync(AssetKeys.TrapSprite);
 		LogHelper.Log(LogHelper.GAME, "BuildingManager Initialized (v0.2 자원경제·생산 파이프라인)");
 	}
 
@@ -175,7 +179,7 @@ public partial class BuildingManager : NativeRoutine
 		FacilityKind.LifeEnergy => ResourceBuildingFootprint,
 		FacilityKind.CorpseRefinery => RefineryBuildingFootprint,
 		FacilityKind.Research => ResearchBuildingFootprint,
-		_ => DummyBuildingFootprint,
+		_ => DummyBuildingFootprint, // 문 재설치 계획은 문 묶음 크기를 그대로 받으므로 호출부가 정한다
 	};
 
 	public static string GetDisplayNameForKind(FacilityKind kind) => kind switch
@@ -184,6 +188,8 @@ public partial class BuildingManager : NativeRoutine
 		FacilityKind.UnitProduction => "유닛 생산 시설",
 		FacilityKind.CorpseRefinery => "시체 보관·정제 통합시설",
 		FacilityKind.Research => "연구 시설",
+		FacilityKind.DoorSite => "문 재설치",
+		FacilityKind.TrapSite => "함정 설치",
 		_ => "더미 건물",
 	};
 
@@ -193,6 +199,8 @@ public partial class BuildingManager : NativeRoutine
 		FacilityKind.UnitProduction => ResourceManager.UnitBuildingLifeEnergyCost,
 		FacilityKind.CorpseRefinery => ResourceManager.CorpseRefineryBuildingCost,
 		FacilityKind.Research => ResourceManager.ResearchBuildingLifeEnergyCost,
+		FacilityKind.DoorSite => ResourceManager.DoorRepairLifeEnergyCost,
+		FacilityKind.TrapSite => ResourceManager.TrapPlaceLifeEnergyCost,
 		_ => 0,
 	};
 
@@ -699,7 +707,7 @@ public partial class BuildingManager : NativeRoutine
 	// 이동(위치 변경·제자리 회전 포함)은 분해·운반·재설치를 한 번에 지시하며 모두 무상이다(건설 명세 2-6). 미완성 건설도 옮길 수 있다(건설 진행·HP 비율·지불 유지).
 	public bool TryStartFacilityRelocation(BuildingData b, Vector3Int destination, int? newRotation = null)
 	{
-		if (b == null || resourceManager == null || b.ActiveRelocation != null)
+		if (b == null || resourceManager == null || b.ActiveRelocation != null || b.IsSiteWork)
 			return false;
 		bool unfinished = !b.IsFormallyInstalled
 			&& b.ActiveFieldTask == FacilityFieldTaskKind.Construction
@@ -1913,6 +1921,11 @@ public partial class BuildingManager : NativeRoutine
 
 				if (completed)
 				{
+					if (!session.IsUpgrade && b.IsSiteWork)
+					{
+						CompleteSiteWork(b, session); // 문·함정은 시설로 남지 않는다 - 계획 객체를 걷고 실제 오브젝트를 세운다
+						break;
+					}
 					if (session.IsUpgrade)
 					{
 						b.UpgradeTier++;

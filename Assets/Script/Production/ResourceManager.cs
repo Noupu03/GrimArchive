@@ -13,6 +13,9 @@ public enum FacilityKind
 	CorpseRefinery,
 	Research,
 	Dummy,
+	// 시설이 아니라 "현장 설치 작업"의 계획 객체 — 문 재설치·함정 설치를 시설 건설과 같은 예약·작업자 배정·진행·취소 흐름에 태운다. 완공되면 계획 객체는 사라지고 실제 문·함정 오브젝트가 선다(BuildingManager.SiteWork).
+	DoorSite,
+	TrapSite,
 }
 
 public class ResourceManager : NativeRoutine

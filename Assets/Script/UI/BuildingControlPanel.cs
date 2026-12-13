@@ -287,7 +287,8 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
     // 체력·작업자 수·손상 효율은 한 줄, 가동 정지 사유와 상태는 그 아래에 둔다.
     private void DrawBuildingSummary(BuildingData b, bool coreActive)
     {
-        string line = $"체력 {b.CurrentHp:F0} / {b.MaxHp:F0}";
+        // 문·함정 설치 계획은 아직 몸체가 없어 체력을 보이지 않는다.
+        string line = b.IsSiteWork ? $"비용 생명 에너지 {BuildingManager.GetBuildLifeEnergyCostForKind(b.Kind)}" : $"체력 {b.CurrentHp:F0} / {b.MaxHp:F0}";
         if (_buildingManager != null && _buildingManager.DoesBuildingAcceptWorkers(b))
             line += $" · 작업자 {_buildingManager.CountAssignedWorkers(b)}/{BuildingManager.GetWorkerCap(b)}";
         if (b.IsFormallyInstalled && b.CurrentHp < b.MaxHp - 1e-3f)
@@ -433,7 +434,7 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
             case FacilityFieldTaskKind.Upgrade:
             {
                 var s = b.ActiveConstructionOrUpgrade;
-                string title = b.ActiveFieldTask == FacilityFieldTaskKind.Construction ? "건설 진행 중" : "업그레이드 진행 중";
+                string title = b.ActiveFieldTask == FacilityFieldTaskKind.Construction ? (b.IsSiteWork ? "설치 진행 중" : "건설 진행 중") : "업그레이드 진행 중";
                 double pct = s != null ? s.Progress01 * 100.0 : 0.0;
                 string waitStart = s != null && !s.HasStartedWork ? " · 작업자 도착·부지 비움 대기" : string.Empty;
                 Body($"[{title}] {pct:F0}%{waitStart}");
@@ -447,7 +448,7 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
                     if (selectingPlanMove) placement.CancelModesFor(b);
                     else placement?.EnterPlanMoveMode(b);
                 }
-                if (b.ActiveFieldTask == FacilityFieldTaskKind.Construction && s != null && s.HasStartedWork && b.ActiveRelocation == null && Btn("이동(미완성)", selectingMove))
+                if (b.ActiveFieldTask == FacilityFieldTaskKind.Construction && !b.IsSiteWork && s != null && s.HasStartedWork && b.ActiveRelocation == null && Btn("이동(미완성)", selectingMove))
                 {
                     if (selectingMove) placement.CancelModesFor(b);
                     else placement?.EnterRelocationMode(b);

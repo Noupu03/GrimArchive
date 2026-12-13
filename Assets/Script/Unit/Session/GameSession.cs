@@ -790,6 +790,9 @@ public class GameSession : NativeRoutine, IOffenseQuery
                 _roomPopulationLabelText[room] = (-1, -1, -1);
             }
 
+            // 안개가 걷히지 않은 방의 라벨은 켜 두지 않는다 — 안개 배경이 알파 0.95라 라벨(정렬 300 < 안개 1000)이 희미하게 비쳐 보였다. 체력바·떠오르는 글자와 같은 관례(Room.FogRevealed).
+            SetRoomPopulationLabelVisible(label, room.FogRevealed);
+
             // E: int 비교로 변화 감지 → 바뀐 경우에만 문자열 생성. 라벨에는 '방 정원 (합계/최대)'만 두고 내부·이동 중 상세는 마우스를 올리거나 클릭하면 보이며(RoomStatusText.PopulationDetail), 거점·클리어 진행 같은 방 상태도 라벨 클릭으로 여는 방 정보 패널에서 본다.
             // 합계 = 방 내부 + 이동 중 + 진화로 늘어날 인원 — 타 방 이동을 승인한 유닛은 출발 방에서 즉시 빠진다(RoomPopulation).
             int total = RoomPopulation.Total(room);
@@ -806,7 +809,14 @@ public class GameSession : NativeRoutine, IOffenseQuery
 
     private static readonly Color DefaultRoomPopulationLabelColor = new Color(1f, 1f, 1f, 0.75f);
 
+    private static void SetRoomPopulationLabelVisible(TextMesh label, bool visible)
+    {
+        var meshRenderer = label.GetComponent<MeshRenderer>();
+        if (meshRenderer != null && meshRenderer.enabled != visible) meshRenderer.enabled = visible;
+    }
+
     // 클릭 지점이 방 라벨(N/M) 위인지 — 글자 영역(MeshRenderer.bounds)에 여유를 더해 판정한다. 맞으면 InputManager가 방 정보 패널을 연다. worldPoint는 층 오프셋이 들어간 월드 좌표다.
+    // 안개에 가려 숨은 라벨은 잡히지 않는다 — 클릭·툴팁으로 안개 속 방의 정보가 새지 않게.
     public bool TryGetRoomLabelAt(Vector3 worldPoint, int floor, out Room room)
     {
         room = null;
@@ -814,7 +824,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         {
             if (pair.Key == null || pair.Key.Floor != floor || pair.Value == null) continue;
             var meshRenderer = pair.Value.GetComponent<MeshRenderer>();
-            if (meshRenderer == null) continue;
+            if (meshRenderer == null || !meshRenderer.enabled) continue;
 
             Bounds bounds = meshRenderer.bounds;
             bounds.Expand(new Vector3(0.6f, 0.6f, 100f));
@@ -1569,7 +1579,10 @@ public class GameSession : NativeRoutine, IOffenseQuery
     public DoorControlBlock ReserveDoorOpen(InteractableObject door, bool open) => _doorSystem.ReserveManualOpen(door, open);
     public DoorControlBlock CheckDoorReservation(InteractableObject door, bool wantOpen) => _doorSystem.CheckReservation(door, wantOpen);
     public bool TryGetPendingDoorOrder(InteractableObject door, out bool open) => _doorSystem.TryGetPendingOrder(door, out open);
-    public void RebuildDoorAt(Vector3Int pos) => _doorSystem.RebuildDoorAt(pos);
+    public bool RebuildDoorAt(Vector3Int pos) => _doorSystem.RebuildDoorAt(pos);
+    // 문 재설치 계획이 차지할 문 묶음 직사각형(원점·크기·회전) — BuildingManager.TryOrderDoorSite가 계획 자리를 정할 때 쓴다.
+    public bool TryGetDoorSiteRect(Vector3Int pos, out Vector3Int origin, out Vector2Int footprint, out float rotationZ)
+        => _doorSystem.TryGetDoorSiteRect(pos, out origin, out footprint, out rotationZ);
     // 건설 명세 2-9 문 확장 — 계획·작업 중 열림·완료 시 개구부 변경은 DoorSystem이, 맵 렌더·안개 갱신은 아래 OnGateTilesOpened가 한다.
     public bool TryBuildDoorExpansionPlan(InteractableObject door, out DoorSystem.GateExpansionPlan plan, out string fail) => _doorSystem.TryBuildExpansionPlan(door, out plan, out fail);
     public InteractableObject ApplyDoorExpansion(InteractableObject door, DoorSystem.GateExpansionPlan plan, float hpMultiplier) => _doorSystem.ApplyGateExpansion(door, plan, hpMultiplier);
@@ -1914,10 +1927,11 @@ public class GameSession : NativeRoutine, IOffenseQuery
 
     // 03문서 9장 함정 대응 테스트용 — 정식 배치 시스템(레벨 구조 문서 부재) 대신 수동 스폰 훅만
     // 둔다. BaseDanger>0으로 스폰해야 Goal_TrapResponse가 반응한다(다른 오브젝트는 BaseDanger=0).
-    public void SpawnTrapAt(Vector3Int gridPos)
+    // 함정 설치 작업(BuildingManager.SiteWork)이 끝났을 때와 debug 무제한 설치가 부른다. 자리가 차 있으면 false.
+    public bool SpawnTrapAt(Vector3Int gridPos)
     {
-        if (cmap == null || cmap.map.floors == null) return;
-        if (objectGrid.ContainsKey(gridPos)) return;
+        if (cmap == null || cmap.map.floors == null) return false;
+        if (objectGrid.ContainsKey(gridPos)) return false;
 
         string objId = "Trap_" + System.Guid.NewGuid().ToString().Substring(0, 4);
         InteractableObject obj = new InteractableObject(
@@ -1929,6 +1943,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             // 체력도 DoorSystem.DoorMaxHp(300)와 맞춰 실제 저지력을 갖도록 했다 — 낮으면 1초 안에 파괴된다.
             baseVisibility: 40f, trapHp: 300f, trapDamageMin: 30f, trapDamageMax: 60f);
         SpawnObject(obj, Color.red);
+        return objectGrid.TryGetValue(gridPos, out var placed) && placed == obj;
     }
 
     // debug 전용 — 즉석에서 벽 타일을 추가한다. isStructureExist가 아니라 tile.name을 "Wall"로

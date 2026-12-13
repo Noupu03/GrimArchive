@@ -88,7 +88,7 @@ public static class PlacementUnitStatus
 		note = null;
 		switch (b.ActiveFieldTask)
 		{
-			case FacilityFieldTaskKind.Construction: progress = (float?)b.ActiveConstructionOrUpgrade?.Progress01; return "건설";
+			case FacilityFieldTaskKind.Construction: progress = (float?)b.ActiveConstructionOrUpgrade?.Progress01; return b.IsSiteWork ? b.DisplayName : "건설";
 			case FacilityFieldTaskKind.Upgrade: progress = (float?)b.ActiveConstructionOrUpgrade?.Progress01; return "업그레이드";
 			case FacilityFieldTaskKind.Repair: progress = (float?)b.ActiveRepair?.Progress01; return "수리";
 			case FacilityFieldTaskKind.Demolish:

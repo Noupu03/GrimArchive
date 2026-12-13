@@ -61,7 +61,7 @@ public static class MapObservation
 	private static void ObserveFacility(Human h, Vector3Int tile, float now)
 	{
 		BuildingData b = BuildingManager.Instance != null ? BuildingManager.Instance.GetBuildingAt(tile) : null;
-		if (b == null || b.IsDummy) return;
+		if (b == null || b.IsDummy || b.IsSiteWork) return; // 문·함정 설치 계획은 시설로 기록하지 않는다
 		CodexSystem.OnFacilitySeen(h, b);
 		string id = FacilityFactId(b);
 		bool knewBefore = h.personalMap.Facts.TryGetObject(id, out ObjectFactRecord rec) && rec.State == MapObjectState.Present;

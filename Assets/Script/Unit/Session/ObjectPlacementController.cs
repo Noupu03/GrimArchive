@@ -129,6 +129,12 @@ public class ObjectPlacementController
         if (sprite != null) _dummyBuildingSprite = sprite;
     }
 
+    private static void WarnOrderFailed(string message)
+    {
+        LogHelper.Warning(LogHelper.GAME, message);
+        NoticeCenter.Instance?.PushMomentary(message, NoticeCenter.WarningColor);
+    }
+
     public void ExitMode()
     {
         _isObjectPlaceMode = false;
@@ -161,6 +167,12 @@ public class ObjectPlacementController
         bool coreBlocked = needsCoreFunctions && !BuildingManager.AreCoreFunctionsActive(gridPos.z);
         if (coreBlocked) canPlace = false;
 
+        // 문 재설치·함정 설치(debug 무제한 설치 제외)는 건설과 같은 현장 작업이라 자리가 다른 건설 계획·오브젝트와 겹치면 지정할 수 없다 — 문은 묶음 전체를 본다.
+        if (canPlace && _buildingManager != null && (_isDoorRepairMode || (_isTrapPlaceMode && !DebugUnlimitedTrapPlacement)))
+            canPlace = _isDoorRepairMode
+                ? _buildingManager.GetDoorSiteBlockReason(gridPos, out _, out _) == null
+                : _buildingManager.GetTrapSiteBlockReason(gridPos) == null;
+
         // 문 재설치는 방 쪽 줄(1×2 묶음) 전체가 한 번에 생기므로 고스트도 칸마다 한 장씩, 실제 문과 같은 방향으로 보여 준다.
         if (_isDoorRepairMode && _gameSession != null && _gameSession.TryGetDoorGroupTiles(gridPos, _doorGhostTiles, out float groupRotation))
         {
@@ -187,21 +199,17 @@ public class ObjectPlacementController
                 }
                 else if (_isTrapPlaceMode)
                 {
-                    // debug 무제한 설치면 자원 소모 자체를 건너뛰고 모드를 유지한다. 평소엔 돌 자원이
-                    // 부족하면 배치를 취소하지 않고 모드를 유지 — 자원을 모은 뒤 같은 위치에 다시 시도할 수 있게 한다.
+                    // debug 무제한 설치면 자원·작업 없이 즉시 설치하고 모드를 유지한다. 평소엔 건설과 같은 현장 작업이다 — 비용을 선점한 계획이 서고
+                    // 작업자가 도착해 끝내면 함정이 선다(BuildingManager.SiteWork). 자원이 부족하면 모드를 유지해 자원을 모은 뒤 같은 위치에 다시 시도할 수 있다.
                     if (DebugUnlimitedTrapPlacement)
                     {
                         _gameSession.SpawnTrapAt(gridPos);
                     }
                     else
                     {
-                        PlacementResourceHelper.OnConsumeResult(
-                            _resourceManager != null && _resourceManager.TryConsumeResource(ResourceType.LifeEnergy, ResourceManager.TrapPlaceLifeEnergyCost),
-                            () => { _gameSession.SpawnTrapAt(gridPos); ExitMode(); },
-
-                            $"생명 에너지가 부족하여 함정을 배치할 수 없습니다. (필요: {ResourceManager.TrapPlaceLifeEnergyCost})");
-
-
+                        string trapFailure = "함정을 지정할 수 없습니다.";
+                        if (_buildingManager != null && _buildingManager.TryOrderTrapSite(gridPos, out trapFailure)) ExitMode();
+                        else WarnOrderFailed(trapFailure);
                     }
                 }
                 else if (_isWallConvertMode)
@@ -211,14 +219,10 @@ public class ObjectPlacementController
                 }
                 else if (_isDoorRepairMode)
                 {
-                    // 자원 소모 재설치 — 함정과 동일하게, 자원이 부족하면 배치를 취소하지 않고 모드만 유지한다.
-                    PlacementResourceHelper.OnConsumeResult(
-                        _resourceManager != null && _resourceManager.TryConsumeResource(ResourceType.LifeEnergy, ResourceManager.DoorRepairLifeEnergyCost),
-                        () => { _gameSession.RebuildDoorAt(gridPos); ExitMode(); },
-
-                        $"생명 에너지가 부족하여 문을 재설치할 수 없습니다. (필요: {ResourceManager.DoorRepairLifeEnergyCost})");
-
-
+                    // 문 재설치도 건설과 같은 현장 작업이다 — 비용을 선점한 계획이 서고 작업자가 도착해 끝내면 문이 선다. 자원이 부족하면 모드를 유지한다.
+                    string doorFailure = "문을 재설치할 수 없습니다.";
+                    if (_buildingManager != null && _buildingManager.TryOrderDoorSite(gridPos, out doorFailure)) ExitMode();
+                    else WarnOrderFailed(doorFailure);
                 }
                 else if (_isDummyBuildingMode && _dummyBuildingSprite != null)
                 {

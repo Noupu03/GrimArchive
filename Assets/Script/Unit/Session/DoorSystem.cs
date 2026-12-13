@@ -134,7 +134,7 @@ public partial class DoorSystem
     }
 
     // SpawnDoors/RebuildDoorAt 공용, 항상 기본 닫힘으로 생성하고 묶음의 모든 타일을 한 오브젝트로 등록한다. ownerFaction은 호출부가 정하며 이 함수는 방 소유권을 조회하지 않는다.
-    private void SpawnDoorGroup(List<Vector3Int> tiles, float rotation, FactionType ownerFaction)
+    private bool SpawnDoorGroup(List<Vector3Int> tiles, float rotation, FactionType ownerFaction)
     {
         Vector3Int primary = tiles[0];
         string objId = $"Door_{primary.z}_{primary.x}_{primary.y}";
@@ -144,7 +144,7 @@ public partial class DoorSystem
         door.DoorOwnerFaction = ownerFaction;
         door.OccupiedTiles = tiles;
         Session.SpawnObject(door, Color.white, rotation);
-        if (!Session.objectGrid.TryGetValue(primary, out var placed) || placed != door) return; // 자리가 차 있어 놓지 못했다
+        if (!Session.objectGrid.TryGetValue(primary, out var placed) || placed != door) return false; // 자리가 차 있어 놓지 못했다
         _doors.Add(door);
         StateVersion++;
         Session.mapRandering?.SetDoorway(tiles, true);
@@ -156,6 +156,7 @@ public partial class DoorSystem
             foreach (var r in renderers) r.sprite = _doorClosedSprite;
             _doorVisuals[door] = renderers;
         }
+        return true;
     }
 
     // 문 묶음의 스프라이트 전부 — 짝마다 자식(DoorLeafVisual) 한 장씩. 한 칸짜리 문(루트에 스프라이트)이면 그것 하나. 비주얼이 아직 없으면 null.
@@ -581,15 +582,50 @@ public partial class DoorSystem
         if (floorMap[pos.x, pos.y] == 2) floorMap[pos.x, pos.y] = 0;
     }
 
-    // ObjectPlacementController의 문 재설치 모드 전용 — SpawnDoorGroup처럼 기본 닫힘으로 재생성하며, 재설치는 플레이어만 실행하므로 소유 진영은 항상 Player다. pos가 속한 방 쪽 줄(1×2 묶음) 전체를 한 번에 설치한다.
-    public void RebuildDoorAt(Vector3Int pos)
+    // 문 재설치 작업(BuildingManager.SiteWork)이 끝났을 때 부른다 — SpawnDoorGroup처럼 기본 닫힘으로 재생성하며, 재설치는 플레이어만 실행하므로 소유 진영은 항상 Player다. pos가 속한 방 쪽 줄(1×2 묶음) 전체를 한 번에 설치한다.
+    // 자리가 차 있거나 게이트가 아니면 false.
+    public bool RebuildDoorAt(Vector3Int pos)
     {
-        if (!TryGetDoorGroupAt(pos, out DoorGeometry.Group group, out Gate gate)) return;
+        if (!TryGetDoorGroupAt(pos, out DoorGeometry.Group group, out Gate gate)) return false;
         var tiles = ToGridTiles(group, pos.z);
-        if (AnyTileOccupied(tiles)) return;
+        if (AnyTileOccupied(tiles)) return false;
 
-        SpawnDoorGroup(tiles, gate.isHorizontal ? 90f : 0f, FactionType.Player);
+        if (!SpawnDoorGroup(tiles, gate.isHorizontal ? 90f : 0f, FactionType.Player)) return false;
         LogHelper.Log(LogHelper.GAME, $"RebuildDoorAt: {tiles[0]} 쪽 문 묶음({tiles.Count}칸)을 재설치했습니다(기본 닫힘, 소유 진영: Player).");
+        return true;
+    }
+
+    // 문 재설치 계획이 차지할 직사각형 — pos가 속한 방 쪽 줄(1×2 또는 2×1, 확장되면 더 긴 줄) 묶음의 최소 모서리와 크기. 줄이 빈틈없는 직사각형이 아니면 false.
+    public bool TryGetDoorSiteRect(Vector3Int pos, out Vector3Int origin, out Vector2Int footprint, out float rotationZ)
+    {
+        origin = pos;
+        footprint = Vector2Int.one;
+        rotationZ = 0f;
+        if (!TryGetDoorGroupAt(pos, out DoorGeometry.Group group, out Gate gate)) return false;
+        if (!TryGetBounds(group.Tiles, out Vector2Int min, out Vector2Int size)) return false;
+        origin = new Vector3Int(min.x, min.y, pos.z);
+        footprint = size;
+        rotationZ = gate.isHorizontal ? 90f : 0f;
+        return true;
+    }
+
+    // 타일 목록이 빈틈없는 직사각형이면 그 최소 모서리와 크기를 돌려준다(문 묶음은 한 줄이다).
+    public static bool TryGetBounds(IReadOnlyList<Vector2Int> tiles, out Vector2Int min, out Vector2Int size)
+    {
+        min = Vector2Int.zero;
+        size = Vector2Int.one;
+        if (tiles == null || tiles.Count == 0) return false;
+        int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
+        foreach (var t in tiles)
+        {
+            minX = Mathf.Min(minX, t.x); minY = Mathf.Min(minY, t.y);
+            maxX = Mathf.Max(maxX, t.x); maxY = Mathf.Max(maxY, t.y);
+        }
+        int w = maxX - minX + 1, h = maxY - minY + 1;
+        if (w * h != tiles.Count) return false;
+        min = new Vector2Int(minX, minY);
+        size = new Vector2Int(w, h);
+        return true;
     }
 
     // pos가 속한 방 쪽 줄 묶음과 그 게이트.

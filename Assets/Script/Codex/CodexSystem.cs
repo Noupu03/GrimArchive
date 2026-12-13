@@ -191,7 +191,7 @@ public static class CodexSystem
 
 	private static void LearnFacility(Human h, BuildingData b, string fact)
 	{
-		if (b == null || b.IsDummy) return;
+		if (b == null || b.IsDummy || b.IsSiteWork) return; // 문·함정 설치 계획은 시설이 아니다
 		// 시야에 든 시설 칸마다 불리므로 페이지 ID는 종류마다 한 번만 만든다.
 		if (!FacilityPages.TryGetValue(b.Kind, out string page))
 			FacilityPages[b.Kind] = page = CodexPageId.Facility(b.Kind.ToString());

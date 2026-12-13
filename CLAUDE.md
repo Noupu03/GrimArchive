@@ -225,6 +225,7 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 - 유닛·시설을 키로 하는 딕셔너리를 `BuildingManager`에 두지 말고 소유 객체 필드로.
 - 건설 예약에 성공하면 미리보기 모드 종료(사용자 요청).
 - 새 배치·선택 모드는 취소 경로 3개 필수: ESC, 다른 모드 진입, 대상 패널 닫힘/변경.
+- 문 재설치·함정 설치는 즉시 설치가 아니라 건설과 같은 현장 작업이다(`FacilityKind.DoorSite/TrapSite` 계획 객체 `IsSiteWork`, `BuildingManager.SiteWork.cs`). 시설 전체를 훑는 새 코드는 `IsSiteWork`를 제외하고, 즉시 설치 경로를 되살리지 않는다(debug 무제한 함정만 예외).
 
 ## 배치모드
 

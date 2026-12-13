@@ -143,7 +143,7 @@ public partial class BuildingManager
 	{
 		switch (b.ActiveFieldTask)
 		{
-			case FacilityFieldTaskKind.Construction: return "건설";
+			case FacilityFieldTaskKind.Construction: return b.IsSiteWork ? "설치" : "건설";
 			case FacilityFieldTaskKind.Upgrade: return "강화";
 			case FacilityFieldTaskKind.Repair: return "수리";
 			case FacilityFieldTaskKind.Demolish: return "철거";
@@ -377,7 +377,7 @@ public partial class BuildingManager
 	public bool CanMovePlan(BuildingData plan)
 		=> plan != null && plan.ActiveFieldTask == FacilityFieldTaskKind.Construction
 		&& plan.ActiveConstructionOrUpgrade != null && !plan.ActiveConstructionOrUpgrade.HasStartedWork
-		&& !plan.IsFormallyInstalled;
+		&& !plan.IsFormallyInstalled && !plan.IsSiteWork; // 문·함정 설치는 정해진 자리(원래 게이트 / 지정한 칸)에서만 하므로 계획 이동이 없다
 
 	public bool TryMovePlan(BuildingData plan, Vector3Int newPos)
 	{
@@ -580,7 +580,7 @@ public partial class BuildingManager
 			{
 				Building = b,
 				RoomName = room != null ? room.RoomName : "통로",
-				Target = !b.IsFormallyInstalled && b.ActiveFieldTask == FacilityFieldTaskKind.Construction ? $"{b.DisplayName} (건설 예정)" : b.DisplayName,
+				Target = !b.IsFormallyInstalled && b.ActiveFieldTask == FacilityFieldTaskKind.Construction ? $"{b.DisplayName} ({(b.IsSiteWork ? "설치" : "건설")} 예정)" : b.DisplayName,
 				Task = DescribeTaskName(b),
 				Progress = GetTaskProgress01(b),
 				RemainingSeconds = total > 0f ? remaining / total : remaining,
