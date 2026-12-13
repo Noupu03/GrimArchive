@@ -129,7 +129,7 @@ public class PlayerCommandFSMState : IFSMState
 		float bestP = float.MinValue;
 		foreach (var s in skills)
 		{
-			if (s == null || !s.IsAvailable(unit)) continue;
+			if (s == null || !s.IsUsableNow(unit)) continue;
 			float p = s.GetPriority(unit, target, chebDist);
 			if (p > bestP) { bestP = p; best = s; }
 		}

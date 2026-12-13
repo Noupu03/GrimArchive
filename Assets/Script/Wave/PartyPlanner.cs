@@ -65,7 +65,7 @@ namespace GrimArchive.Wave
 			var party = new PartyPlan
 			{
 				Name = def.Name, Concept = def.Concept, Mission = def.Mission, Kind = KindOf(def.Mission), IsTutorial = true,
-				IsIndependent = def.Leaderless, InitialLeaderMinLeadership = def.InitialLeaderMin, InitialLeaderMaxLeadership = def.InitialLeaderMax,
+				IsIndependent = def.Leaderless, InitialLeaderMinLeadership = def.InitialLeaderMin, InitialLeaderMaxLeadership = def.InitialLeaderMax, LeaderUnitType = def.LeaderUnitType,
 			};
 			party.Members.AddRange(def.Members);
 			party.TargetSize = party.MemberTotal;

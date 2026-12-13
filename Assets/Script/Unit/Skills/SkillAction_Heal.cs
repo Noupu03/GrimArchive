@@ -175,7 +175,9 @@ public class SkillAction_Heal : SkillAction
                 if (targetAlly != null && targetAlly.Health != null && targetAlly.Health.hp > 0)
                 {
                     float healAmount = _d.effectAmount > 0 ? _d.effectAmount : (unit.CombatStat.magicalAttack * (_d.damageMultiplier > 0 ? _d.damageMultiplier : 1.5f));
+                    healAmount *= FloorOneCombat.HealTakenMultiplier(targetAlly); // 1층 가시촉 사격: 받는 회복량 감소
                     targetAlly.Health.hp = Mathf.Min(targetAlly.Health.maxHp, targetAlly.Health.hp + healAmount);
+                    FloorOneCombat.OnHealed(unit, targetAlly, healAmount); // 1층 새어 나온 빛(주변 회복)
                     targetAlly.UI?.ShowFloatingTextAt(new Vector3(targetAlly.position.x + 0.5f, targetAlly.position.y + 1f, 0f), "+" + healAmount.ToString("F0"), Color.green, 1.2f);
 
                     // 회복 이펙트 — 치유받은 아군 위치에 스폰한다.

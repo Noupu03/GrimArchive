@@ -157,6 +157,9 @@ public abstract class Unit : ScriptableObject {
 	// 세부 능력치 가산 장부 단일 진입점(LeaderState.Stats 공유)
 	public StatModifierLedger StatLedger => LeaderState.Stats;
 
+	// 1층 장난감 왕국의 시한 효과·패시브 상태(FloorOneCombat이 읽고 쓴다).
+	public readonly FloorOneUnitState FloorOne = new FloorOneUnitState();
+
 	// ─── 자원 경제 · 공동 작업 · 운반 · 개체 진화 상태 (명세서 v0.2) ───
 	public float workerSpeedMultiplier = 1.0f;
 	public double lifeEnergyOutputBonusRatio = 0.0;
@@ -811,6 +814,7 @@ public abstract class Unit : ScriptableObject {
 	public virtual void ForceMove(Vector2Int targetPos)
 	{
 		if (_gameSession == null) return;
+		if (FloorOneCombat.IsMoveLocked(this)) return; // 1층: 현재 칸에 묶인 유닛은 회피·밀치기로도 벗어나지 않는다
 
 		Vector3Int oldKey = new Vector3Int(position.x, position.y, currentFloor);
 

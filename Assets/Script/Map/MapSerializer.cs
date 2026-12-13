@@ -91,6 +91,7 @@ public static class MapSerializer
                 floorDto.gates = floor.gates.ToArray();
             else
                 floorDto.gates = new Gate[0];
+            floorDto.stairBlocks = floor.stairBlocks != null ? floor.stairBlocks.ToArray() : new StairBlock[0];
 
             dto.floors[f] = floorDto;
         }
@@ -163,6 +164,9 @@ public static class MapSerializer
                 floor.gates = new System.Collections.Generic.List<Gate>(floorDto.gates);
             else
                 floor.gates = new System.Collections.Generic.List<Gate>();
+            floor.stairBlocks = floorDto.stairBlocks != null && floorDto.stairBlocks.Length > 0
+                ? new System.Collections.Generic.List<StairBlock>(floorDto.stairBlocks)
+                : null;
 
             map.floors[f] = floor;
         }
@@ -188,6 +192,7 @@ public static class MapSerializer
         public int chunksHeight;
         public ChunksDto[] chunks;
         public Gate[] gates;
+        public StairBlock[] stairBlocks;
     }
 
     [Serializable]

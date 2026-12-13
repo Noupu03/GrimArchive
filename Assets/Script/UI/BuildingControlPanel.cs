@@ -583,14 +583,20 @@ public class BuildingControlPanel : MonoRoutine, ICustomPanel
                 ProductionRule rule = b.AvailableRules[i];
                 UnitProductionSpec spec = rule.ToSpec();
                 string costText = BuildCostText(rule.costs);
-                if (Btn($"{rule.displayName} ×{_batchCount} ({costText}/기)"))
+                bool speciesUnlocked = !spec.RequiresSpeciesUnlock || _resourceManager.IsMonsterSpeciesUnlocked(spec.TargetUnitTypeName);
+                bool fitsFacility = spec.Footprint.x * spec.Footprint.y <= b.Footprint.x * b.Footprint.y; // 1층 시계탑: 크기 조건(유닛 데이터테이블 6장)
+                bool ruleEnabled = GUI.enabled;
+                GUI.enabled = ruleEnabled && speciesUnlocked && fitsFacility;
+                bool pressed = Btn(speciesUnlocked ? $"{rule.displayName} ×{_batchCount} ({costText}/기)" : $"{rule.displayName} (미해금 — 처치하면 해금)");
+                GUI.enabled = ruleEnabled;
+                if (pressed)
                 {
                     ProductionEnqueueBlock block = b.ProductionQueue.TryEnqueue(
                         spec,
                         _batchCount,
                         _resourceManager.Accounts,
                         _resourceManager.IsSoulShardSpendUnlocked,
-                        isSpeciesUnlocked: true,
+                        isSpeciesUnlocked: speciesUnlocked,
                         isRoomSecured: roomSecured,
                         isCoreValid: true, // 새 생산 예약은 코어 파괴 중에도 가능 - 실제 생산은 가동 조건 재검사(건설 명세 1-7-표1)
                         facilityFloor: b.Position.z,

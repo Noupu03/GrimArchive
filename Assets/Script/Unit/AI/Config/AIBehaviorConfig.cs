@@ -152,6 +152,12 @@ public class AIBehaviorConfig : ScriptableObject
     public bool outsideExitWalkEnabled = true;
     [Tooltip("던전 밖 회복(문서 미정 — 인류 성장·회복 문서 몫): 다음 침공에 합류하는 생환자의 HP·정신력을 거점 휴식 완료 기준(HP 60%·정신력 40%)까지 끌어올린다. 이미 그 이상이면 그대로. 후퇴·도주 시스템이 켜져 있을 때만 의미가 있고, 끄면 생환자는 나간 상태 그대로 합류한다 (내부 판단)")]
     public bool outsideRecoveryEnabled = true;
+    [Tooltip("1층 장난감 왕국(1층관련12.13): 1층을 고정 레이아웃(Data/floor1_layout.json, 8타일 청크·6방)으로 다시 짓고 방별 배치·시작 상태·고정 공략대를 적용한다. 끄면 map.json의 예전 1층과 예전 시작 상태 (kill-switch)")]
+    public bool fixedFloor1LayoutEnabled = true;
+    [Tooltip("1층 장난감 왕국 전투 규칙(스킬 효과·패시브·소환·겹 구조 등, FloorOneCombat). 끄면 1층 유닛의 고유 효과가 빠지고 피해·이동·대상 선정이 기존 규칙만 따른다 (kill-switch)")]
+    public bool floorOneCombatRulesEnabled = true;
+    [Tooltip("1층 함정 3종(덮이는 그림책·깜짝 상자·폭발 레고, FloorOneTraps) 발동 (kill-switch)")]
+    public bool floorOneTrapsEnabled = true;
     [Tooltip("개인 도주 달리기 배율 — SprintSpeed 전용 스탯이 없어 걷기 속도에 곱한다(자리표시자, 유닛 능력치 문서가 확정하면 교체)")]
     public float fleeSprintSpeedMultiplier = 1.5f;
     [Tooltip("5-2장: 후퇴·도주 중 허용하는 추가 우회 거리(칸) — 우회 경로 길이 − 기준 경로 길이 ≤ 이 값")]

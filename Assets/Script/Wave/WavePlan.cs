@@ -38,6 +38,7 @@ namespace GrimArchive.Wave
 		public string TargetSpecies;       // 특정 몬스터 소탕의 목표 종류(그 종류의 처치만 수량으로 센다)
 		public float InitialLeaderMinLeadership; // > 0이면 초기 리더의 기본 통솔력을 이 범위로 정한다(2-2: 10~19)
 		public float InitialLeaderMaxLeadership;
+		public string LeaderUnitType;       // 튜토리얼 편성표가 정한 리더 병종(typeName) — 없으면 통솔력이 가장 높은 후보
 		public bool HasSuperiorCommander;  // 이 파티의 리더가 원정의 상위 지휘관을 겸한다(원정당 최대 1명)
 		public readonly List<ReinforcementPlan> Reinforcements = new List<ReinforcementPlan>();
 

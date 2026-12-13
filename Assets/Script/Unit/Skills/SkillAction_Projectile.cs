@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 
 /// <summary>
 /// 설계 문서 '3.2 투사체'와 '2. 공격 공통 흐름'에 맞춰 
@@ -91,6 +92,7 @@ public class SkillAction_Projectile : SkillAction
             () =>
             {
                 FireProjectile(unit, threat.depth);
+                for (int i = 1; i < _d.multiHitCount; i++) FireLaterAsync(unit, threat.depth, 150 * i).Forget(); // 연사(1층 호두까기 〈두 발 사격〉)
             },
             () => unit.CombatState.State.skillCooldowns[_d.cooldownSlot] = ApplyCooldown(unit, _d.baseCooldown),
             null,
@@ -98,6 +100,13 @@ public class SkillAction_Projectile : SkillAction
             shape: AttackShape.Projectile,
             skillName: SkillName
         );
+    }
+
+    private async UniTaskVoid FireLaterAsync(Unit attacker, int maxDistance, int delayMs)
+    {
+        await UniTask.Delay(delayMs);
+        if (attacker == null || attacker.Health == null || attacker.Health.hp <= 0f) return;
+        FireProjectile(attacker, maxDistance);
     }
 
     // 프리팹이 지정되지 않은 경우 1회만 생성해 두고 이후엔 풀링 키로 재사용한다.

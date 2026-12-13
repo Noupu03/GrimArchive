@@ -22,6 +22,25 @@ public partial class CreateMap
 		newWidth = g.width + widthDelta;
 		if (widthDelta <= 0 || widthDelta % 2 != 0 || newWidth > maxWidth || newWidth > 6) { fail = "더 넓힐 수 없는 문입니다."; return false; }
 
+		// 고정 레이아웃 문(깊이 1) — 문 줄의 양 끝을 한 칸씩(폭 증가/2) 연다. 중심은 그대로다(1층 6-표1 "중심을 유지하고 양끝을 한 칸씩").
+		if (g.fixedTiles)
+		{
+			int half = widthDelta / 2;
+			Vector2Int along = g.isHorizontal ? Vector2Int.up : Vector2Int.right;
+			Vector2Int first = new Vector2Int(g.doorX, g.doorY);
+			bool wallsOk = true;
+			for (int k = 1; k <= half; k++)
+			{
+				Vector2Int a = first - along * k;
+				Vector2Int b = first + along * (g.width - 1 + k);
+				if (!IsWallTile(floorIndex, a) || !IsWallTile(floorIndex, b)) wallsOk = false;
+				end0.Add(a);
+				end1.Add(b);
+			}
+			if (!wallsOk) { fail = "확장할 양 끝이 벽이 아니라 넓힐 수 없습니다."; end0.Clear(); end1.Clear(); return false; }
+			return true;
+		}
+
 		int oldStart = (cs - g.width) / 2;
 		int newStart = (cs - newWidth) / 2;
 		if (newStart < 1 || newStart + newWidth - 1 > cs - 2) { fail = "통로 양 끝에 확장할 벽이 부족합니다."; return false; }
@@ -102,8 +121,24 @@ public partial class CreateMap
 		}
 
 		Gate g = floor.gates[gateIndex];
+		if (g.fixedTiles)
+		{
+			int half = (newWidth - g.width) / 2;
+			if (g.isHorizontal) g.doorY -= half; else g.doorX -= half;
+		}
 		g.width = newWidth;
 		floor.gates[gateIndex] = g;
 		return true;
+	}
+
+	private bool IsWallTile(int floorIndex, Vector2Int t)
+	{
+		Floor floor = map.floors[floorIndex];
+		int cs = floor.config.chunkSize;
+		if (t.x < 0 || t.y < 0) return false;
+		int cx = t.x / cs, cy = t.y / cs;
+		if (cx >= floor.config.width || cy >= floor.config.height) return false;
+		Chunks c = floor.chunks[cx, cy];
+		return c.chunk != null && c.chunk[t.x - cx * cs, t.y - cy * cs].name == "Wall";
 	}
 }

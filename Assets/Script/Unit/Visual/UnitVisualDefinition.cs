@@ -115,6 +115,12 @@ public class UnitVisualDefinition : MonoBehaviour
         var list = new List<SkillAction>();
         foreach (var sd in skills)
         {
+            if (!string.IsNullOrEmpty(sd.skillArchetype) && sd.skillArchetype.StartsWith("F1"))
+            {
+                SkillAction f1 = FloorOneSkill.Create(sd); // 1층 장난감 왕국 고유 스킬
+                if (f1 != null) { list.Add(f1); continue; }
+                Debug.LogWarning($"[UnitVisualDefinition] '{unitTypeName}'의 스킬 '{sd.skillName}': 알 수 없는 1층 아키타입 '{sd.skillArchetype}' — Generic으로 폴백합니다.");
+            }
             switch (sd.skillArchetype)
             {
                 case "GroundAoE": list.Add(new SkillAction_GroundAoE(sd)); break;

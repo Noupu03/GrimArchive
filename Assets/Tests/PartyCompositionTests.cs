@@ -182,16 +182,22 @@ public class PartyCompositionTests
 	[Test]
 	public void Tutorial_TableIsLoaded_AndLeaderlessEarlyHumansHaveNoHealer()
 	{
-		Assert.AreEqual(6, PartyCompositionTable.Tutorial.Count);
-		for (int wave = 0; wave < 2; wave++)
+		// 1층 인류 유닛 컨셉(2026-12-13): 1~5차 명단·리더 고정(1·2·4·5·5명, 총 17명), 6차부터 정규 편성.
+		Assert.AreEqual(5, PartyCompositionTable.Tutorial.Count);
+		var first = PartyPlanner.BuildTutorialPlan(0, Context(), out bool advance);
+		Assert.IsTrue(advance);
+		Assert.IsTrue(first.Primary.IsIndependent, "1차 도망자는 리더 없이 등장한다");
+		Assert.IsFalse(first.Primary.Members.Exists(m => m.UnitType == "사제"), "이 단계에는 치료 역할을 배정하지 않는다(2-1)");
+		Assert.AreEqual(PartyConcept.Vagrant, first.Primary.Concept);
+		Assert.IsTrue(first.Primary.IsTutorial);
+
+		int[] sizes = { 1, 2, 4, 5, 5 };
+		string[] leaders = { null, "지방 호송병", "나무 방패잡이", "도끼잡이 두목", "꼬마 영주" };
+		for (int wave = 0; wave < 5; wave++)
 		{
-			var plan = PartyPlanner.BuildTutorialPlan(wave, Context(), out bool advance);
-			Assert.IsTrue(advance);
-			var party = plan.Primary;
-			Assert.IsTrue(party.IsIndependent, "초기 부랑자·도망자는 리더 없이 등장한다(2-1)");
-			Assert.IsFalse(party.Members.Exists(m => m.UnitType == "사제"), "이 단계에는 치료 역할을 배정하지 않는다(2-1)");
-			Assert.AreEqual(PartyConcept.Vagrant, party.Concept);
-			Assert.IsTrue(party.IsTutorial);
+			var party = PartyPlanner.BuildTutorialPlan(wave, Context(), out _).Primary;
+			Assert.AreEqual(sizes[wave], party.MemberTotal, $"{wave + 1}차 인원");
+			Assert.AreEqual(leaders[wave], party.LeaderUnitType, $"{wave + 1}차 리더");
 		}
 	}
 
@@ -213,19 +219,16 @@ public class PartyCompositionTests
 	}
 
 	[Test]
-	public void Tutorial_FirstOccupyPartyWaitsForTheCoreActivation_AndEndsTheTutorial()
+	public void Tutorial_FifthWaveEndsTheTutorial_OccupyComesFromTheRegularEngine()
 	{
+		// 1층 방별설계 5장: 점령 파티는 튜토리얼 회차가 아니라 코어 잔해 반출 뒤 3번째 정규 침공부터(FloorOneWaves) — 편성표에 점령 회차가 없다.
 		int last = PartyCompositionTable.Tutorial.Count - 1;
 		Assert.IsTrue(PartyCompositionTable.Tutorial[last].EndsTutorial);
+		Assert.IsFalse(PartyCompositionTable.Tutorial[last].RequiresActivatedCore);
 
-		var waiting = PartyPlanner.BuildTutorialPlan(last, Context(coreActivated: false), out bool advance);
-		Assert.IsFalse(advance, "코어 완전 활성화 전에는 직전 회차 구성을 되풀이하고 회차를 올리지 않는다");
-		Assert.AreNotEqual(PartyType.Occupy, waiting.Primary.Mission);
-
-		var occupy = PartyPlanner.BuildTutorialPlan(last, Context(coreActivated: true), out advance);
+		var fifth = PartyPlanner.BuildTutorialPlan(last, Context(coreActivated: false), out bool advance);
 		Assert.IsTrue(advance);
-		Assert.AreEqual(PartyType.Occupy, occupy.Primary.Mission);
-		Assert.IsTrue(occupy.Primary.Quota.Occupied);
+		Assert.AreNotEqual(PartyType.Occupy, fifth.Primary.Mission);
 
 		Assert.IsNull(PartyPlanner.BuildTutorialPlan(last + 1, Context(), out _), "표를 다 쓰면 튜토리얼이 끝났다 — 첫 정규 침공부터 위험도표");
 	}

@@ -180,6 +180,15 @@ public partial class DoorSystem
     // 점령 색칠 제외 판정도 재사용하므로 public static.
     public static List<Vector2Int>[] GetGateDoorTiles(Gate gate, int chunkSize)
     {
+        // 고정 레이아웃 층은 방 사이 벽이 1칸이라 문도 한 줄이다(1층 12.13 "깊이 1타일인 문") — 줄이 하나뿐인 배열을 돌려준다.
+        if (gate.fixedTiles)
+        {
+            var row = new List<Vector2Int>(gate.width);
+            for (int i = 0; i < gate.width; i++)
+                row.Add(gate.isHorizontal ? new Vector2Int(gate.doorX, gate.doorY + i) : new Vector2Int(gate.doorX + i, gate.doorY));
+            return new[] { row };
+        }
+
         var tilesA = new List<Vector2Int>();
         var tilesB = new List<Vector2Int>();
         int start = (chunkSize - gate.width) / 2;

@@ -41,6 +41,7 @@ public enum PartyConcept
 	Army,       // 군대 — 효과 수치 미정
 	Hero,       // 용사 — 효과 수치 미정
 	Vagrant,    // 부랑자 — 리더 없는 초기 독립 유닛
+	BlackMagicCult, // 흑마술 결사(1층 인류 유닛 컨셉 4장) — 자리만, 편성 비활성
 }
 
 public static class PartyConceptUtil
@@ -53,6 +54,7 @@ public static class PartyConceptUtil
 		PartyConcept.Army       => "군대",
 		PartyConcept.Hero       => "용사",
 		PartyConcept.Vagrant    => "부랑자",
+		PartyConcept.BlackMagicCult => "흑마술 결사",
 		_                       => c.ToString(),
 	};
 }

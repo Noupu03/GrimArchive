@@ -14,8 +14,11 @@ public abstract class UnitFunction : Unit
 	private void TakeDamage(float damage, bool blocked)
 	{
 		if (damage <= 0f || Health.hp <= 0f) return;
+		damage = FloorOneCombat.BeforeHpLoss(this, damage); // 1층: 보호 반창고 흡수·왕의 대역 인형
+		if (damage <= 0f) return;
 		float prevHp = Health.hp;
 		Health.hp -= damage;
+		FloorOneCombat.AfterHpLoss(this, prevHp, damage); // 1층: 마트료시카 겹 구조·곡도 용병 죽은 척
 		MarkHit();
 		if (this.Generate != null) this.Generate.TriggerHitEffect(this);
 		else CombatState.State.suppressHitVFX = false;
@@ -58,6 +61,7 @@ public abstract class UnitFunction : Unit
 		{
 			lastDamageDealer = attacker;
 			rawDamage *= RetreatSystem.GetStageEffects(attacker).AttackMultiplier; // 공격자 정신력 단계의 공격력 배율(후퇴도주 3-2장)
+			rawDamage *= FloorOneCombat.IncomingMultiplier(this, attacker); // 1층 방어 자세·패시브·마무리 배율
 			rawDamage = DefenseSystem.EvaluateImpactDefense(this, attacker, rawDamage, out blocked);
 		}
 
@@ -103,6 +107,7 @@ public abstract class UnitFunction : Unit
 		{
 			lastDamageDealer = attacker;
 			rawDamage *= RetreatSystem.GetStageEffects(attacker).AttackMultiplier; // 공격자 정신력 단계의 공격력 배율(후퇴도주 3-2장)
+			rawDamage *= FloorOneCombat.IncomingMultiplier(this, attacker); // 1층 방어 자세·패시브·마무리 배율
 			rawDamage = DefenseSystem.EvaluateImpactDefense(this, attacker, rawDamage, out blocked);
 		}
 
@@ -422,6 +427,7 @@ public abstract class UnitFunction : Unit
 		// 고정 유닛 최종 안전망 — FSM/명령/배회 등 어느 경로로 이동 요청이 들어와도 여기서 전부
 		// 무시한다. 이동 호출부가 FSM 바깥에도 여럿 있어 단일 관문에서 한 번 더 막는 편이 확실하다.
 		if (isImmobile) return;
+		if (FloorOneCombat.IsMoveLocked(this)) return; // 1층: 정지 명령·몸통 잠그기·그림책 구속·죽은 척
 
 		Vector2Int dirVec = GetDirVector(dir);
 		Vector2Int nextPos = position + dirVec;
@@ -1306,7 +1312,7 @@ public abstract class UnitFunction : Unit
 
 				// 코어/문 파괴는 반드시 인접 1칸에서만 이뤄져야 한다 — 채널링 시작 시점에만 확인하면
 				// 도중 회피/점멸로 밀려나도 데미지가 계속 적용돼 원거리 파괴가 되므로 매 프레임 재확인한다.
-				bool isAdjacent = isDoor ? targetObj.IsAdjacentTo(position) : AIMovementHelper.IsAdjacent(position, targetPos2D);
+				bool isAdjacent = isDoor || targetObj.OccupiedTiles != null ? targetObj.IsAdjacentTo(position) : AIMovementHelper.IsAdjacent(position, targetPos2D); // 여러 칸 오브젝트(문·1층 2×2 코어)는 어느 칸이든 인접
 
 				// 같은 프레임에 다른 유닛이 먼저 코어를 파괴했거나 아직 활성화 전인 코어인지 IsRoomCoreStillHostile(CoreMath.IsAttackable)로 매 프레임 다시 확인한다.
 				bool stillHostile = isCore && TacticalFSMState.IsRoomCoreStillHostile(this, targetPos);

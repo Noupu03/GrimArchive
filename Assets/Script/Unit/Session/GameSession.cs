@@ -233,6 +233,8 @@ public class GameSession : NativeRoutine, IOffenseQuery
             {
                 cmap.DeserializeMap(mapJson);
                 Haare.Util.Logger.LogHelper.Log(Haare.Util.Logger.LogHelper.GAME, "GameSession: Map deserialized from Data/map.");
+                // 1층은 고정 레이아웃(1층관련12.13)으로 다시 짓는다 — 실패하면 map.json의 기존 1층 그대로.
+                await FixedFloorLayoutLoader.TryApplyAsync(cmap);
                 // 기존 저장된 map.json엔 예전 로직("2층 이상 시작방=PlayerControlled")이 남아있을 수
                 // 있어(신규 생성만 Neutral로 만듦) 여기서 강제로 바로잡는다.
                 EnforceFloor2And3StartRoomsAreWild();
@@ -243,6 +245,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
                 // 모든 방과 방 사이 통로에 문을 깔아둔다 — 다른 오브젝트보다 먼저 실행해야 SpawnObject의
                 // "이미 오브젝트 있으면 스킵" 동작을 이용해 문 자리에 다른 오브젝트가 안 생기게 된다.
                 _doorSystem.SpawnDoors();
+                FloorOneContent.BeginSession(); // 1층 장난감 왕국 정적 상태 초기화
                 // 모든 야생 방에 야생 몬스터를 필수 배치.
                 SpawnWildRoomGuards();
                 // 1층 보스방에 보스 골렘 고정 소환, 야생 소속.
@@ -433,7 +436,9 @@ public class GameSession : NativeRoutine, IOffenseQuery
             var min = roomMin[rid];
             var max = roomMax[rid];
             r.Bounds = new RectInt(min.x, min.y, max.x - min.x, max.y - min.y);
-            r.MaxPopulation = roomChunkCount[rid] * PopulationPerChunk;
+            r.MaxPopulation = FixedFloorLayout.IsLayoutFloor(r.Floor)
+                ? FixedFloorLayout.CapacityFor(roomChunkCount[rid], PopulationPerChunk)
+                : roomChunkCount[rid] * PopulationPerChunk;
         }
 
         LogHelper.Log(LogHelper.GAME, $"BuildRoomGrid: 전체 {cmap.map.floors.Length}개 층에서 방 {generatedRooms.Count}개 생성됨.");
@@ -487,6 +492,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         {
             if (room.RoomId < 0 || room.Floor < 0) continue;
             if (room.Floor == 0) continue; // 0층(인류 소유 로비)에는 생성 금지.
+            if (FixedFloorLayout.IsLayoutFloor(room.Floor)) continue; // 고정 레이아웃 층은 방별 편성표대로(FloorOneContent)
             if (cmap.GetRoomOccupationState(room.Floor, room.RoomId) != OccupationState.Neutral) continue;
 
             int guardCount = UnityEngine.Random.Range(WildRoomGuardCountMin, WildRoomGuardCountMax + 1);
@@ -527,6 +533,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     public void SpawnBossGolem()
     {
         if (cmap == null || _unitGenerate == null) return;
+        if (FixedFloorLayout.IsLayoutFloor(BossGolemFloor)) return; // 1층 보스는 장난감 왕(FloorOneContent)
 
         UnitType golemType = new BossGolem();
         Room bossRoom = FindBossRoom(BossGolemFloor);
@@ -721,6 +728,11 @@ public class GameSession : NativeRoutine, IOffenseQuery
 
         RefreshRoomPopulationLabels();
         ElapsedGameSeconds += Time.deltaTime;
+        if (!isPaused && Time.timeScale >= 0.01f)
+        {
+            FloorOneCombat.Tick(this); // 1층 지속 효과·패시브·소환 만료
+            FloorOneContent.Tick(this); // 2번 방 시계탑 야생 생산
+        }
         RoomClear?.Tick(Time.deltaTime);
         Occupation?.Tick(Time.deltaTime);
         Defense?.Tick(Time.unscaledDeltaTime); // 일시정지 중에도 건설 예약 충돌을 점검한다
@@ -852,6 +864,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         {
             // lastAttacker가 아니라 lastDamageDealer를 넘긴다 — lastAttacker는 인류-몬스터 교차 히트
             // 에서만 갱신되는 가중치 시스템 전용 필드라 몬스터끼리 킬은 항상 null이 된다.
+            bool leavesCorpse = FloorOneCombat.OnUnitDied(u); // 1층: 소환수·구조물은 시체가 없다, 왕 사망 시 소환수 퇴장
             u.FactionBehavior?.OnDeath(u, u.lastDamageDealer);
             if (u.lastDamageDealer != null && u.lastDamageDealer.IsPlayerMonsterFaction && !u.IsPlayerMonsterFaction) PlayerKillCount++; // 패배 화면 기록용
 
@@ -925,7 +938,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             // Death 애니메이션 슬롯에 클립이 있는 유닛(회의록 2026-11-10)은 클립의 마지막 프레임이 곧 시체다 — 별도 corpseSprite로
             // 갈아끼우지 않고, 클립이 끝나면 유닛 비주얼을 시체 오브젝트가 이어받는다. 클립이 없으면 0이라 예전과 같다(corpseSprite 시체).
             float deathAnimSeconds = 0f;
-            if (insideCorpsePending)
+            if (insideCorpsePending && leavesCorpse)
             {
                 // 배출 대기 - 시체는 아직 필드에 없다. 시설 둘레 공간이 비면 밖으로 나온다.
                 insideFacilityOfDead?.PendingInsideCorpses.Add(corpse);
@@ -934,7 +947,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             {
                 deathAnimSeconds = _unitGenerate != null ? _unitGenerate.BeginDeathAnimation(u) : 0f;
                 _unitGenerate?.PlayDeathVisual(u);
-                SpawnObject(corpse, corpseColor);
+                if (leavesCorpse) SpawnObject(corpse, corpseColor);
             }
             // 시체 자리에 다른 오브젝트가 있어 SpawnObject가 건너뛴 경우를 걸러내려고 위치가 아니라 시체 오브젝트로 직접 찾는다.
             GameObject corpseVisual = null;
@@ -1052,8 +1065,12 @@ public class GameSession : NativeRoutine, IOffenseQuery
         if (plan.IsIndependent || plan.InitialLeaderMaxLeadership <= 0f || members == null || members.Count == 0) return;
 
         Human leader = null;
-        foreach (var m in members)
-            if (m != null && (leader == null || m.BaseStat.leadership > leader.BaseStat.leadership)) leader = m;
+        if (!string.IsNullOrEmpty(plan.LeaderUnitType)) // 편성표가 리더 병종을 정했다(1층 1~5차) — 같은 병종이 여럿이면 첫 번째(선임)
+            foreach (var m in members)
+                if (m != null && m.unitType != null && m.unitType.typeName == plan.LeaderUnitType) { leader = m; break; }
+        if (leader == null)
+            foreach (var m in members)
+                if (m != null && (leader == null || m.BaseStat.leadership > leader.BaseStat.leadership)) leader = m;
         if (leader == null) return;
 
         float min = Mathf.Min(plan.InitialLeaderMinLeadership, plan.InitialLeaderMaxLeadership);
@@ -1219,6 +1236,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     private void TryTriggerOffenseForUnit(Unit unit)
     {
         Vector3Int gridPos = new Vector3Int(unit.position.x, unit.position.y, unit.currentFloor);
+        if (roomGrid.TryGetValue(gridPos, out Room entered)) FloorOneContent.OnUnitEnteredRoom(this, entered, unit); // 2번 방 첫 진입 신호수
         if (roomGrid.TryGetValue(gridPos, out Room room) && room.RoomFaction == FactionType.Wild)
             _offenseProcessor?.TryStartOffense(room, unit);
     }
@@ -1237,6 +1255,14 @@ public class GameSession : NativeRoutine, IOffenseQuery
         Vector3Int gridPos = new Vector3Int(unit.position.x, unit.position.y, unit.currentFloor);
         if (!objectGrid.TryGetValue(gridPos, out InteractableObject obj)) return;
         if (obj.Tags == null || !obj.Tags.Exists(t => t.Contains("Trap"))) return;
+
+        // 1층 함정(그림책·깜짝 상자·폭발 레고)은 소유 진영이 있고 효과가 달라 따로 처리한다.
+        if (FloorOneTraps.TryHandleStep(this, unit, obj))
+        {
+            if (unit.currentTrapInteraction != null && unit.currentTrapInteraction.TrapObjectId == obj.Id)
+                TrapPartySystem.EndResponse(unit, TrapEndReason.Passed);
+            return;
+        }
 
         ActivateTrap(unit, obj);
         LogHelper.Log(LogHelper.GAME, $"{unit.unitType.typeName}가 함정을 밟아 {obj.TrapDamageMax} 피해를 입었습니다.");
@@ -1586,6 +1612,32 @@ public class GameSession : NativeRoutine, IOffenseQuery
         return attempts < 20;
     }
 
+    // 고정 레이아웃 층의 코어 — mark_core 자리(2×2, 오브젝트 데이터테이블 1장)에 놓는다. 여러 칸 오브젝트라 어느 칸에 붙어도 인접이다.
+    private bool TrySpawnLayoutCore(Room room)
+    {
+        var plan = FixedFloorLayout.Current;
+        if (plan == null || room.Floor != plan.FloorIndex) return false;
+        foreach (var p in plan.OfType("mark_core"))
+        {
+            if (!roomGrid.TryGetValue(new Vector3Int(p.Rect.x, p.Rect.y, room.Floor), out Room r) || r != room) continue;
+            var origin = new Vector3Int(p.Rect.x, p.Rect.y, room.Floor);
+            string objId = "Core_" + System.Guid.NewGuid().ToString().Substring(0, 4);
+            var obj = new InteractableObject(objId, origin, 120f, 0f, new List<string> { CoreTag }, coreHp: RoomCoreMaxHp);
+            obj.OccupiedTiles = new List<Vector3Int>();
+            for (int x = 0; x < p.Rect.width; x++)
+                for (int y = 0; y < p.Rect.height; y++) obj.OccupiedTiles.Add(new Vector3Int(p.Rect.x + x, p.Rect.y + y, room.Floor));
+            SpawnObject(obj, Color.magenta);
+            if (!objectGrid.TryGetValue(origin, out var placed) || placed != obj) return false;
+            foreach (var t in obj.OccupiedTiles) MarkTileObstacle(t, true);
+            var v = GetObjectVisual(origin);
+            if (v != null) v.transform.localScale = new Vector3(p.Rect.width, p.Rect.height, 1f); // 열쇠 코어 전용 아트 전까지 기존 코어 그림을 2×2로 늘린다(자리표시자)
+            room.CoreObjectId = objId;
+            room.CorePosition = origin;
+            return true;
+        }
+        return false;
+    }
+
     private void SpawnRoomCore(Room room)
     {
         if (!TryFindObjectSpawnPos(room, out Vector3Int gridPos))
@@ -1617,6 +1669,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
                 continue;
             }
             if (!BossRooms.Contains(bossRoom)) BossRooms.Add(bossRoom); // 코어 자리를 못 찾아도 보스방이다 — 출입 제한은 코어가 아니라 보스방 자체에 걸린다
+            if (TrySpawnLayoutCore(bossRoom)) continue;
             SpawnRoomCore(bossRoom);
         }
 
@@ -1626,7 +1679,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     // 코어도 벽과 동일하게 통행 불가로 판정한다(BuildingManager.UpdateMapDataObstacle과 동일 패턴 —
     // 맵 타일 + 양 진영 discoveredMap 동기화). 코어는 파괴 시 반피로 회복될 뿐 철거되지 않으므로
     // 해제(false) 경로가 없다.
-    private void MarkTileObstacle(Vector3Int pos, bool isObstacle)
+    public void MarkTileObstacle(Vector3Int pos, bool isObstacle)
     {
         if (pos.x < 0 || pos.y < 0 || pos.z < 0) return;
         if (cmap == null || cmap.map.floors == null) return;
@@ -1670,6 +1723,12 @@ public class GameSession : NativeRoutine, IOffenseQuery
         if (_buildingManager == null || _unitGenerate == null) return;
 
         int floorIdx = 1;
+        // 1층 고정 레이아웃: 옛 시작 시설·시작 몬스터 2기 대신 문서 배치(오뚜기 1기·야생 시설·망루·함정·벽·유물)를 놓는다.
+        if (FixedFloorLayout.IsLayoutFloor(floorIdx))
+        {
+            FloorOneContent.SpawnAll(this);
+            return;
+        }
         // 자원 생산 건물은 GothicClocktower(2x2), 유닛 생산 건물은 GothicDollhouse(3x3). 예전
         // 스프라이트(obj/building, obj/resource_building)는 디버그 더미 건물용으로 남겨뒀다.
         Sprite resourceBuildingSprite = _resourceBuildingSprite;

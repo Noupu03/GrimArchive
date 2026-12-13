@@ -77,6 +77,21 @@ public struct Gate
 	// 미사용 필드 — DoorSystem 진영 기반 개폐로 대체됐지만 기존 맵 저장 파일 직렬화 호환을 위해 유지.
 	// 실제 개폐 상태는 InteractableObject.DoorIsOpenVisual이 매 프레임 재계산한다.
 	public bool isDoorClosed;
+
+	// 고정 레이아웃 층(1층 12.13 문서)의 문 — 방 사이 벽이 1칸이라 문도 한 줄이다. true면 문 타일을 청크 공식 대신
+	// (doorX, doorY)부터 width칸으로 읽는다(isHorizontal=true면 y로, false면 x로 늘어선다). 기존 맵 파일엔 없어 false.
+	public bool fixedTiles;
+	public int doorX;
+	public int doorY;
+}
+
+// 고정 레이아웃 층의 계단 블록(청크 중앙 2×2 공식 대신 좌표·크기를 직접 둔다) — 1층 입구 통과선 1×5, 하층 계단 3×3.
+[Serializable]
+public struct StairBlock
+{
+	public int targetFloor;
+	public int x, y, w, h;
+	public UnityEngine.RectInt Rect => new UnityEngine.RectInt(x, y, Math.Max(1, w), Math.Max(1, h));
 }
 
 [Serializable]
@@ -144,6 +159,8 @@ public struct Floor
 	public Chunks[,] chunks;
 	// 이 층의 모든 Gate(통로) 목록
 	public System.Collections.Generic.List<Gate> gates;
+	// 비어 있지 않으면 계단 위치·크기를 청크 공식 대신 여기서 읽는다(CreateMap.TryGetStairBlock).
+	public System.Collections.Generic.List<StairBlock> stairBlocks;
 }
 
 [Serializable]

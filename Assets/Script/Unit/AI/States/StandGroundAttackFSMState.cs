@@ -42,7 +42,7 @@ public class StandGroundAttackFSMState : IFSMState
 		float       bestPriority = float.MinValue;
 		foreach (var skill in unitSkills)
 		{
-			if (skill == null || !skill.IsAvailable(unit)) continue;
+			if (skill == null || !skill.IsUsableNow(unit)) continue;
 			float p = skill.GetPriority(unit, target, minDist);
 			if (p > bestPriority) { bestPriority = p; bestSkill = skill; }
 		}

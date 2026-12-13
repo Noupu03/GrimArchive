@@ -208,7 +208,7 @@ public class CombatFSMState : IFSMState
 		{
 			foreach (var skill in unitSkills)
 			{
-				if (skill == null || !skill.IsAvailable(unit)) continue;
+				if (skill == null || !skill.IsUsableNow(unit)) continue;
 				float p = skill.GetPriority(unit, target, minDist);
 				if (p > bestPriority) { bestPriority = p; bestSkill = skill; }
 			}
@@ -545,11 +545,21 @@ public class CombatFSMState : IFSMState
 			? unit.Session.cmap.GetRoomIdAt(unit.currentFloor, unit.position)
 			: -1;
 
+		// 1층: 도발당했거나 왕의 공격 명령을 받은 소환 인형은 그 적을 계속 노린다(다음 명령·대상 사망까지).
+		Unit forced = FloorOneCombat.ForcedTarget(unit);
+		if (forced != null)
+		{
+			unit.CombatTargeting.AttackTarget = forced;
+			minDist = Vector2Int.Distance(unit.position, forced.position);
+			return forced;
+		}
+
 		var allCandidates = new List<Unit>();
 		var threatCandidates = new List<Unit>();
 		foreach (var e in unit.Perception.State.personalSpottedEnemies)
 		{
 			if (e == null || e.Health.hp <= 0 || e.currentFloor != unit.currentFloor) continue;
+			if (FloorOneCombat.IsUntargetable(unit, e)) continue; // 죽은 척 중이거나, 플레이어 몬스터가 자동으로 고르지 않는 구조물(망루)
 			if (isRoomConfined && myRoomId >= 0 && unit.Session.cmap.GetRoomIdAt(e.currentFloor, e.position) != myRoomId) continue;
 			if (unit.combatUnreachableTarget == e && Time.time < unit.combatUnreachableUntil) continue;
 			allCandidates.Add(e);

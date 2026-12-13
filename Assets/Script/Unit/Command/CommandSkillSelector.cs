@@ -48,7 +48,7 @@ public static class CommandSkillSelector
 		foreach (var s in skills)
 		{
 			if (s == null || !LeaderCommandTable.TryGetRank(s.SkillName, command, out int rank)) continue; // 미지정 기술은 이 명령의 후보가 아니다
-			if (!s.IsAvailable(unit)) continue;
+			if (!s.IsUsableNow(unit)) continue;
 
 			Unit target = ResolveTarget(unit, command, s, attackTarget, commandTarget);
 			if (target == null || target.hp <= 0f) continue;

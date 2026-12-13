@@ -265,6 +265,18 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 - 야전도감은 생환 보고를 한 대원이 아는 것만 반영하고, 한 번 연 글은 다시 잠그지 않는다.
 - 원고는 `Data/codex_manuscripts.json`. 시설은 본 것을 조사로 간주한다(사용자 확정).
 
+## 1층 장난감 왕국
+
+문서: `1층관련12.13/`. 현황: `1층장난감왕국_구현현황_2026-12-13.txt`. 리소스: `문서/리소스요청/`(요청서·적용 가이드).
+
+- **1층만** `Data/floor1_layout.json`(주소 `Data/floor1_layout`)으로 다시 짓는다(8타일 청크·6방). 2·3층은 map.json 그대로. 문서가 HTML 편집기 예시보다 우선.
+- 레이아웃 층은 무작위 야생 배치·보스 골렘·옛 시작 시설을 건너뛰고 `FloorOneContent`가 문서 편성대로 놓는다. 시작은 오뚜기 근위병 1기(사용자 확정).
+- 코드 `Script/FloorOne/`(`floorOneCombatRulesEnabled`·`floorOneTrapsEnabled`). 기존 코드에는 `FloorOneCombat` 한 줄 훅만 둔다 — 1층 규칙을 기존 시스템 안에 풀어 쓰지 않는다.
+- **스킬은 전부 AI 자동**(플레이어 직접 사용 없음, 사용자 확정). 1층 스킬은 `F1*` 아키타입 → `FloorOneSkill.Create`. 스킬 선택은 `IsUsableNow`(잠금·마나 포함)로.
+- 야생 소유 시설(`BuildingData.Owner`)은 방 확보 전 가동·예약 불가, 확보 때 넘어온다. 구슬 망루는 구조물 유닛(클리어 조건 제외, 확보 때 이관, 플레이어 몬스터 자동 대상 아님).
+- 1~5차 인류는 `party_composition.json` tutorial 명단·`leaderUnitType` 고정, 6차부터 정규 편성(용병 3종 포함). 점령은 코어 잔해 반출 뒤 3번째 정규 침공부터(`FloorOneWaves`).
+- 새 유닛 프리팹은 `Tools(new)/유닛/JSON -> 새 유닛 프리팹만 생성`(기존 프리팹 유지). 전체 재생성 메뉴는 보스 골렘 손 문제가 그대로다.
+
 ## UI (IMGUI)
 
 - 새 프리팹 없이 OnGUI + `GUIMenuStyleUtil` 공용 함수를 쓴다.

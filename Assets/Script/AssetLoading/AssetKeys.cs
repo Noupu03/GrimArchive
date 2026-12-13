@@ -12,6 +12,7 @@ public static class AssetKeys
     public const string Map = "Data/map";
     public const string WaveData = "WaveData";
     public const string CodexManuscripts = "Data/codex_manuscripts";
+    public const string Floor1Layout = "Data/floor1_layout"; // 1층 고정 레이아웃(방 배치 편집기 형식) — Data/floor1_layout.json
     public const string FloorColorThemes = "MapColorTheme_FloorAssignments";
     // Tools(new)/유닛/FSM+BT 설정 에셋 생성으로 만든다 — 없으면 각 FSMState가 내부 기본값을 쓴다.
     public const string AIBehaviorConfig = "FSM+BT/AIBehaviorConfig";

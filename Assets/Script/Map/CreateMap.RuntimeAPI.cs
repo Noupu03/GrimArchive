@@ -36,6 +36,14 @@ public partial class CreateMap
         roomFloorTileCountCache.Clear();
     }
 
+    // 층 하나를 통째로 바꾼 뒤(FixedFloorLayoutLoader) 층 설정 사본과 방 캐시를 다시 맞춘다.
+    public void ClearRoomCaches()
+    {
+        if (map.floors != null && floorConfigs != null && floorConfigs.Length == map.floors.Length)
+            for (int f = 0; f < map.floors.Length; f++) floorConfigs[f] = map.floors[f].config;
+        roomFloorTileCountCache.Clear();
+    }
+
     // 방 하나의 전체 바닥 타일 수(벽 제외) — PersonalMapKnowledge의 탐사완료 판정용 ground-truth.
     // 청크 안에도 벽 타일이 섞여 청크 개수만으론 부정확해 타일 단위로 센다.
     public int GetRoomFloorTileCount(int floorIndex, int roomId)
@@ -247,10 +255,24 @@ public partial class CreateMap
     // 이동 연출용). PlaceStairTiles가 청크 내부 2x2 블록에 계단을 찍으므로 청크 좌상단+3 오프셋을 쓴다.
     public bool TryGetStairPosition(int floorIndex, int targetFloor, out Vector2Int pos)
     {
-        pos = Vector2Int.zero;
+        bool ok = TryGetStairBlock(floorIndex, targetFloor, out RectInt block);
+        pos = ok ? block.position : Vector2Int.zero;
+        return ok;
+    }
+
+    // 계단 블록 전체(좌하단·크기). 고정 레이아웃 층(Floor.stairBlocks)은 거기 적힌 대로, 나머지는 PlaceStairTiles와 같은 청크 중앙 2×2.
+    public bool TryGetStairBlock(int floorIndex, int targetFloor, out RectInt block)
+    {
+        block = default;
         if (map.floors == null || floorIndex < 0 || floorIndex >= map.floors.Length) return false;
 
         Floor floor = map.floors[floorIndex];
+        if (floor.stairBlocks != null && floor.stairBlocks.Count > 0)
+        {
+            foreach (var s in floor.stairBlocks)
+                if (s.targetFloor == targetFloor) { block = s.Rect; return true; }
+            return false;
+        }
         if (floor.chunks == null) return false;
 
         int w = floor.config.width;
@@ -262,11 +284,27 @@ public partial class CreateMap
             for (int y = 0; y < h; y++)
                 if (floor.chunks[x, y].stairTargetFloor == targetFloor)
                 {
-                    pos = new Vector2Int(x * cs + stairLo, y * cs + stairLo);
+                    block = new RectInt(x * cs + stairLo, y * cs + stairLo, 2, 2);
                     return true;
                 }
 
         return false;
+    }
+
+    // 계단 블록까지의 체비쇼프 거리(블록 안이면 0) — 도착 판정(stairArrivalRadius)이 쓴다.
+    public static int DistanceToBlock(Vector2Int pos, RectInt block)
+    {
+        int dx = Mathf.Max(Mathf.Max(block.xMin - pos.x, 0), pos.x - (block.xMax - 1));
+        int dy = Mathf.Max(Mathf.Max(block.yMin - pos.y, 0), pos.y - (block.yMax - 1));
+        return Mathf.Max(dx, dy);
+    }
+
+    public bool TryGetStairDistance(int floorIndex, int targetFloor, Vector2Int pos, out int distance)
+    {
+        distance = int.MaxValue;
+        if (!TryGetStairBlock(floorIndex, targetFloor, out RectInt block)) return false;
+        distance = DistanceToBlock(pos, block);
+        return true;
     }
 
     // 계단 2x2 블록은 CanMove가 막아 설 수 없어 목적지로 잡으면 이동이 무한 실패할 수 있다 — A*의 실제
@@ -278,17 +316,18 @@ public partial class CreateMap
     public bool TryGetStairApproachPosition(int floorIndex, int targetFloor, Vector2Int? fromHint, out Vector2Int pos)
     {
         pos = Vector2Int.zero;
-        if (!TryGetStairPosition(floorIndex, targetFloor, out Vector2Int stairPos)) return false;
+        if (!TryGetStairBlock(floorIndex, targetFloor, out RectInt block)) return false;
+        Vector2Int stairPos = block.position;
 
         Vector2Int? best = null;
         int bestDist = int.MaxValue;
 
         // 반경 1만 훑는다 — GoapWorldState.StairArrivalRadius와 같은 값이어야 "도착 = atStairs"가 항상 성립한다.
-        for (int dx = -1; dx <= 2; dx++)
+        for (int dx = -1; dx <= block.width; dx++)
         {
-            for (int dy = -1; dy <= 2; dy++)
+            for (int dy = -1; dy <= block.height; dy++)
             {
-                if (dx >= 0 && dx <= 1 && dy >= 0 && dy <= 1) continue; // 블록 내부(실제 계단 타일)는 제외
+                if (dx >= 0 && dx < block.width && dy >= 0 && dy < block.height) continue; // 블록 내부(실제 계단 타일)는 제외
 
                 Vector2Int cand = new Vector2Int(stairPos.x + dx, stairPos.y + dy);
                 if (!IsStaticTileWalkable(floorIndex, cand)) continue;
@@ -323,15 +362,16 @@ public partial class CreateMap
     public bool TryGetStairApproachCandidatesAtRadius(int floorIndex, int targetFloor, int radius, out List<Vector2Int> candidates)
     {
         candidates = new List<Vector2Int>();
-        if (!TryGetStairPosition(floorIndex, targetFloor, out Vector2Int stairPos)) return false;
+        if (!TryGetStairBlock(floorIndex, targetFloor, out RectInt block)) return false;
+        Vector2Int stairPos = block.position;
 
-        int min = -radius, max = 1 + radius;
-        for (int dx = min; dx <= max; dx++)
+        int min = -radius, maxX = block.width - 1 + radius, maxY = block.height - 1 + radius;
+        for (int dx = min; dx <= maxX; dx++)
         {
-            for (int dy = min; dy <= max; dy++)
+            for (int dy = min; dy <= maxY; dy++)
             {
-                bool isBlockInterior = dx >= 0 && dx <= 1 && dy >= 0 && dy <= 1; // 실제 계단 타일
-                bool isOutermostRing = dx == min || dx == max || dy == min || dy == max;
+                bool isBlockInterior = dx >= 0 && dx < block.width && dy >= 0 && dy < block.height; // 실제 계단 타일
+                bool isOutermostRing = dx == min || dx == maxX || dy == min || dy == maxY;
                 if (isBlockInterior || !isOutermostRing) continue; // 내부이거나, 이미 이전 반경에서 확인한 안쪽
 
                 Vector2Int cand = new Vector2Int(stairPos.x + dx, stairPos.y + dy);
@@ -601,6 +641,7 @@ public partial class CreateMap
             if ((g.roomA == roomA && g.roomB == roomB) ||
                 (g.roomB == roomA && g.roomA == roomB))
             {
+                if (g.fixedTiles) return g.width; // 고정 레이아웃 문은 문 확장(건설)으로만 넓힌다
                 if (newWidth > g.width)
                 {
                     ClosePassage(ref floor, g);

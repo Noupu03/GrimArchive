@@ -14,6 +14,7 @@ namespace GrimArchive.Wave
 		public PartyType Mission = PartyType.Explore;
 		public bool Leaderless;                // 부랑자·도망자 — 리더 없이, 치료 역할 없이 등장(2-1)
 		public float InitialLeaderMin, InitialLeaderMax; // 첫 정식 파티의 초기 리더 기본 통솔력(2-2: 10~19). 0이면 클래스 표 값
+		public string LeaderUnitType;          // 편성표가 리더를 정해 두면 그 병종(typeName) 중 첫 번째가 리더다(1층 1~5차 명단·리더 고정)
 		public readonly List<UnitCount> Members = new List<UnitCount>();
 		public int Tiles, Rooms, Kills, Recovers; // 임무 수량 덮어쓰기 — 0이면 regular의 기본값
 	}
@@ -74,7 +75,7 @@ namespace GrimArchive.Wave
 		[Serializable] class JTutorialUnit { public string unitType; public int count; }
 		[Serializable] class JTutorialParty
 		{
-			public string name; public string concept; public string mission; public bool leaderless; public float initialLeaderMin; public float initialLeaderMax;
+			public string name; public string concept; public string mission; public bool leaderless; public float initialLeaderMin; public float initialLeaderMax; public string leaderUnitType;
 			public JTutorialUnit[] members; public int tiles; public int rooms; public int kills; public int recovers;
 		}
 		[Serializable] class JTutorialWave { public JTutorialParty[] parties; public bool endsTutorial; public bool requiresActivatedCore; }
@@ -255,7 +256,7 @@ namespace GrimArchive.Wave
 				var party = new TutorialPartyDef
 				{
 					Name = string.IsNullOrEmpty(p.name) ? "튜토리얼 파티" : p.name, Leaderless = p.leaderless,
-					InitialLeaderMin = Mathf.Max(0f, p.initialLeaderMin), InitialLeaderMax = Mathf.Max(0f, p.initialLeaderMax),
+					InitialLeaderMin = Mathf.Max(0f, p.initialLeaderMin), InitialLeaderMax = Mathf.Max(0f, p.initialLeaderMax), LeaderUnitType = p.leaderUnitType,
 					Tiles = p.tiles, Rooms = p.rooms, Kills = p.kills, Recovers = p.recovers,
 				};
 				if (!Enum.TryParse(p.concept, out party.Concept)) { LogHelper.Warning(LogHelper.GAME, $"[PartyCompositionTable] 튜토리얼의 알 수 없는 컨셉 '{p.concept}'"); continue; }

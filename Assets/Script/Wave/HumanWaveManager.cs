@@ -215,6 +215,7 @@ namespace GrimArchive.Wave
         // (A* 교착 등으로 계단 근처에서 영구히 못 넘어오는 경우의 안전장치).
         private const float StairForceCrossTimeoutSeconds = 15f;
         private float runningStateTimer = 0f;
+        private bool _floorOneFirstWaveAdjusted;
 
         public override async UniTask Initialize(System.Threading.CancellationToken cts)
         {
@@ -237,6 +238,11 @@ namespace GrimArchive.Wave
             {
                 if (currentState == WaveState.Idle)
                 {
+                    if (!_floorOneFirstWaveAdjusted && WaveNumber == 0 && FloorOneWaves.Active)
+                    {
+                        _floorOneFirstWaveAdjusted = true; // 1층 1차는 게임 시작 직후 들어온다(방별설계 5장)
+                        cooldownTimer = FloorOneWaves.FirstWaveCooldown(cooldownTimer, ComputePreSpawnTriggerSeconds());
+                    }
                     cooldownTimer -= Time.deltaTime;
                     if (!preSpawnTriggered && cooldownTimer <= ComputePreSpawnTriggerSeconds())
                     {

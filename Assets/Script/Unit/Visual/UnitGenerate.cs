@@ -535,6 +535,9 @@ public class UnitGenerate
 	public UnitAnimationDriver GetAnim(Unit u)
 		=> u != null && visualMap.TryGetValue(u, out GameObject go) && go != null ? GetCache(go).Anim : null;
 
+	// 유닛의 비주얼 루트(없으면 null) — 1층 환각 해제 색·구조물 자리표시자 그림이 쓴다.
+	public GameObject GetVisual(Unit u) => u != null && visualMap.TryGetValue(u, out GameObject go) ? go : null;
+
 	public void TriggerAnim(Unit u, AnimSlot slot) => GetAnim(u)?.Trigger(slot);
 
 	public void PlaySkillPrepareAnim(Unit u, string skillName, float castMs) => GetAnim(u)?.PlaySkillPrepare(skillName, castMs);

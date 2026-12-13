@@ -3,47 +3,39 @@
 
   "tutorial": [
     {
-      "_note": "1회차 — 리더 없는 초기 인류(부랑자·도망자). 이 단계에는 치료 역할(사제)을 배정하지 않는다(2-1).",
+      "_note": "1차 — 구속된 도망자 1명, 리더 없음(1층 인류 유닛 컨셉 2-1-표1). 게임 시작 직후 1번 방으로 들어온다(방별설계 5-표1).",
       "parties": [
-        { "name": "부랑자 무리", "concept": "Vagrant", "mission": "Explore", "leaderless": true,
-          "members": [ { "unitType": "전사", "count": 1 }, { "unitType": "도적", "count": 1 }, { "unitType": "아처형", "count": 1 } ] }
+        { "name": "도망자", "concept": "Vagrant", "mission": "Explore", "leaderless": true,
+          "members": [ { "unitType": "도망자", "count": 1 } ] }
       ]
     },
     {
-      "_note": "2회차 — 부랑자. 거점·위험도 기록이 아직 없는 구간이라 위험도 기반 자동 편성을 쓰지 않는다(1-1).",
+      "_note": "2차 — 지방 호송병 2명, 선임이 리더(같은 병종 둘 중 한 명). 2차부터 일반 침공 타이머.",
       "parties": [
-        { "name": "도망자 무리", "concept": "Vagrant", "mission": "Explore", "leaderless": true,
-          "members": [ { "unitType": "전사", "count": 2 }, { "unitType": "마법사", "count": 1 } ] }
+        { "name": "지방 호송대", "concept": "Army", "mission": "Explore", "initialLeaderMin": 10, "initialLeaderMax": 19, "leaderUnitType": "지방 호송병",
+          "members": [ { "unitType": "지방 호송병", "count": 2 } ] }
       ]
     },
     {
-      "_note": "3회차 — 첫 정식 파티(초기 리더 포함, 기본 통솔력 10~19). 모험가 2~4명.",
+      "_note": "3차 — 초보 모험가 4명(근접 3·원거리 1), 나무 방패잡이가 리더(2-2-표1).",
       "parties": [
-        { "name": "초기 모험가 파티", "concept": "Adventurer", "mission": "Explore", "initialLeaderMin": 10, "initialLeaderMax": 19,
-          "members": [ { "unitType": "전사", "count": 1 }, { "unitType": "아처형", "count": 1 }, { "unitType": "마법사", "count": 1 } ] }
+        { "name": "초보 모험가 파티", "concept": "Adventurer", "mission": "Explore", "initialLeaderMin": 10, "initialLeaderMax": 19, "leaderUnitType": "나무 방패잡이",
+          "members": [ { "unitType": "나무 방패잡이", "count": 1 }, { "unitType": "초보 검사", "count": 2 }, { "unitType": "초보 궁수", "count": 1 } ] }
       ]
     },
     {
-      "_note": "4회차 — 초기 도적 파티 4~6명.",
+      "_note": "4차 — 산적단 5명, 도끼잡이 두목이 리더(3-1-표1).",
       "parties": [
-        { "name": "초기 도적 파티", "concept": "Rogue", "mission": "Recover", "initialLeaderMin": 10, "initialLeaderMax": 19,
-          "members": [ { "unitType": "도적", "count": 3 }, { "unitType": "무도가", "count": 1 }, { "unitType": "아처형", "count": 1 } ] }
+        { "name": "산적단", "concept": "Rogue", "mission": "Recover", "initialLeaderMin": 10, "initialLeaderMax": 19, "leaderUnitType": "도끼잡이 두목",
+          "members": [ { "unitType": "도끼잡이 두목", "count": 1 }, { "unitType": "몽둥이잡이", "count": 1 }, { "unitType": "사냥활 산적", "count": 2 }, { "unitType": "산채 약초꾼", "count": 1 } ] }
       ]
     },
     {
-      "_note": "5회차 — 소탕 모험가 파티.",
-      "parties": [
-        { "name": "모험가 소탕 파티", "concept": "Adventurer", "mission": "MopUp", "initialLeaderMin": 10, "initialLeaderMax": 19,
-          "members": [ { "unitType": "전사", "count": 2 }, { "unitType": "아처형", "count": 1 }, { "unitType": "사제", "count": 1 } ] }
-      ]
-    },
-    {
-      "_note": "6회차 — 첫 점령 파티(1층 코어 완전 활성화 이후에만 출발). 이 회차 뒤로는 정규 침공 편성이다.",
-      "requiresActivatedCore": true,
+      "_note": "5차 — 꼬마 영주(유니크·리더)와 수습 기사·힐러·쇠뇌·곡도 용병 5명(3-2-표1). 이 회차 뒤로는 정규 침공 편성(6차부터 자동 편성).",
       "endsTutorial": true,
       "parties": [
-        { "name": "첫 점령 파티", "concept": "Adventurer", "mission": "Occupy", "initialLeaderMin": 10, "initialLeaderMax": 19,
-          "members": [ { "unitType": "성기사", "count": 1 }, { "unitType": "전사", "count": 2 }, { "unitType": "아처형", "count": 1 }, { "unitType": "마법사", "count": 1 }, { "unitType": "사제", "count": 1 } ] }
+        { "name": "꼬마 영주 일행", "concept": "Mercenary", "mission": "MopUp", "initialLeaderMin": 10, "initialLeaderMax": 19, "leaderUnitType": "꼬마 영주",
+          "members": [ { "unitType": "꼬마 영주", "count": 1 }, { "unitType": "수습 기사", "count": 1 }, { "unitType": "힐러 용병", "count": 1 }, { "unitType": "쇠뇌 용병", "count": 1 }, { "unitType": "곡도 용병", "count": 1 } ] }
       ]
     }
   ],
@@ -77,17 +69,20 @@
 
   "classes": [
     { "name": "전사", "units": [
+        { "unitType": "곡도 용병", "weight": 1 },
         { "unitType": "전사",   "weight": 3 },
         { "unitType": "기사형", "weight": 2, "strongWeight": 2 },
         { "unitType": "성기사", "weight": 1, "strongWeight": 3 },
         { "unitType": "무도가", "weight": 1 } ] },
     { "name": "궁수", "units": [
+        { "unitType": "쇠뇌 용병", "weight": 1 },
         { "unitType": "아처형", "weight": 4 },
         { "unitType": "도적",   "weight": 2 } ] },
     { "name": "마법사", "units": [
         { "unitType": "마법사", "weight": 3, "strongWeight": 2 },
         { "unitType": "주술사", "weight": 2, "strongWeight": 2 } ] },
     { "name": "힐러", "units": [
+        { "unitType": "힐러 용병", "weight": 1 },
         { "unitType": "사제",     "weight": 3, "healerPrimary": true },
         { "unitType": "음유시인", "weight": 1 } ] }
   ],

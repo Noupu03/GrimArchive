@@ -73,13 +73,9 @@ public class NavigationFSMState : IFSMState
 
 	// ── 계단 ─────────────────────────────────────────────────────
 
-	// GoapWorldState.DistanceToStairBlock 이식 — 2x2 블록 자체까지의 체비쇼프 거리
+	// GoapWorldState.DistanceToStairBlock 이식 — 2x2 블록 자체까지의 체비쇼프 거리(고정 레이아웃 층의 다른 크기 블록은 CreateMap.TryGetStairDistance)
 	internal static int DistanceToStairBlock(Vector2Int pos, Vector2Int stairBlockTopLeft)
-	{
-		int dx = Mathf.Max(Mathf.Max(stairBlockTopLeft.x - pos.x, 0), pos.x - (stairBlockTopLeft.x + 1));
-		int dy = Mathf.Max(Mathf.Max(stairBlockTopLeft.y - pos.y, 0), pos.y - (stairBlockTopLeft.y + 1));
-		return Mathf.Max(dx, dy);
-	}
+		=> CreateMap.DistanceToBlock(pos, new RectInt(stairBlockTopLeft, new Vector2Int(2, 2)));
 
 	// toFloor로 가는 계단 블록 바로 옆에서 비어 있는 가장 가까운 접근 타일 — 계단 블록 바로 옆 반경 1칸이 건물 등으로 막혀 있을 수 있어 반경을 넓혀 걸을 수 있는 타일이 있는 첫 반경을 쓴다(TryResolveUnoccupiedStairArrival과 같은 방식). 접근 타일 후보가 없으면 false. MoveToStairs와 후퇴 출구 이동(RetreatExit)이 공유한다.
 	internal static bool TryResolveStairApproach(Human human, int toFloor, out Vector2Int best)
@@ -137,9 +133,10 @@ public class NavigationFSMState : IFSMState
 		int fromFloor = human.currentFloor;
 		int toFloor   = human.pendingStairTargetFloor.Value;
 
-		if (!human.Session.cmap.TryGetStairPosition(fromFloor, toFloor, out Vector2Int stairPos))
+		if (!human.Session.cmap.TryGetStairDistance(fromFloor, toFloor, human.position, out int stairDistance)
+			|| !human.Session.cmap.TryGetStairPosition(fromFloor, toFloor, out Vector2Int stairPos))
 			return BTStatus.Running;
-		if (DistanceToStairBlock(human.position, stairPos) > (AIConfigLoader.Behavior?.stairArrivalRadius ?? 1))
+		if (stairDistance > (AIConfigLoader.Behavior?.stairArrivalRadius ?? 1))
 			return BTStatus.Running;
 
 		// 유닛끼리 겹치는 걸 막기 위해 MoveToStairs(접근 측)와 동일하게 여러 후보 중 점유 안 된 칸을

@@ -155,7 +155,20 @@ public static class JsonToUnitPrefabConverter
     private class JsonSkillDatabase { public JsonSkillData[] skills; }
 
     [MenuItem("Tools(new)/유닛/JSON -> 유닛 프리팹 생성 (원클릭)")]
-    public static void ConvertJsonToPrefabs()
+    public static void ConvertJsonToPrefabs() => Convert(onlyMissing: false);
+
+    // 프리팹이 아직 없는 유닛만 만든다 — 손으로 꽂은 슬롯·스프라이트(보스 골렘 손 등)가 있는 기존 프리팹은 건드리지 않는다.
+    [MenuItem("Tools(new)/유닛/JSON -> 새 유닛 프리팹만 생성 (기존 유지)")]
+    public static void ConvertMissingOnly() => Convert(onlyMissing: true);
+
+    // 배치 모드 진입점(-executeMethod JsonToUnitPrefabConverter.BatchConvertMissing) — 새 유닛 프리팹 + 1층 레이아웃 Addressables 등록.
+    public static void BatchConvertMissing()
+    {
+        Convert(onlyMissing: true);
+        FloorLayoutAddressables.Register();
+    }
+
+    private static void Convert(bool onlyMissing)
     {
         if (!File.Exists(UnitsJsonPath))
         {
@@ -180,6 +193,7 @@ public static class JsonToUnitPrefabConverter
         int created = 0;
         foreach (var u in unitDb.units)
         {
+            if (onlyMissing && File.Exists($"{OutputFolder}/{SanitizeFileName(u.typeName)}.prefab")) continue;
             GameObject root = new GameObject(u.typeName);
             var def = root.AddComponent<UnitVisualDefinition>();
 

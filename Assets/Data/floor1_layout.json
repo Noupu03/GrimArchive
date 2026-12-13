@@ -1,0 +1,79 @@
+{
+  "format": "GrimArchive.RoomLayout",
+  "version": 1,
+  "title": "1층 장난감 왕국 (임시 기본 배치 2026-12-13)",
+  "_comment": "방 배치 편집기 형식(y는 아래로 증가, 아이템 좌표는 실내 좌상단 기준). 기획자 배치도가 오면 편집기 저장본으로 이 파일을 바꾼다. roomSizes·entrance는 편집기에 없는 확장 필드 — 없으면 방별설계 상세본 값. 시설·함정 크기는 오브젝트 데이터테이블 1-1-표1이 우선한다. 문 폭 2는 연결문 기본 1×2. capacity의 null은 미정(자리표시자 = 청크 수 × 4).",
+  "capacity": { "1": null, "2": 7, "4": null },
+  "roomSizes": [
+    { "id": 1, "w": 6, "h": 6 }, { "id": 2, "w": 6, "h": 6 }, { "id": 3, "w": 10, "h": 6 },
+    { "id": 4, "w": 12, "h": 6 }, { "id": 5, "w": 6, "h": 6 }, { "id": 6, "w": 14, "h": 14 }
+  ],
+  "entrance": { "room": 1, "side": "W", "offset": 1, "width": 5 },
+  "rooms": [
+    { "id": 1, "cx": 1, "cy": 5, "ox": 1, "oy": 0, "active": "default", "presets": [ { "id": "default", "name": "첫 교전", "items": [
+      { "type": "mark_player", "x": 4, "y": 1, "dir": 3 }
+    ] } ] },
+    { "id": 2, "cx": 1, "cy": 4, "ox": 1, "oy": 1, "active": "default", "presets": [ { "id": "default", "name": "첫 생산", "items": [
+      { "type": "obj_carousel", "x": 0, "y": 0, "dir": 2 },
+      { "type": "obj_clock", "x": 4, "y": 0, "dir": 2 },
+      { "type": "obj_wall", "x": 0, "y": 4, "dir": 0 },
+      { "type": "obj_wall", "x": 0, "y": 5, "dir": 0 },
+      { "type": "obj_wall", "x": 1, "y": 5, "dir": 0 }
+    ] } ] },
+    { "id": 3, "cx": 2, "cy": 4, "ox": 0, "oy": 0, "active": "default", "presets": [ { "id": "default", "name": "기본 운반로", "items": [
+      { "type": "obj_workshop", "x": 0, "y": 0, "dir": 2 },
+      { "type": "toy_guard", "x": 5, "y": 4, "dir": 3, "faction": "wild" },
+      { "type": "toy_nutcracker", "x": 8, "y": 2, "dir": 3, "faction": "wild" },
+      { "type": "toy_ballerina", "x": 7, "y": 5, "dir": 3, "faction": "wild" },
+      { "type": "obj_wall", "x": 4, "y": 2, "dir": 0 },
+      { "type": "obj_wall", "x": 4, "y": 3, "dir": 0 }
+    ] } ] },
+    { "id": 4, "cx": 2, "cy": 3, "ox": 3, "oy": 1, "active": "default", "presets": [ { "id": "default", "name": "문턱 차폐", "items": [
+      { "type": "obj_tower", "x": 10, "y": 0, "dir": 2 },
+      { "type": "trap_book", "x": 6, "y": 3, "dir": 1 },
+      { "type": "toy_guard", "x": 5, "y": 4, "dir": 2, "faction": "wild" },
+      { "type": "toy_nutcracker", "x": 9, "y": 4, "dir": 3, "faction": "wild" },
+      { "type": "toy_ballerina", "x": 1, "y": 1, "dir": 2, "faction": "wild" },
+      { "type": "toy_matryoshka", "x": 6, "y": 1, "dir": 2, "faction": "wild" },
+      { "type": "obj_wall", "x": 2, "y": 3, "dir": 0 },
+      { "type": "obj_wall", "x": 3, "y": 3, "dir": 0 },
+      { "type": "obj_wall", "x": 4, "y": 3, "dir": 0 },
+      { "type": "obj_wall", "x": 5, "y": 3, "dir": 0 }
+    ] } ] },
+    { "id": 5, "cx": 4, "cy": 3, "ox": 0, "oy": 1, "active": "default", "presets": [ { "id": "default", "name": "유물 수비", "items": [
+      { "type": "mark_relic", "x": 5, "y": 0, "dir": 3 },
+      { "type": "obj_tower", "x": 4, "y": 0, "dir": 0 },
+      { "type": "toy_ambulance", "x": 5, "y": 2, "dir": 3, "faction": "wild" },
+      { "type": "toy_nutcracker", "x": 5, "y": 4, "dir": 3, "faction": "wild" },
+      { "type": "toy_nutcracker", "x": 3, "y": 0, "dir": 3, "faction": "wild" },
+      { "type": "toy_guard", "x": 2, "y": 2, "dir": 3, "faction": "wild" },
+      { "type": "toy_ballerina", "x": 2, "y": 4, "dir": 3, "faction": "wild" },
+      { "type": "trap_box", "x": 1, "y": 1, "dir": 2 },
+      { "type": "trap_brick", "x": 3, "y": 3, "dir": 0 },
+      { "type": "trap_brick", "x": 3, "y": 4, "dir": 0 },
+      { "type": "trap_brick", "x": 4, "y": 4, "dir": 0 },
+      { "type": "obj_wall", "x": 1, "y": 5, "dir": 0 },
+      { "type": "obj_wall", "x": 2, "y": 5, "dir": 0 }
+    ] } ] },
+    { "id": 6, "cx": 2, "cy": 1, "ox": 1, "oy": 2, "active": "default", "presets": [ { "id": "default", "name": "왕궁 중앙", "items": [
+      { "type": "toy_king", "x": 6, "y": 6, "dir": 2, "faction": "wild" },
+      { "type": "mark_stairs", "x": 5, "y": 0, "dir": 0 },
+      { "type": "mark_core", "x": 10, "y": 1, "dir": 2 },
+      { "type": "mark_tyranno", "x": 1, "y": 1, "dir": 2 },
+      { "type": "mark_build", "x": 11, "y": 10, "dir": 2 },
+      { "type": "obj_wall", "x": 2, "y": 6, "dir": 0 },
+      { "type": "obj_wall", "x": 2, "y": 7, "dir": 0 },
+      { "type": "obj_wall", "x": 11, "y": 6, "dir": 0 },
+      { "type": "obj_wall", "x": 11, "y": 7, "dir": 0 },
+      { "type": "obj_wall", "x": 0, "y": 11, "dir": 0 },
+      { "type": "obj_wall", "x": 13, "y": 11, "dir": 0 }
+    ] } ] }
+  ],
+  "doors": [
+    { "a": 1, "b": 2, "side": "N", "offset": 4, "width": 2 },
+    { "a": 2, "b": 3, "side": "E", "offset": 3, "width": 2 },
+    { "a": 3, "b": 4, "side": "N", "offset": 6, "width": 2 },
+    { "a": 4, "b": 5, "side": "E", "offset": 3, "width": 2 },
+    { "a": 4, "b": 6, "side": "N", "offset": 6, "width": 2 }
+  ]
+}

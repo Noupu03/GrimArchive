@@ -413,6 +413,31 @@ public class MapRandering : NativeRoutine, IMapColorizer
         if (stairDownSprite == null && stairUpSprite == null) return;
         if (floor.chunks == null) return;
 
+        // 고정 레이아웃 층은 블록 좌표·크기를 직접 읽는다(입구 통과선 1×5, 하층 계단 3×3).
+        if (floor.stairBlocks != null && floor.stairBlocks.Count > 0)
+        {
+            foreach (var s in floor.stairBlocks)
+            {
+                bool down = s.targetFloor > floorIdx;
+                Sprite icon = down ? stairDownSprite : stairUpSprite;
+                if (icon == null) continue;
+                RectInt r = s.Rect;
+                var iconGo = new GameObject(down ? "StairDownIcon" : "StairUpIcon");
+                iconGo.transform.SetParent(parent, false);
+                iconGo.transform.localPosition = new Vector3(r.x + r.width / 2f, r.y + r.height / 2f, 0f);
+                var iconSr = iconGo.AddComponent<SpriteRenderer>();
+                iconSr.sprite = icon;
+                iconSr.sortingOrder = StairOverlaySortingOrder;
+                float iconDim = Mathf.Max(icon.bounds.size.x, icon.bounds.size.y);
+                if (iconDim > 0f)
+                {
+                    float iconScale = Mathf.Min(r.width, r.height) / iconDim;
+                    iconGo.transform.localScale = new Vector3(iconScale, iconScale, 1f);
+                }
+            }
+            return;
+        }
+
         int chunkCountX = floor.config.width;
         int chunkCountY = floor.config.height;
         int chunkSize = floor.config.chunkSize;

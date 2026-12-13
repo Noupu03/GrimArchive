@@ -785,6 +785,1110 @@
           "parry": "VFX_Parry"
         }
       }
+    },
+    {
+      "typeName": "오뚜기 근위병",
+      "unitClass": "Monster",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 1,
+      "skills": ["전방 타격", "정면 강공격", "한 바퀴 휘두르기"],
+      "stats": {
+        "maxHp": 160,
+        "maxMp": 0,
+        "physicalAttack": 20,
+        "magicalAttack": 0,
+        "physicalDefense": 10,
+        "magicalDefense": 10,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.6,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 0,
+        "mental": 0,
+        "spotting": 0,
+        "leadershipRange": 0,
+        "charisma": 0,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 40,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Mon_WindupKnight",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "블록 신호수",
+      "unitClass": "Monster",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 1,
+      "skills": ["형광봉 타격", "전투 수리", "정지 명령"],
+      "stats": {
+        "maxHp": 110,
+        "maxMp": 0,
+        "physicalAttack": 12,
+        "magicalAttack": 0,
+        "physicalDefense": 6,
+        "magicalDefense": 6,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.8,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 0,
+        "mental": 0,
+        "spotting": 0,
+        "leadershipRange": 0,
+        "charisma": 0,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 40,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Mon_GoblinHoodA",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "호두까기 인형",
+      "unitClass": "Monster",
+      "footprint": [1, 1],
+      "engageDistance": 6,
+      "populationCost": 1,
+      "skills": ["소총 사격", "두 발 사격", "발차기"],
+      "stats": {
+        "maxHp": 100,
+        "maxMp": 0,
+        "physicalAttack": 18,
+        "magicalAttack": 0,
+        "physicalDefense": 5,
+        "magicalDefense": 5,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.4,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 0,
+        "mental": 0,
+        "spotting": 0,
+        "leadershipRange": 0,
+        "charisma": 0,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 40,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Mon_DollKnight",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "발레리나 인형",
+      "unitClass": "Monster",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 1,
+      "skills": ["회전 발차기", "후방 기습", "뒤로 도약"],
+      "stats": {
+        "maxHp": 95,
+        "maxMp": 0,
+        "physicalAttack": 17,
+        "magicalAttack": 0,
+        "physicalDefense": 4,
+        "magicalDefense": 4,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 3.4,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 0,
+        "mental": 0,
+        "spotting": 0,
+        "leadershipRange": 0,
+        "charisma": 0,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 40,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Mon_DollGothGirl",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "마트료시카",
+      "unitClass": "Monster",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 1,
+      "skills": ["몸통박치기", "달그락 도발", "몸통 잠그기"],
+      "stats": {
+        "maxHp": 90,
+        "maxMp": 0,
+        "physicalAttack": 12,
+        "magicalAttack": 0,
+        "physicalDefense": 12,
+        "magicalDefense": 12,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.2,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 0,
+        "mental": 0,
+        "spotting": 0,
+        "leadershipRange": 0,
+        "charisma": 0,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 40,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Mon_GnoleA",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "반창고 구급차",
+      "unitClass": "Monster",
+      "footprint": [1, 2],
+      "engageDistance": 3,
+      "populationCost": 1,
+      "skills": ["범퍼 돌파", "반창고 붙이기", "보호 반창고"],
+      "stats": {
+        "maxHp": 120,
+        "maxMp": 0,
+        "physicalAttack": 10,
+        "magicalAttack": 15,
+        "physicalDefense": 8,
+        "magicalDefense": 8,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 3.0,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 0,
+        "mental": 0,
+        "spotting": 0,
+        "leadershipRange": 0,
+        "charisma": 0,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 40,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Mon_WareWolf",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "장난감 왕",
+      "unitClass": "Monster",
+      "footprint": [1, 1],
+      "engageDistance": 4,
+      "populationCost": 1,
+      "skills": ["인형실 타격", "마트료시카 소환", "호두까기 인형 소환", "발레리나 인형 소환", "공격 명령", "누더기 골렘 소환"],
+      "stats": {
+        "maxHp": 600,
+        "maxMp": 0,
+        "physicalAttack": 22,
+        "magicalAttack": 0,
+        "physicalDefense": 12,
+        "magicalDefense": 12,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.4,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 0,
+        "mental": 0,
+        "spotting": 0,
+        "leadershipRange": 0,
+        "charisma": 0,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": true,
+        "isInterestTarget": true,
+        "baseInterest": 100,
+        "baseDanger": 300,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Mon_Dullahan",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "누더기 골렘",
+      "unitClass": "Monster",
+      "footprint": [3, 3],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["큰 팔 휘두르기"],
+      "stats": {
+        "maxHp": 700,
+        "maxMp": 0,
+        "physicalAttack": 35,
+        "magicalAttack": 0,
+        "physicalDefense": 16,
+        "magicalDefense": 16,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.0,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 0,
+        "mental": 0,
+        "spotting": 0,
+        "leadershipRange": 0,
+        "charisma": 0,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 200,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Mon_WoodDollGolem",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "구슬 망루",
+      "unitClass": "Monster",
+      "footprint": [1, 2],
+      "engageDistance": 6,
+      "populationCost": 0,
+      "skills": ["구슬 대포"],
+      "stats": {
+        "maxHp": 220,
+        "maxMp": 0,
+        "physicalAttack": 18,
+        "magicalAttack": 0,
+        "physicalDefense": 10,
+        "magicalDefense": 10,
+        "HPRegen": 0,
+        "attackspeed": 100,
+        "walkSpeed": 0.0,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 0,
+        "mental": 0,
+        "spotting": 0,
+        "leadershipRange": 0,
+        "charisma": 0,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 60,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "도망자",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["수갑 내려치기"],
+      "stats": {
+        "maxHp": 120,
+        "maxMp": 0,
+        "physicalAttack": 10,
+        "magicalAttack": 0,
+        "physicalDefense": 3,
+        "magicalDefense": 3,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 1.0,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 10,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Fighter",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "지방 호송병",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["창끝 찌르기", "찌르기"],
+      "stats": {
+        "maxHp": 110,
+        "maxMp": 0,
+        "physicalAttack": 14,
+        "magicalAttack": 0,
+        "physicalDefense": 6,
+        "magicalDefense": 6,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.6,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 20,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Knight",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "나무 방패잡이",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["나무 방패 치기", "동료 가리기"],
+      "stats": {
+        "maxHp": 150,
+        "maxMp": 0,
+        "physicalAttack": 11,
+        "magicalAttack": 0,
+        "physicalDefense": 12,
+        "magicalDefense": 12,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.4,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 20,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Paladin",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "초보 검사",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["검 베기", "베고 막기", "두 번 베기"],
+      "stats": {
+        "maxHp": 110,
+        "maxMp": 0,
+        "physicalAttack": 15,
+        "magicalAttack": 0,
+        "physicalDefense": 6,
+        "magicalDefense": 6,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.8,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 22,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Warrior",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "초보 궁수",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 6,
+      "populationCost": 0,
+      "skills": ["활 사격", "헤드샷"],
+      "stats": {
+        "maxHp": 85,
+        "maxMp": 0,
+        "physicalAttack": 15,
+        "magicalAttack": 0,
+        "physicalDefense": 3,
+        "magicalDefense": 3,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.8,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 22,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Archer",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "도끼잡이 두목",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["도끼 베기", "장작 패기"],
+      "stats": {
+        "maxHp": 170,
+        "maxMp": 0,
+        "physicalAttack": 20,
+        "magicalAttack": 0,
+        "physicalDefense": 9,
+        "magicalDefense": 9,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.6,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 30,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Warrior",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "몽둥이잡이",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["몽둥이 휘두르기"],
+      "stats": {
+        "maxHp": 130,
+        "maxMp": 0,
+        "physicalAttack": 15,
+        "magicalAttack": 0,
+        "physicalDefense": 7,
+        "magicalDefense": 7,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.6,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 25,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Fighter",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "사냥활 산적",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 6,
+      "populationCost": 0,
+      "skills": ["사냥활 사격", "발목 쏘기"],
+      "stats": {
+        "maxHp": 90,
+        "maxMp": 0,
+        "physicalAttack": 15,
+        "magicalAttack": 0,
+        "physicalDefense": 4,
+        "magicalDefense": 4,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.8,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 25,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Archer",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "산채 약초꾼",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 4,
+      "populationCost": 0,
+      "skills": ["약병 던지기", "독 던지기"],
+      "stats": {
+        "maxHp": 90,
+        "maxMp": 0,
+        "physicalAttack": 8,
+        "magicalAttack": 14,
+        "physicalDefense": 4,
+        "magicalDefense": 4,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.6,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 20,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Shaman",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "꼬마 영주",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["단검 찌르기", "마무리는 내가!", "뭘 꾸물거려!"],
+      "stats": {
+        "maxHp": 100,
+        "maxMp": 0,
+        "physicalAttack": 12,
+        "magicalAttack": 0,
+        "physicalDefense": 5,
+        "magicalDefense": 5,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.8,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": true,
+        "isInterestTarget": true,
+        "baseInterest": 80,
+        "baseDanger": 25,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Bard",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "수습 기사",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["기사검 베기", "제 뒤로!", "관통 찌르기"],
+      "stats": {
+        "maxHp": 150,
+        "maxMp": 0,
+        "physicalAttack": 16,
+        "magicalAttack": 0,
+        "physicalDefense": 11,
+        "magicalDefense": 11,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.6,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 30,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Knight",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "힐러 용병",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 4,
+      "populationCost": 0,
+      "skills": ["성표 철퇴", "치유의 기도", "빛의 화살"],
+      "stats": {
+        "maxHp": 100,
+        "maxMp": 60,
+        "physicalAttack": 10,
+        "magicalAttack": 18,
+        "physicalDefense": 5,
+        "magicalDefense": 5,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.6,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 10
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 28,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Priest",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "쇠뇌 용병",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 6,
+      "populationCost": 0,
+      "skills": ["쇠뇌 사격", "가시촉 사격"],
+      "stats": {
+        "maxHp": 100,
+        "maxMp": 0,
+        "physicalAttack": 18,
+        "magicalAttack": 0,
+        "physicalDefense": 5,
+        "magicalDefense": 5,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 2.6,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 30,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Archer",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
+    },
+    {
+      "typeName": "곡도 용병",
+      "unitClass": "Human",
+      "footprint": [1, 1],
+      "engageDistance": 2,
+      "populationCost": 0,
+      "skills": ["옆베기", "측면 돌파"],
+      "stats": {
+        "maxHp": 120,
+        "maxMp": 0,
+        "physicalAttack": 18,
+        "magicalAttack": 0,
+        "physicalDefense": 6,
+        "magicalDefense": 6,
+        "HPRegen": 1,
+        "attackspeed": 100,
+        "walkSpeed": 3.0,
+        "reaction": 90,
+        "criticalChance": 5,
+        "cooltimeReduction": 80,
+        "statusResistance": 80,
+        "maxMental": 100,
+        "mental": 40,
+        "spotting": 0,
+        "leadershipRange": 4,
+        "charisma": 3,
+        "physicalAttackSpeed": 10,
+        "magicalCastSpeed": 0
+      },
+      "weight": {
+        "isSpecialUnit": false,
+        "isInterestTarget": false,
+        "baseInterest": 40,
+        "baseDanger": 30,
+        "heavyHitThreshold": 10,
+        "stealth": 0,
+        "baseVisibility": 100
+      },
+      "visual": {
+        "spriteLibrary": "Char_Ninja",
+        "effects": {
+          "hitSpark": "VFX_HitSpark",
+          "bloodDrip": "VFX_BloodDrip",
+          "guard": "VFX_Guard",
+          "parry": "VFX_Parry"
+        }
+      }
     }
   ]
 }

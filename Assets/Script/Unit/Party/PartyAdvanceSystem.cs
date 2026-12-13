@@ -187,6 +187,18 @@ public static class PartyAdvanceSystem
 		foreach (var gate in floor.gates)
 		{
 			var rows = DoorSystem.GetGateDoorTiles(gate, floor.config.chunkSize);
+			if (rows.Length == 1)
+			{
+				// 한 줄짜리 문(고정 레이아웃) — near=far=그 줄, forward는 리더 방 쪽 이웃의 반대 방향이다.
+				if (!rows[0].Contains(doorPos)) continue;
+				Vector2Int axis = gate.isHorizontal ? Vector2Int.right : Vector2Int.up;
+				Vector2Int sample = rows[0][0];
+				Room behind = RoomAt(session, sample - axis, floorIndex);
+				forward = leaderRoom != null && behind != leaderRoom ? -axis : axis;
+				near = rows[0].ToArray();
+				far = rows[0].ToArray();
+				return true;
+			}
 			for (int r = 0; r < 2; r++)
 			{
 				if (!rows[r].Contains(doorPos)) continue;

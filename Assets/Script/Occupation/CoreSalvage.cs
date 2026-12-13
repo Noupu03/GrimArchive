@@ -80,6 +80,7 @@ public sealed class CoreSalvage
 		CodexSystem.OnCoreSalvageExported(carrier);
 		int wave = HumanWaveManager.Instance != null ? HumanWaveManager.Instance.WaveNumber : 0;
 		_exportWaves.Add(wave);
+		FloorOneWaves.OnSalvageExported(HumanWaveManager.Instance != null ? HumanWaveManager.Instance.RegularInvasionCount : 0);
 		LogHelper.Log(LogHelper.GAME, $"[코어] 코어 잔해 반출 성공(웨이브 {wave}) — 부산물 장치 연구는 반출 뒤 정규 2웨이브, 반입은 3번째 웨이브부터(미구현)");
 		NoticeCenter.Instance?.PushMomentary("인류가 코어 잔해를 던전 밖으로 반출했습니다.", NoticeCenter.WarningColor);
 	}

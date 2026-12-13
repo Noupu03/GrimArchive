@@ -11,8 +11,8 @@ public static class RetreatExit
 	// 계단 블록 곁(stairArrivalRadius 이내)에 있는가.
 	public static bool IsAtStairs(Human h)
 	{
-		if (h.Session?.cmap == null || !h.Session.cmap.TryGetStairPosition(h.currentFloor, 0, out Vector2Int stairPos)) return false;
-		return NavigationFSMState.DistanceToStairBlock(h.position, stairPos) <= (AIConfigLoader.Behavior?.stairArrivalRadius ?? 1);
+		if (h.Session?.cmap == null || !h.Session.cmap.TryGetStairDistance(h.currentFloor, 0, h.position, out int distance)) return false;
+		return distance <= (AIConfigLoader.Behavior?.stairArrivalRadius ?? 1);
 	}
 
 	// 계단을 건너 던전 밖으로 나간다. 건넜으면 Success(이탈 마무리까지 끝냄), 점유 등으로 아직이면 Running.

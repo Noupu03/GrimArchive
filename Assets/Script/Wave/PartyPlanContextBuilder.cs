@@ -20,7 +20,8 @@ namespace GrimArchive.Wave
 			else ctx.SharedGeneralMission = true;
 			if (session == null) return ctx;
 
-			ctx.CoreActivated = session.Core != null && session.Core.IsFloorCoreEverActivated(targetFloor);
+			ctx.CoreActivated = session.Core != null && session.Core.IsFloorCoreEverActivated(targetFloor)
+				&& FloorOneWaves.OccupyAllowed(regularInvasionsDeparted); // 1층: 코어 잔해 반출 뒤 3번째 정규 침공부터 점령(방별설계 5장)
 			CountRooms(session, targetFloor, survivors, ctx);
 			CollectLoot(session, targetFloor, settings, ctx);
 			CollectSpecies(session, targetFloor, ctx);

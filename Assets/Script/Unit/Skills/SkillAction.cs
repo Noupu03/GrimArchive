@@ -100,6 +100,9 @@ public abstract class SkillAction
 	}
 
 	public abstract bool  IsAvailable(Unit unit);
+
+	// 스킬 선택 루프의 공통 관문 — 1층 효과(잠금·구속·마나)가 막지 않고 스킬 자체도 쓸 수 있는가.
+	public bool IsUsableNow(Unit unit) => FloorOneCombat.CanUseSkill(unit, this) && IsAvailable(unit);
 	public abstract float GetPriority(Unit unit, Unit target, float minDist);
 	public abstract void  Execute(Unit unit, Unit target, float minDist);
 
@@ -128,6 +131,7 @@ public abstract class SkillAction
 		if (castMs > 0f) castMs += AdditionalWindupMs; // 기존 즉발 스킬(0ms)은 유지
 		unit.CombatState.State.lastAttackShape = shape; // 방향 간접입력 판정용
 		unit.CombatState.State.lastSkillName   = skillName; // 02번 9번 항목: 예상 피해량 직접경험 확정용
+		FloorOneCombat.OnSkillCast(unit, skillName); // 1층: 마나 소모·제자리 연속 사격 횟수
 
 		// hitbox 생성 - 공격 시 자유로운 각도를 사용하여 생성
 		if (threat.hitbox.size == Vector2.zero)
@@ -310,6 +314,7 @@ public abstract class SkillAction
 			{
 				if (stun) t.ApplyStun(stunDuration);
 				onHit?.Invoke(t);
+				FloorOneCombat.OnSkillHit(attacker, t, attacker.CombatState.State.lastSkillName, hpBefore - t.Health.hp);
 			}
 
 			// 로깅: 개발용 (필요시 제거)
@@ -397,6 +402,6 @@ public abstract class SkillAction
 	public static float ApplyCooldown(Unit unit, float baseCd)
 	{
 		float reduction = Mathf.Min(MaxCooldownReductionPercent, unit.BaseStat.cooltimeReduction);
-		return baseCd * (1f - reduction / 100f);
+		return baseCd * (1f - reduction / 100f) * FloorOneCombat.CooldownMultiplier(unit); // 1층 제자리 사격·발붙이고 쏘기
 	}
 }

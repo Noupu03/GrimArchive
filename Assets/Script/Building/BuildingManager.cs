@@ -13,6 +13,9 @@ public class BuildingData
 	public FacilityKind Kind = FacilityKind.UnitProduction;
 	public FacilityOriginKind OriginKind = FacilityOriginKind.PlayerBuilt;
 	public string DisplayName = "시설";
+	// 소유 진영 — 1층 고정 배치의 야생 시설(시계탑·회전목마·수선소)은 방을 확보할 때까지 플레이어가 쓰지 못한다(방별설계 1-2-표1).
+	public FactionType Owner = FactionType.Player;
+	public bool IsPlayerOwned => Owner == FactionType.Player;
 
 	public Vector3Int Position;
 	public Vector2Int Footprint = Vector2Int.one;
@@ -75,13 +78,14 @@ public class BuildingData
 	// 정식 설치 + 생존 + 실제 현장 작업 중이 아님 + 담당 코어 정상이면 가동한다 - 손상만으로는 멈추지 않고 효율만 줄어든다(건설 명세 2-3·2-4).
 	public bool IsOperational =>
 		IsFormallyInstalled
+		&& IsPlayerOwned
 		&& !IsDummy
 		&& CurrentHp > 0f
 		&& !FieldWorkActive
 		&& BuildingManager.AreCoreFunctionsActive(Position.z);
 
 	// 새 생산 예약·연구 선택은 담당 코어가 파괴돼도 할 수 있다 - 전액을 선점하고 실제 가동은 수복 뒤 재검사한다(건설 명세 1-7-표1). 실제 현장 작업 중에는 막는다.
-	public bool CanTakeReservations => IsFormallyInstalled && !IsDummy && CurrentHp > 0f && !FieldWorkActive;
+	public bool CanTakeReservations => IsFormallyInstalled && IsPlayerOwned && !IsDummy && CurrentHp > 0f && !FieldWorkActive;
 
 	// 시설 가동이 내부 작업자(생명 에너지·연구)를 받는 상태인가 - 현장 작업(건설·수리·강화·철거·이동)이 없을 때만이다.
 	public bool IsInternalWorkMode => ActiveFieldTask == FacilityFieldTaskKind.None && InternalWorkRules.IsInternalWorkKind(Kind);
@@ -425,6 +429,27 @@ public partial class BuildingManager : NativeRoutine
 		return true;
 	}
 
+	// 1층 고정 레이아웃 시설 — 문서 크기·방향·이름·소유를 그대로 쓴다(방 소유 검사 없이 완공 상태로 놓는다).
+	public BuildingData InstallLayoutFacility(FacilityKind kind, Vector3Int pos, Vector2Int fp, int rotation, string displayName, FactionType owner, Sprite sprite)
+	{
+		if (!CanInstallAt(pos, fp, requireOwnership: false))
+		{
+			LogHelper.Warning(LogHelper.GAME, $"[1층] 레이아웃 시설 설치 불가: {displayName} {pos} ({fp})");
+			return null;
+		}
+		GameObject visual = CreateBuildingVisual(pos, fp, sprite, displayName, GetTintForKind(kind, isBlueprint: false));
+		BuildingData b = CreateBuildingInstance(kind, pos, fp, null, sprite, displayName, FacilityOriginKind.PrePlacedOrCapturedDungeon, visual);
+		b.Rotation = rotation;
+		b.PendingRotation = rotation;
+		b.Owner = owner;
+		RegisterBuildingToGrid(b, updateObstacle: true);
+		if (owner != FactionType.Player && visual != null && visual.TryGetComponent(out SpriteRenderer sr)) sr.color *= new Color(0.75f, 0.75f, 0.75f, 1f); // 야생 소유 표시(자리표시자)
+		return b;
+	}
+
+	// 1층 시설 전용 아트 전까지의 자리표시자 — 시계탑=GothicClocktower, 회전목마=GothicDollhouse, 그 외(수선소·설계실)=GothicClocktower에 종류 색.
+	public Sprite PlaceholderSpriteFor(FacilityKind kind) => kind == FacilityKind.LifeEnergy ? _cachedUnitBuildingSprite : _cachedResourceBuildingSprite;
+
 	private BuildingData CreateBuildingInstance(
 		FacilityKind kind,
 		Vector3Int pos,
@@ -450,7 +475,7 @@ public partial class BuildingManager : NativeRoutine
 			MaxHp = DefaultFacilityMaxHp,
 			IsFormallyInstalled = true,
 			AvailableRules = kind == FacilityKind.UnitProduction
-				? (availableRules ?? ProductionRule.CreateDefaultPlayerUnitRules())
+				? (availableRules ?? (FixedFloorLayout.IsLayoutFloor(pos.z) ? FloorOneBuildings.CreateToyRules() : ProductionRule.CreateDefaultPlayerUnitRules()))
 				: null,
 			LifeEnergyCycle = new LifeEnergyCycleTracker(DefaultCycleIntervalSeconds, DefaultCycleBasePayout),
 			ResearchQueue = resourceManager != null ? new FacilityResearchQueue(id, resourceManager.ResearchLedger) { FacilityFloor = pos.z } : null,
@@ -1572,6 +1597,18 @@ public partial class BuildingManager : NativeRoutine
 		if (securedRoom == null || GameSession.Instance == null) return;
 		GameSession session = GameSession.Instance;
 
+		// 1층: 야생 소유로 놓인 시설은 그 자리 그대로 플레이어에게 넘어오고 종류가 해금된다(인류 건물은 해금 제외).
+		foreach (var b in _allBuildings)
+		{
+			if (b == null || b.IsPlayerOwned || b.Position.z != securedRoom.Floor) continue;
+			if (!session.roomGrid.TryGetValue(b.Position, out Room br) || br != securedRoom) continue;
+			b.Owner = FactionType.Player;
+			if (b.VisualObject != null && b.VisualObject.TryGetComponent(out SpriteRenderer bsr)) bsr.color = GetTintForKind(b.Kind, isBlueprint: false);
+			resourceManager?.UnlockFacilityKind(b.Kind);
+			NoticeCenter.Instance?.PushMomentary($"{b.DisplayName}을(를) 확보했습니다.", NoticeCenter.QuestCompleteColor);
+		}
+		FloorOneContent.OnRoomSecured(session, securedRoom);
+
 		var wildSpawners = new List<Unit>();
 		foreach (var u in session.units)
 		{
@@ -2052,6 +2089,7 @@ public partial class BuildingManager : NativeRoutine
 
 		UnitType t = null;
 		if (spec.TargetUnitTypeName == "MeleeTank") t = new MeleeTank();
+		else t = FloorOneBuildings.CreateUnitType(spec.TargetUnitTypeName); // 1층 장난감 유닛 등 클래스 이름으로 찾는다
 		if (t == null)
 		{
 			LogHelper.Warning(LogHelper.GAME, $"알 수 없는 유닛 타입: {spec.TargetUnitTypeName}");
@@ -2061,6 +2099,7 @@ public partial class BuildingManager : NativeRoutine
 		Monster m = unitGenerate.GenerateUnitAtPos<Monster>(t, spawnOrigin, b.Position.z);
 		m.populationCost = spec.PopulationCost;
 		m.MovementAlgorithm = new RoomConfinedMovement();
+		FloorOneSpawner.InitTypeState(m); // 1층: 마트료시카 겹 구조 등 종류 고정 상태
 
 		// 완료된 종류별 업그레이드 연구 즉시 반영(10-1-표1, 15-표4)
 		resourceManager?.ResearchLedger.ApplyCompletedSpeciesUpgradesToUnit(m);

@@ -188,6 +188,7 @@ public class Projectile : MonoBehaviour
         float hpBefore = enemy.Health.hp;
         enemy.TakePhysicalDamage(finalDamage, _attacker);
         float appliedDamage = Mathf.Min(Mathf.Max(0f, hpBefore), Mathf.Max(0f, hpBefore - enemy.Health.hp));
+        FloorOneCombat.OnSkillHit(_attacker, enemy, _skillData.skillName, appliedDamage); // 1층 적중 효과(가시촉·발목·독)
         
         // 방어/패링까지 반영한 실제 피해를 기록한다.
         Haare.Util.Logger.LogHelper.Log(Haare.Util.Logger.LogHelper.GAME, 

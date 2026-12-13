@@ -87,7 +87,7 @@ public class SkillAction_Backstab : SkillAction
                 foreach (var t in targets)
                 {
                     if (t == null || t.Health == null || t.Health.hp <= 0) continue;
-                    bool backstab = IsBackstab(unit, t);
+                    bool backstab = IsBackstab(unit, t) && !FloorOneCombat.IgnoresAmbushBonus(t); // 오뚜기 〈기습 방어 허용〉
                     float critMult = backstab ? (_d.effectAmount > 0f ? _d.effectAmount : 2.0f) : 1.0f;
                     float finalMultiplier = (_d.damageMultiplier > 0 ? _d.damageMultiplier : 1.0f) * critMult;
 
