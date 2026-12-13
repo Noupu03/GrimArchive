@@ -13,6 +13,20 @@ public static class AssetKeys
     public const string WaveData = "WaveData";
     public const string CodexManuscripts = "Data/codex_manuscripts";
     public const string Floor1Layout = "Data/floor1_layout"; // 1층 고정 레이아웃(방 배치 편집기 형식) — Data/floor1_layout.json
+
+    // 1층 장난감 왕국 오브젝트 그림(선택 — 등록돼 있지 않으면 자리표시자). 파일: Art/Sprites/Objects/FloorOne/{주소의 obj/ 뒤}.png, 등록: Tools(new)/1층/리소스 주소 등록.
+    public const string F1ClockTowerSprite = "obj/f1_clock_tower";   // 행진 시계탑 2×2
+    public const string F1CarouselSprite   = "obj/f1_carousel";      // 회전목마 3×3
+    public const string F1WorkshopSprite   = "obj/f1_workshop";      // 서랍식 수선소 3×2
+    public const string F1PopupStudioSprite = "obj/f1_popup_studio"; // 팝업 설계실 2×2
+    public const string F1KeyCoreSprite    = "obj/f1_key_core";      // 열쇠 코어 2×2
+    public const string F1BlockWallSprite  = "obj/f1_block_wall";    // 조립 블록 성벽 1×1
+    public const string F1RelicSprite      = "obj/f1_relic";         // 왕국의 유물 1×1
+    public const string F1TrapBookSprite   = "obj/f1_trap_book";     // 덮이는 그림책 1×2
+    public const string F1TrapBoxSprite    = "obj/f1_trap_box";      // 깜짝 상자 1×1
+    public const string F1TrapLegoSprite   = "obj/f1_trap_lego";     // 폭발 레고 1×1
+    // 왕 사망 뒤 환각이 풀린 장난감 모습 — 유닛별 SpriteLibraryAsset(라벨 구조는 원래 라이브러리와 같게). 파일: Art/Sprites/Units/ToyForm/{타입명}.spriteLib
+    public static string F1ToyForm(string typeName) => "Units/ToyForm/" + typeName;
     public const string FloorColorThemes = "MapColorTheme_FloorAssignments";
     // Tools(new)/유닛/FSM+BT 설정 에셋 생성으로 만든다 — 없으면 각 FSMState가 내부 기본값을 쓴다.
     public const string AIBehaviorConfig = "FSM+BT/AIBehaviorConfig";

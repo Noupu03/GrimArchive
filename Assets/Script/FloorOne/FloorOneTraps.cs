@@ -39,7 +39,7 @@ public static class FloorOneTraps
 		s.SpawnObject(obj, tint);
 		if (!s.objectGrid.TryGetValue(pos, out var placed) || placed != obj) return null;
 		var vis = s.GetObjectVisual(pos);
-		if (vis != null && vis.TryGetComponent(out SpriteRenderer vsr)) vsr.color = tint; // 전용 아트 전까지 공용 함정 그림을 종류별 색으로 구분(자리표시자)
+		if (!FloorOneArt.TryApply(vis, kind, rect.size) && vis != null && vis.TryGetComponent(out SpriteRenderer vsr)) vsr.color = tint; // 전용 그림이 없으면 공용 함정 그림을 종류별 색으로 구분(자리표시자)
 		_traps[obj] = new Info { Kind = kind, Owner = owner, Dir = dir };
 		return obj;
 	}

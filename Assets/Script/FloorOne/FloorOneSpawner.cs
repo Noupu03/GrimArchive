@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.U2D.Animation;
 using Haare.Util.Logger;
 
 // 1층 유닛 생성 공용 경로 — 레이아웃 배치·왕의 소환·시계탑의 첫 신호수가 같은 절차(격자 등록·방 소속·행동 주기 지터)를 거친다.
@@ -44,6 +45,8 @@ public static class FloorOneSpawner
 	{
 		var go = u.Generate?.GetVisual(u);
 		if (go == null) return;
+		var ownLib = go.GetComponentInChildren<SpriteLibrary>(true);
+		if (ownLib != null && ownLib.spriteLibraryAsset != null) return; // 전용 그림이 붙었다(라벨은 생성 직후 해석될 수 있어 스프라이트 유무로는 못 가른다)
 		foreach (var sr in go.GetComponentsInChildren<SpriteRenderer>(true))
 			if (sr.sprite != null) return;
 		if (go.transform.Find("F1PlaceholderBody") != null) return;
@@ -192,7 +195,7 @@ public static class FloorOneSpawner
 	}
 }
 
-// 왕이 죽어 환각이 풀린 뒤의 장난감 모습(캐릭터 컨셉 1장) — 전용 도트·일러스트가 없어 자리표시자로 색만 바꾼다(리소스 대기 목록).
+// 왕이 죽어 환각이 풀린 뒤의 장난감 모습(캐릭터 컨셉 1장) — 전용 스프라이트 라이브러리(AssetKeys.F1ToyForm)가 있으면 바꿔 끼우고, 없으면 자리표시자로 색만 바꾼다.
 public static class FloorOneIllusion
 {
 	public static bool Broken { get; private set; }
@@ -218,7 +221,15 @@ public static class FloorOneIllusion
 		if (!Broken || !IsToy(u) || _tinted.Contains(u)) return;
 		var go = u.Generate?.GetVisual(u);
 		if (go == null) return;
-		foreach (var sr in go.GetComponentsInChildren<SpriteRenderer>()) sr.color = BrokenTint * sr.color;
+		var form = FloorOneArt.ToyForm(u.unitType.typeName);
+		var lib = form != null ? go.GetComponentInChildren<SpriteLibrary>(true) : null;
+		if (lib != null)
+		{
+			lib.spriteLibraryAsset = form;
+			foreach (var r in go.GetComponentsInChildren<SpriteResolver>(true)) r.ResolveSpriteToSpriteRenderer();
+		}
+		else
+			foreach (var sr in go.GetComponentsInChildren<SpriteRenderer>()) sr.color = BrokenTint * sr.color;
 		_tinted.Add(u);
 	}
 

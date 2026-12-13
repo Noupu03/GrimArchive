@@ -223,7 +223,8 @@ public class GameSession : NativeRoutine, IOffenseQuery
                 _fogOfWarSystem.LoadAssetsAsync(),
                 CodexCatalog.LoadAsync().AsUniTask(),
                 VFXManager.PreloadAsync(),
-                UITheme.LoadAsync());
+                UITheme.LoadAsync(),
+                FloorOneArt.PreloadAsync());
 
             TextAsset mapTextAsset = await GameAssets.LoadAsync<TextAsset>(AssetKeys.Map);
             string mapJson = mapTextAsset != null ? mapTextAsset.text : null;
@@ -1630,7 +1631,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             if (!objectGrid.TryGetValue(origin, out var placed) || placed != obj) return false;
             foreach (var t in obj.OccupiedTiles) MarkTileObstacle(t, true);
             var v = GetObjectVisual(origin);
-            if (v != null) v.transform.localScale = new Vector3(p.Rect.width, p.Rect.height, 1f); // 열쇠 코어 전용 아트 전까지 기존 코어 그림을 2×2로 늘린다(자리표시자)
+            if (v != null && !FloorOneArt.TryApply(v, "mark_core", p.Rect.size)) v.transform.localScale = new Vector3(p.Rect.width, p.Rect.height, 1f); // 열쇠 코어 전용 그림이 없으면 기존 코어 그림을 2×2로 늘린다(자리표시자)
             room.CoreObjectId = objId;
             room.CorePosition = origin;
             return true;

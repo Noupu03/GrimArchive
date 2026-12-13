@@ -59,6 +59,7 @@ public static class FloorOneContent
 				case "mark_relic":
 					var relic = new InteractableObject("F1Relic_" + p.Rect.x + "_" + p.Rect.y, new Vector3Int(p.Rect.x, p.Rect.y, f), 80f, 0f, new List<string> { RelicTag }) { ItemId = RelicItemId };
 					s.SpawnObject(relic, new Color(1f, 0.85f, 0.2f));
+					FloorOneArt.TryApply(s.GetObjectVisual(relic.Position), "mark_relic", Vector2Int.one);
 					objects++;
 					break;
 				default:
@@ -66,8 +67,9 @@ public static class FloorOneContent
 					if (kind.HasValue && BuildingManager.Instance != null)
 					{
 						FactionType fo = room != null && room.RoomFaction == FactionType.Player ? FactionType.Player : FactionType.Wild;
+						Sprite art = FloorOneArt.Get(FloorOneArt.KeyFor(p.Type)); // 전용 그림이 없으면 자리표시자
 						var b = BuildingManager.Instance.InstallLayoutFacility(kind.Value, new Vector3Int(p.Rect.x, p.Rect.y, f), p.Rect.size, RotationOf(p.Facing),
-							FloorOneBuildings.NameOf(p.Type), fo, BuildingManager.Instance.PlaceholderSpriteFor(kind.Value));
+							FloorOneBuildings.NameOf(p.Type), fo, art != null ? art : BuildingManager.Instance.PlaceholderSpriteFor(kind.Value), realArt: art != null);
 						if (b != null)
 						{
 							objects++;
@@ -102,7 +104,11 @@ public static class FloorOneContent
 	{
 		var wall = new InteractableObject($"F1Wall_{pos.x}_{pos.y}", pos, 0f, 0f, new List<string> { WallTag });
 		s.SpawnObject(wall, new Color(0.85f, 0.45f, 0.35f));
-		if (s.objectGrid.TryGetValue(pos, out var placed) && placed == wall) s.MarkTileObstacle(pos, true);
+		if (s.objectGrid.TryGetValue(pos, out var placed) && placed == wall)
+		{
+			s.MarkTileObstacle(pos, true);
+			FloorOneArt.TryApply(s.GetObjectVisual(pos), "obj_wall", Vector2Int.one);
+		}
 	}
 
 	public static bool IsWall(InteractableObject o) => o?.Tags != null && o.Tags.Contains(WallTag);

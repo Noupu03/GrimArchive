@@ -57,4 +57,12 @@ public static class FloorOneUnitNames
 
 	// 시계탑 일반 생산 목록에서 빠지는 종류(누더기 골렘 — 데이터테이블 3-표1, 구조물인 망루).
 	public static bool IsProductionExcluded(string typeName) => typeName == RagGolem || typeName == Tower;
+
+	// 1층에서 새로 생긴 유닛 23종 — 리소스 연결 도구가 스프라이트 라이브러리를 교체해도 되는 범위.
+	public static readonly string[] All =
+	{
+		Tumbler, Signaler, Nutcracker, Ballerina, Matryoshka, Ambulance, King, RagGolem, Tower,
+		Fugitive, Convoy, WoodShield, NoviceSword, NoviceArcher, AxeChief, Club, HuntBow, Herbalist,
+		LittleLord, Squire, HealerMerc, CrossbowMerc, ScimitarMerc,
+	};
 }

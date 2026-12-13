@@ -79,6 +79,13 @@ public static class GameAssets
         return null;
     }
 
+    // 선택 스프라이트 — 주소가 없으면 경고 없이 null(자리표시자로 폴백하는 1층 그림 등).
+    public static async UniTask<Sprite> LoadOptionalSpriteAsync(string key)
+    {
+        IList<Sprite> sprites = await LoadAsync<IList<Sprite>>(key, warnIfMissing: false);
+        return sprites != null && sprites.Count > 0 ? sprites[0] : null;
+    }
+
     // 라벨이 붙은 에셋 전부(예: 유닛 프리팹 "Units").
     public static async UniTask<IList<T>> LoadByLabelAsync<T>(string label) where T : class
     {

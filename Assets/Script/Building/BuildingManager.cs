@@ -16,6 +16,8 @@ public class BuildingData
 	// 소유 진영 — 1층 고정 배치의 야생 시설(시계탑·회전목마·수선소)은 방을 확보할 때까지 플레이어가 쓰지 못한다(방별설계 1-2-표1).
 	public FactionType Owner = FactionType.Player;
 	public bool IsPlayerOwned => Owner == FactionType.Player;
+	// 비주얼 기본 색 — 자리표시자 그림은 종류 색, 전용 그림은 흰색. 야생 소유 동안은 어둡게 곱한다.
+	public Color VisualBaseTint = Color.white;
 
 	public Vector3Int Position;
 	public Vector2Int Footprint = Vector2Int.one;
@@ -430,18 +432,20 @@ public partial class BuildingManager : NativeRoutine
 	}
 
 	// 1층 고정 레이아웃 시설 — 문서 크기·방향·이름·소유를 그대로 쓴다(방 소유 검사 없이 완공 상태로 놓는다).
-	public BuildingData InstallLayoutFacility(FacilityKind kind, Vector3Int pos, Vector2Int fp, int rotation, string displayName, FactionType owner, Sprite sprite)
+	public BuildingData InstallLayoutFacility(FacilityKind kind, Vector3Int pos, Vector2Int fp, int rotation, string displayName, FactionType owner, Sprite sprite, bool realArt = false)
 	{
 		if (!CanInstallAt(pos, fp, requireOwnership: false))
 		{
 			LogHelper.Warning(LogHelper.GAME, $"[1층] 레이아웃 시설 설치 불가: {displayName} {pos} ({fp})");
 			return null;
 		}
-		GameObject visual = CreateBuildingVisual(pos, fp, sprite, displayName, GetTintForKind(kind, isBlueprint: false));
+		Color baseTint = realArt ? Color.white : GetTintForKind(kind, isBlueprint: false);
+		GameObject visual = CreateBuildingVisual(pos, fp, sprite, displayName, baseTint);
 		BuildingData b = CreateBuildingInstance(kind, pos, fp, null, sprite, displayName, FacilityOriginKind.PrePlacedOrCapturedDungeon, visual);
 		b.Rotation = rotation;
 		b.PendingRotation = rotation;
 		b.Owner = owner;
+		b.VisualBaseTint = baseTint;
 		RegisterBuildingToGrid(b, updateObstacle: true);
 		if (owner != FactionType.Player && visual != null && visual.TryGetComponent(out SpriteRenderer sr)) sr.color *= new Color(0.75f, 0.75f, 0.75f, 1f); // 야생 소유 표시(자리표시자)
 		return b;
@@ -1603,7 +1607,7 @@ public partial class BuildingManager : NativeRoutine
 			if (b == null || b.IsPlayerOwned || b.Position.z != securedRoom.Floor) continue;
 			if (!session.roomGrid.TryGetValue(b.Position, out Room br) || br != securedRoom) continue;
 			b.Owner = FactionType.Player;
-			if (b.VisualObject != null && b.VisualObject.TryGetComponent(out SpriteRenderer bsr)) bsr.color = GetTintForKind(b.Kind, isBlueprint: false);
+			if (b.VisualObject != null && b.VisualObject.TryGetComponent(out SpriteRenderer bsr)) bsr.color = b.VisualBaseTint;
 			resourceManager?.UnlockFacilityKind(b.Kind);
 			NoticeCenter.Instance?.PushMomentary($"{b.DisplayName}을(를) 확보했습니다.", NoticeCenter.QuestCompleteColor);
 		}
