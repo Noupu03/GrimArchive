@@ -29,7 +29,7 @@ public class PlacementGhost
         if (_go == null)
         {
             _go = new GameObject(_name);
-            _renderer = _go.AddComponent<SpriteRenderer>();
+            _renderer = _go.AddSpriteRenderer();
             _renderer.sortingOrder = _sortingOrder;
         }
         _renderer.sprite = sprite;
@@ -80,7 +80,7 @@ public class PlacementGhost
         while (_extraGhosts.Count <= index)
         {
             var go = new GameObject(_name + "_Extra" + _extraGhosts.Count);
-            var sr = go.AddComponent<SpriteRenderer>();
+            var sr = go.AddSpriteRenderer();
             sr.sortingOrder = _sortingOrder;
             _extraGhosts.Add(go);
         }

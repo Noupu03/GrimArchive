@@ -194,62 +194,62 @@ MonoBehaviour:
   slots:
   - slot: 0
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: b7714640af7ba2240946c36366904b77, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 1
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 0446fb5460a9ec34aa4ce11bf6017753, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 3
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 9438840d1b6a95643a39533da8b4e844, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 4
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 9438840d1b6a95643a39533da8b4e844, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 5
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 4e8edd22ecb04254d8ee0ce5fe86d0e8, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 6
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: d9ea08c85cc9bc34e94f48c3bfb7a049, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 7
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: d9ea08c85cc9bc34e94f48c3bfb7a049, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 16
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 8
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 11
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: f89a1c5dd04a3644f879b3a19d72fb4f, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 9
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 10
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 12
@@ -259,7 +259,7 @@ MonoBehaviour:
     readyVariants: []
   - slot: 13
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 14
@@ -274,18 +274,18 @@ MonoBehaviour:
     readyVariants: []
   - slot: 2
     skillName: "\uC131\uD45C \uCCA0\uD1F4"
-    clip: {fileID: 0}
-    executionClip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
+    executionClip: {fileID: 7400000, guid: 14309ba3c4962f24fbc9661726f70610, type: 2}
     readyVariants: []
   - slot: 2
     skillName: "\uCE58\uC720\uC758 \uAE30\uB3C4"
-    clip: {fileID: 0}
-    executionClip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
+    executionClip: {fileID: 7400000, guid: 14309ba3c4962f24fbc9661726f70610, type: 2}
     readyVariants: []
   - slot: 2
     skillName: "\uBE5B\uC758 \uD654\uC0B4"
-    clip: {fileID: 0}
-    executionClip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
+    executionClip: {fileID: 7400000, guid: 14309ba3c4962f24fbc9661726f70610, type: 2}
     readyVariants: []
   fadeSeconds: 0.1
   mirrorRoot: {fileID: 0}
@@ -441,6 +441,7 @@ GameObject:
   - component: {fileID: 4628070936461808685}
   - component: {fileID: 8811208096665039322}
   - component: {fileID: 889146895289231282}
+  - component: {fileID: 5818542668331666294}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -513,15 +514,15 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 100
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -769706979, guid: 9ff03a9bb4d51af4b98e40cb6297e9d6, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 1.28, y: 1.28}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
 --- !u!114 &4628070936461808685
 MonoBehaviour:
@@ -552,7 +553,7 @@ MonoBehaviour:
   m_CategoryHash: 0
   m_labelHash: 0
   m_SpriteKey: 0
-  m_SpriteHash: 0
+  m_SpriteHash: 257192744
 --- !u!210 &889146895289231282
 SortingGroup:
   m_ObjectHideFlags: 0
@@ -566,3 +567,25 @@ SortingGroup:
   m_SortingOrder: 100
   m_SortAtRoot: 0
   m_Sort3DAs2D: 0
+--- !u!95 &5818542668331666294
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6761333723850164464}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0

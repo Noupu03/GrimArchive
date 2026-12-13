@@ -219,11 +219,15 @@ public class GameSession : NativeRoutine, IOffenseQuery
             // WaveData는 WaveSpawner/HumanWaveManager가 각자 불러온다.
             await UniTask.WhenAll(
                 AIConfigLoader.LoadAsync(),
+                SpriteLit.LoadAsync(),
                 _unitGenerate.LoadUnitPrefabsAsync(),
                 LoadObjectSpritesAsync(),
                 _doorSystem.LoadAssetsAsync(),
                 _fogOfWarSystem.LoadAssetsAsync(),
                 CodexCatalog.LoadAsync().AsUniTask(),
+                PartyCompositionTable.LoadAsync(),
+                LeaderCommandTable.LoadAsync(),
+                WeightEventTable.LoadAsync(),
                 VFXManager.PreloadAsync(),
                 UITheme.LoadAsync(),
                 FloorOneArt.PreloadAsync());
@@ -1356,7 +1360,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             && obj.Tags != null && obj.Tags.Contains(DoorSystem.DoorTag);
         // 목책 묶음(1×2)도 같은 방식으로 칸마다 스프라이트 한 장씩(그림자·개폐 없음) — 로직은 한 오브젝트다.
         bool splitFence = obj.OccupiedTiles != null && obj.OccupiedTiles.Count > 1 && DoorSystem.IsFence(obj);
-        SpriteRenderer sr = (splitLeaves || splitFence) ? null : visual.AddComponent<SpriteRenderer>();
+        SpriteRenderer sr = (splitLeaves || splitFence) ? null : visual.AddSpriteRenderer();
 
         // 태그별 아트 스프라이트 배정(시체=colapse, 함정=trap, 코어=core, 그 외=obj1) —
         // Initialize에서 불러 둔 스프라이트가 없을 때만 도형 폴백(함정=삼각형, 그 외=단색 사각형).
@@ -1461,7 +1465,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             segment.transform.SetParent(root.transform, true);
             segment.transform.position = new Vector3(tile.x + 0.5f, tile.y + 0.5f, 0f) + floorOffset;
 
-            var segmentSr = segment.AddComponent<SpriteRenderer>();
+            var segmentSr = segment.AddSpriteRenderer();
             segmentSr.sprite = sprite;
             segmentSr.sortingOrder = UnitVisualSorting.WorldObject;
         }
@@ -1480,7 +1484,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             // 뒤쪽 짝은 좌우 반전 — 열렸을 때 두 짝이 바깥 양 끝으로 갈라진다(양쪽 여닫이). flipX가 아니라 스케일로 뒤집어야 ShadowCaster2D도 같이 뒤집힌다.
             leaf.transform.localScale = new Vector3(DoorGeometry.IsMirroredLeaf(i, obj.OccupiedTiles.Count) ? -1f : 1f, 1f, 1f);
 
-            var leafSr = leaf.AddComponent<SpriteRenderer>();
+            var leafSr = leaf.AddSpriteRenderer();
             leafSr.sprite = sprite;
             leafSr.sortingOrder = UnitVisualSorting.WorldObject;
             leaf.AddComponent<ShadowCaster2D>(); // 짝마다 빛을 막는다 — sprite가 바뀌면 SpriteRenderer 프로바이더가 셰이프를 따라 바꾼다
@@ -1504,7 +1508,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
             post.transform.position = new Vector3(tile.x + 0.5f, tile.y + 0.5f, 0f) + floorOffset + (side == 0 ? -toEnd : toEnd);
             post.transform.rotation = rotation;
 
-            var postSr = post.AddComponent<SpriteRenderer>();
+            var postSr = post.AddSpriteRenderer();
             postSr.sprite = _doorFrameSprite;
             postSr.color = tint;
             postSr.sortingOrder = UnitVisualSorting.DoorFrame;

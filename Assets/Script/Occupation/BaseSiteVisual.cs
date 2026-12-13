@@ -97,7 +97,7 @@ public sealed class BaseSiteVisual : MonoBehaviour
 		var go = new GameObject(childName);
 		go.transform.SetParent(transform, false);
 		go.transform.localPosition = localPosition;
-		var sr = go.AddComponent<SpriteRenderer>();
+		var sr = go.AddSpriteRenderer();
 		sr.sprite = sprite;
 		sr.sortingOrder = sortingOrder;
 		return sr;
@@ -166,7 +166,7 @@ public sealed class BaseSiteVisual : MonoBehaviour
 			if (_particles.Count >= MaxParticles) return; // 일꾼이 많아도 화면이 터지지 않게 상한
 			var go = new GameObject("Particle");
 			go.transform.SetParent(transform, false);
-			var sr = go.AddComponent<SpriteRenderer>();
+			var sr = go.AddSpriteRenderer();
 			sr.sprite = GetDotSprite();
 			p = new Particle { Renderer = sr };
 			_particles.Add(p);

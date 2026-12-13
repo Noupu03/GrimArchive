@@ -266,8 +266,9 @@ public static class JsonToUnitPrefabConverter
             }
 
             // 애니메이션: 컨트롤러 대신 프리팹의 UnitAnimationDriver 슬롯에 클립을 꽂는 방식이다(AnimationSlotSync 참고).
-            // Animator는 드라이버가 런타임에 필요하면 만든다. 슬롯은 빈 채로 만들어진다.
+            // 동작형 시트 유닛은 공용 클립까지 채운다 — 비워 두면 그릴 그림이 없어 몸이 안 보인다.
             AnimationSlotSync.ApplyTo(root, u.unitClass == "Human", u.skills, u.typeName);
+            UnitResourceAutoBinder.FillBody(root);
             root.AddComponent<AnimationEventVfxSpawner>();
 
             string fileName = SanitizeFileName(u.typeName);

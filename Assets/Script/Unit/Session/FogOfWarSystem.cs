@@ -31,7 +31,6 @@ public class FogOfWarSystem
     private UnityEngine.Tilemaps.Tile _fogBackingTile;
     private UnityEngine.Tilemaps.Tile _fogPatternTile;
 	// 런타임 생성 스프라이트가 이 빌드에서 렌더링되지 않는 문제 우회: 안개를 Lit 셰이더로 바꾸고 벽+안개 통합 셰도우 캐스터로 빛을 차단해 항상 검정이 되게 한다.
-	private Material _fogMaterial;
     private const float FogFadeOutSeconds = 0.6f;
     // 위협타일(ThreatTileRenderer)보다 확실히 위여야 유닛/오브젝트/라벨이 안개 아래로 실제로 안 보인다. 배경+무늬 2겹이라 배경=이 값, 무늬=+1.
     private const int FogSortingOrder = UnitVisualSorting.Fog;
@@ -206,8 +205,6 @@ public class FogOfWarSystem
         if (cells == null || cells.Count == 0) return null;
         if (!TryPrepareFogTiles()) return null;
 
-        if (_fogMaterial == null) _fogMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default"));
-
         GameObject root = new GameObject($"Fog_{namePrefix}");
         if (parentGroup != null) root.transform.SetParent(parentGroup, false);
 
@@ -225,14 +222,14 @@ public class FogOfWarSystem
         var backingTilemap = backingGo.AddComponent<UnityEngine.Tilemaps.Tilemap>();
         var backingRenderer = backingGo.AddComponent<UnityEngine.Tilemaps.TilemapRenderer>();
         backingRenderer.sortingOrder = FogSortingOrder;
-        backingRenderer.material = _fogMaterial;
+        backingRenderer.sharedMaterial = SpriteLit.Material;
         backingTilemap.SetTiles(cellArray, backingTiles);
 
         GameObject patternGo = new GameObject("Pattern");
         patternGo.transform.SetParent(root.transform, false);
         var patternTilemap = patternGo.AddComponent<UnityEngine.Tilemaps.Tilemap>();
         var patternRenderer = patternGo.AddComponent<UnityEngine.Tilemaps.TilemapRenderer>();
-        patternRenderer.material = _fogMaterial;
+        patternRenderer.sharedMaterial = SpriteLit.Material;
         patternRenderer.sortingOrder = FogSortingOrder + 1;
         patternTilemap.SetTiles(cellArray, patternTiles);
 

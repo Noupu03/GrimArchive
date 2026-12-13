@@ -64,7 +64,7 @@ public static class FloorOneSpawner
 		var size = u.FootprintSize;
 		body.transform.localPosition = new Vector3(0f, size.y * 0.5f, 0f); // 유닛 비주얼 기준점 = 몸체 아래쪽 가운데(UnitGenerate.SyncVisual)
 		body.transform.localScale = new Vector3(size.x * 0.9f, size.y * 0.9f, 1f);
-		var bsr = body.AddComponent<SpriteRenderer>();
+		var bsr = body.AddSpriteRenderer();
 		bsr.sprite = _placeholderSprite;
 		bsr.color = new Color(0.55f, 0.8f, 0.95f, 1f);
 		bsr.sortingOrder = UnitVisualSorting.Body;

@@ -1,17 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using Haare.Util.Logger;
 
 // 연산공식 문서 3장 이벤트 변화량 표를 담는 정적 테이블.
-// Assets/Data/weight_events.json에서 로드한다 (JsonToUnitPrefabConverter.cs와 동일하게
-// "Assets/..." 상대경로 + File.ReadAllText를 쓰므로 에디터/Play 모드 전용 — 실제 빌드에서
-// 쓰려면 Resources 또는 Addressables로 옮겨야 한다. 구현현황 문서에 기재).
+// Data/weight_events.json — GameSession.Initialize가 미리 적재한다(LoadAsync).
 public static class WeightEventTable
 {
-	private const string JsonPath = "Assets/Data/weight_events.json";
-
 	public readonly struct Delta
 	{
 		public readonly float Understanding;
@@ -36,22 +32,24 @@ public static class WeightEventTable
 	{
 		get
 		{
-			if (_table == null) Load();
+			if (_table == null) Apply(DataTableSource.ReadInEditMode(AssetKeys.WeightEvents));
 			return _table;
 		}
 	}
 
-	private static void Load()
+	public static async UniTask LoadAsync() => Apply(await DataTableSource.LoadTextAsync(AssetKeys.WeightEvents));
+
+	private static void Apply(string json)
 	{
 		_table = new Dictionary<EventId, Delta>();
 
-		if (!File.Exists(JsonPath))
+		if (json == null)
 		{
-			LogHelper.Error(LogHelper.GAME, $"[WeightEventTable] {JsonPath} 파일을 찾을 수 없습니다.");
+			LogHelper.Error(LogHelper.GAME, $"[WeightEventTable] '{AssetKeys.WeightEvents}'를 읽지 못했습니다 — 이해도·위험도가 쌓이지 않습니다.");
 			return;
 		}
 
-		var db = JsonUtility.FromJson<JsonEventDatabase>(File.ReadAllText(JsonPath));
+		var db = JsonUtility.FromJson<JsonEventDatabase>(json);
 		if (db?.events == null) return;
 
 		foreach (var e in db.events)

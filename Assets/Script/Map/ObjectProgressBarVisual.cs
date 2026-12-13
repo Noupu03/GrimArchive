@@ -62,7 +62,7 @@ public class ObjectProgressBarVisual : MonoBehaviour
 	{
 		GameObject go = new GameObject(name);
 		go.transform.SetParent(transform, false);
-		var sr = go.AddComponent<SpriteRenderer>();
+		var sr = go.AddSpriteRenderer();
 		sr.sprite = sprite;
 		sr.color = color;
 		sr.sortingOrder = sortingOrder;

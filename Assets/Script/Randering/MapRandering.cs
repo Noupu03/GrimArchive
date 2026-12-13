@@ -68,7 +68,6 @@ public class MapRandering : NativeRoutine, IMapColorizer
 
     // TilemapRenderer 기본 머티리얼(Sprites/Default, Unlit)은 Light2D에 반응하지 않아 URP 2D Lit
     // 셰이더를 명시적으로 물려준다.
-    private Material _floorLitMaterial;
 
     // 맵 1.5배 확장(2026-08-23 사용자 요청)으로 청크 크기가 층별 설정값(FloorConfig.chunkSize)이 됐다
     // — 전 층 공용 상수는 삭제하고 아래 메서드들이 각자 floor.config.chunkSize를 참조한다.
@@ -261,9 +260,6 @@ public class MapRandering : NativeRoutine, IMapColorizer
         floorTilemaps = new Tilemap[floorCount];
         _wallTilemaps = new Tilemap[floorCount];
 
-        if (_floorLitMaterial == null)
-            _floorLitMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default"));
-
         for (int f = 0; f < floorCount; f++)
         {
             Floor floor = createMap.map.floors[f];
@@ -276,7 +272,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
             Tilemap tilemap = tilemapObj.AddComponent<Tilemap>();
             TilemapRenderer renderer = tilemapObj.AddComponent<TilemapRenderer>();
             renderer.sortingOrder = UnitVisualSorting.Floor;
-            renderer.material = _floorLitMaterial;
+            renderer.sharedMaterial = SpriteLit.Material;
 
             floorTilemaps[f] = tilemap;
             _wallTilemaps[f] = CreateWallTilemap(tilemapObj.transform, GetOrBuildFloorTileSet(f).wallTint);
@@ -299,7 +295,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
         walls.color = tint;
         TilemapRenderer renderer = go.AddComponent<TilemapRenderer>();
         renderer.sortingOrder = UnitVisualSorting.Wall; // 바닥보다 아래 — 문 칸에 숨겨 깐 벽(SetDoorway)이 바닥에 가려진다
-        renderer.material = _floorLitMaterial;
+        renderer.sharedMaterial = SpriteLit.Material;
         return walls;
     }
 
@@ -362,7 +358,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
                 var iconGo = new GameObject(down ? "StairDownIcon" : "StairUpIcon");
                 iconGo.transform.SetParent(parent, false);
                 iconGo.transform.localPosition = new Vector3(r.x + r.width / 2f, r.y + r.height / 2f, 0f);
-                var iconSr = iconGo.AddComponent<SpriteRenderer>();
+                var iconSr = iconGo.AddSpriteRenderer();
                 iconSr.sprite = icon;
                 iconSr.sortingOrder = StairOverlaySortingOrder;
                 float iconDim = Mathf.Max(icon.bounds.size.x, icon.bounds.size.y);
@@ -400,7 +396,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
                 float centerY = cy * chunkSize + stairLo + StairBlockSize / 2f;
                 go.transform.localPosition = new Vector3(centerX, centerY, 0f);
 
-                var sr = go.AddComponent<SpriteRenderer>();
+                var sr = go.AddSpriteRenderer();
                 sr.sprite = sprite;
                 sr.sortingOrder = StairOverlaySortingOrder;
 

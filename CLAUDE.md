@@ -41,7 +41,7 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 | `Haare/`, `Plugins/`, `Packages/`, `TextMesh Pro/`, `AddressableAssetsData/` | 외부 — 정리 대상 아님 |
 
 - 파일은 `.meta`와 같이 옮긴다. 에디터가 프로젝트를 열고 있을 때 밖에서 옮기지 않는다.
-- 경로가 코드에 박힌 것: `Data/units.json`·`skills.json`·`weight_events.json`, 씬 이름 `ssh`, 에디터 툴의 `"Assets/..."` 상수.
+- 경로가 코드에 박힌 것: `Data/units.json`·`skills.json`, 씬 이름 `ssh`, 에디터 툴의 `"Assets/..."` 상수.
 - 참조가 없어도 팀원이 만든 에셋(LJR·SampleScene 씬 등)은 지우지 않는다. `문서/`는 Assets 안에 둔다. 루트의 URP 에셋 2개는 옮기지 않는다. 저장소 루트에 빌드 결과물·임시 파일을 커밋하지 않는다.
 - 프리팹 등은 YAML을 손으로 고치지 말고 메뉴 툴을 거친다.
 
@@ -53,6 +53,7 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 2. 주소는 `AssetKeys`에 상수로 추가.
 3. `GameAssets`로 로드: `LoadAsync<T>`, 스프라이트는 반드시 `LoadSpriteAsync`, 라벨은 `LoadByLabelAsync<T>`. `Release`는 한 번 읽고 버릴 큰 에셋만.
 
+- **에디터에서 되는 것이 빌드에서 안 될 수 있다.** `Assets/` 경로를 런타임에 `File`로 읽지 않는다(json 표는 `DataTableSource`). URP 셰이더는 `Shader.Find`로 찾지 않는다(빌드에서 빠져 null) — 조명용은 `SpriteLit.Material`. 코드로 스프라이트를 만들 때는 `AddComponent<SpriteRenderer>()` 대신 `AddSpriteRenderer()`(기본 머티리얼이 에디터와 빌드에서 다르다). `Assets/Tests` 파일은 전체를 `#if UNITY_INCLUDE_TESTS`로 감싼다(빠지면 빌드 실패).
 - 이벤트 시점에 한 번 쓰는 것은 그 자리에서 await하고, await 뒤에 아직 유효한지 확인.
 - 매 틱·스폰 순간에 읽는 것은 `GameSession.Initialize` 맨 앞 `UniTask.WhenAll`에서 미리 적재. 유닛 생성·스폰 흐름 자체는 async로 바꾸지 않는다(사용자 확정).
 
@@ -192,6 +193,8 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 
 - 코드 `Script/Wave/`, 데이터 `party_composition.json`.
 - 임무(`PartyType`/`MissionKind`)와 컨셉(`PartyConcept`)은 다른 축.
+- 웨이브 타이머는 `GameBootstrapper` → `HumanWaveManager.OnSessionReady()` 뒤에만 흐른다. `WaveData.parties`(옛 명단)는 `useCompositionPlanner`를 껐을 때만 쓴다 — 계획 실패의 대체로 되살리지 않는다.
+- `NativeRoutine`의 무한 루프는 타이틀로 나가도 저절로 멈추지 않는다 — `Finalize`에서 `_cts.Cancel()`(예: `HumanWaveManager`).
 - 튜토리얼 편성표 → 이후 정규 편성. 웨이브당 원정 파티 1~8개, 파티별 `WaveRun`. 일반 임무는 파티마다 따로 추첨(사용자 확정).
 - 미구현: 장비 편성, 점령 후방 파티 전출.
 
@@ -290,6 +293,6 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 ## 비주얼
 
 - **벽 오토타일**(`벽오토타일_색상테마_구현현황_2026-12-13.txt`): 유니티 기본 AutoTile(`WallAutoTile.asset`)을 층별 벽 전용 Tilemap에 깐다 — 벽 모양 판정 코드를 따로 만들지 않는다. 아트는 `WallAutoTileSheet.png`를 같은 칸에 덮어 그린 뒤 `Tools(new)/맵/벽 오토타일 생성`의 "그림 유지"(`WallSample.png`는 원본이라 고치지 않음). 문 칸에는 바닥 밑에 벽 타일을 숨겨 깔아 벽을 문까지 잇는다(`MapRandering.SetDoorway`) — 문을 만들고 없애는 새 경로는 `DoorSystem.SpawnDoorGroup`/`RemoveDoor`를 거친다. 층별 색 테마는 `Tools(new)/맵/타일 색상 테마`.
-- **애니메이션 슬롯**(`애니메이션슬롯_구현현황_2026-10-09.txt`): 프리팹의 `UnitAnimationDriver` 필드에 클립을 꽂는다. 빈 슬롯은 무동작. 갱신은 `Tools(new)/유닛/애니메이션 슬롯 동기화`(컨버터 아님). 새 슬롯 = enum + `AnimSlotCatalog` + 훅.
+- **애니메이션 슬롯**(`애니메이션슬롯_구현현황_2026-10-09.txt`): 프리팹의 `UnitAnimationDriver` 필드에 클립을 꽂는다. 빈 슬롯은 무동작. 단 동작형 시트(Idle·Walk1… 라벨) 유닛은 클립이 없으면 몸이 안 보인다 — `Tools(new)/유닛/리소스 자동 연결`이 공용 클립을 채운다(`UnitBodySpriteTests`). 갱신은 `Tools(new)/유닛/애니메이션 슬롯 동기화`(컨버터 아님). 새 슬롯 = enum + `AnimSlotCatalog` + 훅.
 - 스프라이트 방향은 반측면 정면/후면 + 좌우 반전(`SpriteFacingMath`). 논리 방향 `Dir`은 8방향 그대로.
 - **말풍선**(`대사연출_구현현황_2026-11-04.txt`): `SpeechSystem.Say` 단일 진입점, 연출 전용(게임 상태 변경 금지). **리더의 명령, 본인 상태 변화, 승인된 개인 반응 4종(소리·적 발견·조사·줍기)과 임무 대사 3종(대상 발견·사냥·운반) 외의 대사는 만들지 않는다.**

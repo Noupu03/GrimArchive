@@ -26,7 +26,7 @@ public sealed class BuildingGroundShadow : MonoBehaviour
             bounds.size.x * WidthRatio * SizeMultiplier,
             bounds.size.y * HeightRatio * SizeMultiplier, 1f);
 
-        var shadow = go.AddComponent<SpriteRenderer>();
+        var shadow = go.AddSpriteRenderer();
         shadow.sprite = UnitGroundShadow.GetSprite();
 
         var view = go.AddComponent<BuildingGroundShadow>();

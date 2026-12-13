@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using Haare.Util.Logger;
 
@@ -55,8 +55,6 @@ namespace GrimArchive.Wave
 	// 컨셉·클래스·튜토리얼·정규 설정 — Assets/Data/party_composition.json에서 읽는다(v0.9). json의 수치는 전부 자리표시자다.
 	public static class PartyCompositionTable
 	{
-		const string JsonPath = "Assets/Data/party_composition.json";
-
 #pragma warning disable CS0649 // JsonUtility가 리플렉션으로 채운다
 		[Serializable] class JKV { public string key; public float value; }
 		[Serializable] class JUnit { public string unitType; public float weight; public bool healerPrimary; public float strongWeight; }
@@ -110,14 +108,15 @@ namespace GrimArchive.Wave
 
 		static void EnsureLoaded()
 		{
-			if (_concepts != null) return;
-			if (!File.Exists(JsonPath))
-			{
-				LoadFromJson("{}");
-				LogHelper.Error(LogHelper.GAME, $"[PartyCompositionTable] {JsonPath}를 찾을 수 없어 편성 계획을 만들 수 없습니다 — WaveData.parties 수동 목록으로 폴백합니다.");
-				return;
-			}
-			LoadFromJson(File.ReadAllText(JsonPath));
+			if (_concepts == null) Apply(DataTableSource.ReadInEditMode(AssetKeys.PartyComposition));
+		}
+
+		public static async UniTask LoadAsync() => Apply(await DataTableSource.LoadTextAsync(AssetKeys.PartyComposition));
+
+		static void Apply(string json)
+		{
+			if (json == null) LogHelper.Error(LogHelper.GAME, $"[PartyCompositionTable] '{AssetKeys.PartyComposition}'를 읽지 못해 편성 계획을 만들 수 없습니다 — 인류 웨이브가 출발하지 않습니다.");
+			LoadFromJson(json ?? "{}");
 		}
 
 		public static ConceptDef FindConcept(PartyConcept concept)

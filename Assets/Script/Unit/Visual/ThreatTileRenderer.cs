@@ -128,7 +128,7 @@ public class ThreatTileRenderer
 		GameObject go = new GameObject($"Cell_{index}");
 		go.transform.SetParent(tv.root);
 
-		SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+		SpriteRenderer sr = go.AddSpriteRenderer();
 		sr.sortingOrder = UnitVisualSorting.Threat;
 
 		tv.cellSprites.Add(sr);

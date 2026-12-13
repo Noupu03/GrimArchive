@@ -13,7 +13,7 @@ public sealed class FacilityProgressBar
 	{
 		var go = new GameObject(childName);
 		go.transform.SetParent(_root.transform, false);
-		var sr = go.AddComponent<SpriteRenderer>();
+		var sr = go.AddSpriteRenderer();
 		sr.sprite = WorldWhiteSprite.Get();
 		sr.sortingOrder = order;
 		return sr;

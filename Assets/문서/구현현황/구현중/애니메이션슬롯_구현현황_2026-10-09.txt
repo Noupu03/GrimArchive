@@ -154,3 +154,9 @@ Dir 8방향 → 4방향 환산은 SpriteFacingMath.Resolve 한 곳(순수 함수
      같이 뒤집히지 않는지).
   F. 일시정지(Time.timeScale≈0)에서 모션이 멈추는 것이 괜찮은지(Playables는 게임 시간을 따르고 이동 트윈은
      unscaled라 일시정지 중에도 위치만 움직인다).
+
+[2026-12-13 추가] 공용 클립 자동 채움
+- 메뉴 '리소스 자동 연결'과 새 프리팹 생성은 동작형 시트(Idle·Walk1… 라벨)인데 슬롯이 전부 빈 유닛에 공용 클립을 꽂는다. 하나라도 꽂혀 있으면
+  건드리지 않는다. '애니메이션 슬롯 동기화'는 예전처럼 새 슬롯을 빈 채로 만든다.
+- 구성: Idle·Walk·Hit·Death·Spawn=같은 이름 / Stunned=Hit / Dodge·Blink=Evade / Channel·Investigate·DisarmTrap·PickUp·DefenseReady=Ready /
+  스킬=Ready(준비)+Fight(실행). 시트에 Ready2·Ready3이 있으면 스킬·DefenseReady의 준비 변형으로 넣는다. UseStairs·Rest·Flee는 비워 둔다.

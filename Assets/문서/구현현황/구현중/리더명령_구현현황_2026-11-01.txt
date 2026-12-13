@@ -15,7 +15,7 @@
 
 내가 정한 가정 (사용자 승인 계획에 명시됨 — 바꾸고 싶으면 알려 달라)
 ------------------------------------------------------------------------------
- - 자리표시자 데이터는 프리팹이 아니라 Assets/Data/leader_commands.json(WeightEventTable과 같은 File.ReadAllText 로더). 기존 charisma/leadershipRange 필드는 프리팹에 직렬화돼 있어 삭제하지 않고 안 읽는다(통솔력 단일화).
+ - 자리표시자 데이터는 프리팹이 아니라 Assets/Data/leader_commands.json(2026-12-13부터 Addressables `Data/leader_commands`를 GameSession.Initialize가 미리 적재). 기존 charisma/leadershipRange 필드는 프리팹에 직렬화돼 있어 삭제하지 않고 안 읽는다(통솔력 단일화).
  - 상위 지휘관 지정은 코드 API(ExpeditionCommandSystem.Designate) + debug 메뉴만. 원정 = 점령 파티를 뺀 진행 중 파티 전체(한 웨이브씩만 있다고 봄).
  - '세부 스테이터스'(18-1장) 12종: physicalAttack·magicalAttack·physicalDefense·magicalDefense·attackspeed·criticalChance·walkSpeed·reaction·statusResistance·HPRegen·cooltimeReduction·spotting. HP/MP/정신력/통솔력 제외.
  - '다른 근접 적과의 접근 제한 거리'(행동경로 04 4-1, 코드에 없음)는 설정값(AIBehaviorConfig.leaderApproachLimitDistance) 기본 0 = 사용 안 함.

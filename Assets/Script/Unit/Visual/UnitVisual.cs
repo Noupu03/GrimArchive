@@ -198,7 +198,7 @@ public class UnitVisual : MonoBehaviour
 	{
 		GameObject go = new GameObject(name);
 		go.transform.SetParent(transform, false);
-		var sr = go.AddComponent<SpriteRenderer>();
+		var sr = go.AddSpriteRenderer();
 		sr.sprite = centerPivot
 			? (_sharedHealthBarCenterSprite ??= CreateWhiteSprite(new Vector2(0.5f, 0.5f)))
 			: (_sharedHealthBarLeftSprite ??= CreateWhiteSprite(new Vector2(0f, 0.5f)));

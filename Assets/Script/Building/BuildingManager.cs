@@ -2486,7 +2486,7 @@ public partial class BuildingManager : NativeRoutine
 	private GameObject CreateBuildingVisual(Vector3Int pos, Vector2Int footprint, Sprite buildingSprite, string objectName, Color tint)
 	{
 		GameObject visual = new GameObject($"Building_{objectName}_{pos.x}_{pos.y}_{pos.z}");
-		SpriteRenderer sr = visual.AddComponent<SpriteRenderer>();
+		SpriteRenderer sr = visual.AddSpriteRenderer();
 		sr.sprite = buildingSprite;
 		sr.color = tint;
 		sr.sortingOrder = UnitVisualSorting.Building;

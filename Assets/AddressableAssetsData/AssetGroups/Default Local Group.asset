@@ -54,6 +54,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1a7d9b0756f27e643aa6ebab46aff6c4
+    m_Address: Data/weight_events
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1f3a0d56b4df9b74fa550b6217d6e06e
     m_Address: obj/obj1
     m_ReadOnly: 0
@@ -243,6 +248,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7a2b07aa5658f6642bf25b583c56a822
+    m_Address: Data/leader_commands
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7d91f10b02746764eb4afbac38144d61
     m_Address: obj/door_open
     m_ReadOnly: 0
@@ -300,6 +310,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9a69ff3207a50504d8c144111aa6c53d
     m_Address: Data/skills
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9c645ebc3454c9244b765aea188d79e4
+    m_Address: Materials/SpriteLit
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -435,6 +450,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels:
     - Units
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e6b04aba84bb35646a50c7d15a90088f
+    m_Address: Data/party_composition
+    m_ReadOnly: 0
+    m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e80c4f8db74f0894997198ad9bc3d71e
     m_Address: "Units/\uADFC\uC811 \uD0F1\uCEE4"

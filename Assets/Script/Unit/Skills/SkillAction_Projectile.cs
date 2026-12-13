@@ -114,7 +114,7 @@ public class SkillAction_Projectile : SkillAction
     {
         if (_fallbackPrefab != null) return _fallbackPrefab;
         _fallbackPrefab = new GameObject($"Projectile_{SkillName}_Template");
-        var sr = _fallbackPrefab.AddComponent<SpriteRenderer>();
+        var sr = _fallbackPrefab.AddSpriteRenderer();
         sr.sprite = CreateFallbackSprite();
         sr.color = Color.yellow;
         sr.sortingOrder = UnitVisualSorting.Projectile;

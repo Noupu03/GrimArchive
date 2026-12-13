@@ -221,7 +221,7 @@ public class UnitGenerate
 		visual.transform.SetParent(go.transform);
 		visual.transform.localPosition = Vector3.zero;
 
-		SpriteRenderer sr = visual.AddComponent<SpriteRenderer>();
+		SpriteRenderer sr = visual.AddSpriteRenderer();
 		sr.sortingOrder = UnitVisualSorting.Body;
 		visual.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = UnitVisualSorting.Body;
 		if (unit is Human)        sr.sprite = humanSprite;
@@ -805,7 +805,7 @@ public class UnitGenerate
 		markerGo.transform.SetParent(go.transform, false);
 		markerGo.SetActive(false);
 
-		var sr = markerGo.AddComponent<SpriteRenderer>();
+		var sr = markerGo.AddSpriteRenderer();
 		sr.sprite = SelectionRingSprite;
 		sr.sortingOrder = SelectionMarkerSortingOrder;
 		// 진영 구분: 인류는 파란색, 몬스터는 빨간색. 유닛이 진영을 오갈 일은 없어 생성 시점에 한 번만 정한다.

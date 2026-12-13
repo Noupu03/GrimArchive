@@ -153,7 +153,7 @@ public class PropagationDebugVisualizer
 	{
 		GameObject go = new GameObject(name);
 		go.transform.SetParent(_root);
-		SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+		SpriteRenderer sr = go.AddSpriteRenderer();
 		sr.sprite = GetOrCreateRingSprite();
 		sr.sortingOrder = UnitVisualSorting.Propagation;
 		return new CircleVisual { Renderer = sr };

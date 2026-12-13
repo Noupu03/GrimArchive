@@ -55,7 +55,7 @@ public class UnitSpeechBubble : MonoBehaviour
 	{
 		var bgGo = new GameObject("Bg");
 		bgGo.transform.SetParent(transform, false);
-		_bg = bgGo.AddComponent<SpriteRenderer>();
+		_bg = bgGo.AddSpriteRenderer();
 		_bg.sprite = _sharedBgSprite ??= CreateWhiteSprite();
 		_bg.sortingOrder = BgSortingOrder;
 
@@ -74,14 +74,14 @@ public class UnitSpeechBubble : MonoBehaviour
 		{
 			var barGo = new GameObject("Border" + i);
 			barGo.transform.SetParent(transform, false);
-			_border[i] = barGo.AddComponent<SpriteRenderer>();
+			_border[i] = barGo.AddSpriteRenderer();
 			_border[i].sprite = _sharedBgSprite;
 			_border[i].sortingOrder = UnitVisualSorting.SpeechBorder;
 		}
 
 		var crownGo = new GameObject("Crown");
 		crownGo.transform.SetParent(transform, false);
-		_crown = crownGo.AddComponent<SpriteRenderer>();
+		_crown = crownGo.AddSpriteRenderer();
 		_crown.sprite = _sharedCrownSprite ??= CreateCrownSprite();
 		_crown.sortingOrder = CrownSortingOrder;
 

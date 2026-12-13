@@ -80,9 +80,25 @@ namespace GrimArchive.Wave
             return run;
         }
 
-        // 이번(또는 다음) 웨이브의 편성 계획 — 사이클마다 한 번 만들어 게이지·사전 스폰·폴백 스폰이 같은 구성을 읽는다. null이면 WaveData.parties 수동 목록.
+        // 이번(또는 다음) 웨이브의 편성 계획 — 사이클마다 한 번 만들어 게이지·사전 스폰·폴백 스폰이 같은 구성을 읽는다.
+        // WaveData.parties 수동 목록은 useCompositionPlanner를 껐을 때만 쓴다. 켰는데 null이면 수동 목록으로 대신하지 않고 출발을 미룬다(IsWaitingForPlan).
         public WavePlan NextPlan { get; private set; }
         private bool _planBuiltThisCycle;
+        private const float PlanRetrySeconds = 5f;
+        private float _planRetryAt;
+        private bool _planFailureReported;
+
+        // 맵·방이 준비되면 GameBootstrapper가 켠다 — 그 전에는 웨이브 타이머가 흐르지 않는다. GameSession.Instance는 타이틀을 거쳐 다시 시작할 때 이전 판을 가리키므로 준비 여부를 거기서 읽지 않는다.
+        private bool _sessionReady;
+        public void OnSessionReady() => _sessionReady = true;
+
+        private bool UsesPlanner => targetSpawner?.waveData != null && targetSpawner.waveData.useCompositionPlanner;
+
+        private bool IsWaitingForPlan()
+        {
+            EnsureNextPlan();
+            return UsesPlanner && NextPlan == null;
+        }
 
         // 튜토리얼(1층 첫 인류 ~ 첫 점령 파티)은 기획자가 정한 회차별 편성표를 따르고, 표가 끝난 뒤 첫 정규 침공부터 위험도 기반 편성을 쓴다(파티 구성 v0.9 1-1·2-8).
         private int _tutorialIndex;
@@ -101,7 +117,7 @@ namespace GrimArchive.Wave
         // 맵·방이 만들어지기 전에는 만들지 않고(표식도 남기지 않고) 다음 호출에서 다시 시도한다.
         public void EnsureNextPlan()
         {
-            if (_planBuiltThisCycle) return;
+            if (!_sessionReady || _planBuiltThisCycle || Time.time < _planRetryAt) return;
             var waveData = targetSpawner?.waveData;
             var session = GameSession.Instance;
             if (waveData == null || session == null) return;
@@ -120,13 +136,17 @@ namespace GrimArchive.Wave
                 PartyType? forced = waveData.useForcedMission ? waveData.forcedMission : (PartyType?)null;
                 NextPlan = PartyPlanner.BuildRegularPlan(ctx, _conceptHistory, forced, () => UnityEngine.Random.value);
             }
-            _planBuiltThisCycle = true;
 
             if (NextPlan == null)
             {
-                LogHelper.Warning(LogHelper.GAME, "[HumanWaveManager] 편성 계획을 만들지 못해(party_composition.json의 튜토리얼·컨셉·임무 확인) WaveData.parties 수동 목록으로 폴백합니다.");
+                _planRetryAt = Time.time + PlanRetrySeconds;
+                if (!_planFailureReported)
+                    LogHelper.Error(LogHelper.GAME, $"[HumanWaveManager] 편성 계획을 만들지 못해 웨이브 출발을 미룹니다(party_composition.json의 튜토리얼·컨셉·임무 확인). {PlanRetrySeconds}초마다 다시 시도합니다.");
+                _planFailureReported = true;
                 return;
             }
+            _planBuiltThisCycle = true;
+            _planFailureReported = false;
 
             var sb = new System.Text.StringBuilder();
             foreach (var p in NextPlan.Parties)
@@ -224,6 +244,7 @@ namespace GrimArchive.Wave
             // EnsureWaveDataLoadedAsync() 주석 참고. 로드가 끝나 cooldownTimer가 정해진 뒤에 Instance를
             // 노출한다(그 전에 웨이브 게이지가 cooldownTimer=0을 읽어 꽉 찬 게이지를 그리지 않게).
             if (targetSpawner != null) await targetSpawner.EnsureWaveDataLoadedAsync();
+            if (cts.IsCancellationRequested) return;
             Instance = this;
             cooldownTimer = waveCooldown;
             currentState = WaveState.Idle;
@@ -232,8 +253,18 @@ namespace GrimArchive.Wave
             WaveLoop(cts).Forget();
         }
 
+        // 타이틀로 나가면(컨테이너 해제) 루프를 멈춘다 — Haare의 Dispose는 취소 토큰을 취소하지 않아서, 두면 이전 판의 파티가 다음 판에 스폰된다.
+        public override async UniTask Finalize()
+        {
+            _cts.Cancel();
+            if (Instance == this) Instance = null;
+            await base.Finalize();
+        }
+
         private async UniTaskVoid WaveLoop(System.Threading.CancellationToken cts)
         {
+            await UniTask.WaitUntil(() => _sessionReady, cancellationToken: cts);
+
             while (!cts.IsCancellationRequested)
             {
                 if (currentState == WaveState.Idle)
@@ -244,10 +275,18 @@ namespace GrimArchive.Wave
                         cooldownTimer = FloorOneWaves.FirstWaveCooldown(cooldownTimer, ComputePreSpawnTriggerSeconds());
                     }
                     cooldownTimer -= Time.deltaTime;
-                    if (!preSpawnTriggered && cooldownTimer <= ComputePreSpawnTriggerSeconds())
+                    float preSpawnAt = ComputePreSpawnTriggerSeconds();
+                    if (!preSpawnTriggered && cooldownTimer <= preSpawnAt)
                     {
-                        preSpawnTriggered = true;
-                        PreSpawnWaveUnits();
+                        if (IsWaitingForPlan())
+                        {
+                            cooldownTimer = preSpawnAt; // 편성 계획이 나올 때까지 출발 직전에서 멈춘다
+                        }
+                        else
+                        {
+                            preSpawnTriggered = true;
+                            PreSpawnWaveUnits();
+                        }
                     }
                     // 몬스터 소집 배치(R키 배치모드)는 폐기됐지만, 이 타이밍 플래그는 WaveGaugePanel
                     // (게이지 점멸)/"진입 준비" 문구가 여전히 참조하므로 유지한다.
@@ -289,7 +328,7 @@ namespace GrimArchive.Wave
 
             int rowY = floor0StairPos.y;
 
-            // 계획이 있으면 생존자가 같은 종류 슬롯부터 파티들의 빈자리를 채우고 모자란 만큼만 새로 스폰한다(파티가 웨이브마다 불어나지 않게). 없으면 WaveData의 인류 그룹을 한 파티로.
+            // 계획이 있으면 생존자가 같은 종류 슬롯부터 파티들의 빈자리를 채우고 모자란 만큼만 새로 스폰한다(파티가 웨이브마다 불어나지 않게). 편성 계획을 껐으면 WaveData의 인류 그룹을 한 파티로.
             EnsureNextPlan();
             WavePlan plan = NextPlan;
             var spawnLists = new List<List<UnitCount>>();
@@ -627,7 +666,7 @@ namespace GrimArchive.Wave
             if (!retreatedSurvivors.Contains(member)) retreatedSurvivors.Add(member);
         }
 
-        // 게이지 아이콘용 유닛 타입 이름을 최대 max개 반환한다(사전 스폰된 파티 > 편성 계획 > WaveData 수동 목록).
+        // 게이지 아이콘용 유닛 타입 이름을 최대 max개 반환한다(사전 스폰된 파티 > 편성 계획 > 계획을 껐을 때만 WaveData 수동 목록).
         // 같은 유형이 몰리지 않게 유형별로 먼저 하나씩 채우고, OnGUI가 프레임당 여러 번 부르므로 원천이 바뀔 때만 다시 만든다.
         private List<string> _gaugeNames = new List<string>();
         private object _gaugeSource;
@@ -644,7 +683,7 @@ namespace GrimArchive.Wave
                 foreach (var p in _preSpawnedParties) count += p.Members.Count;
             }
             else if (NextPlanOrBuild()?.Primary != null) { source = NextPlan; count = NextPlan.MemberTotal; }
-            else source = targetSpawner != null ? targetSpawner.waveData : null;
+            else source = targetSpawner != null && !UsesPlanner ? targetSpawner.waveData : null;
 
             if (_gaugeSourceCount == count && _gaugeMax == max && ReferenceEquals(_gaugeSource, source)) return _gaugeNames;
 

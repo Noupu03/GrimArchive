@@ -12,6 +12,9 @@ public static class AssetKeys
     public const string Map = "Data/map";
     public const string WaveData = "WaveData";
     public const string CodexManuscripts = "Data/codex_manuscripts";
+    public const string PartyComposition = "Data/party_composition"; // PartyCompositionTable
+    public const string LeaderCommands = "Data/leader_commands";     // LeaderCommandTable
+    public const string WeightEvents = "Data/weight_events";         // WeightEventTable
     public const string Floor1Layout = "Data/floor1_layout"; // 1층 고정 레이아웃(방 배치 편집기 형식) — Data/floor1_layout.json
 
     // 1층 장난감 왕국 오브젝트 그림(선택 — 등록돼 있지 않으면 자리표시자). 파일: Art/Sprites/Objects/FloorOne/{주소의 obj/ 뒤}.png, 등록: Tools(new)/1층/리소스 주소 등록.
@@ -37,6 +40,9 @@ public static class AssetKeys
     public const string FloorSprite = "FloorTexture";
     public const string TileSpriteLibrary = "Tile/TileSpriteLibrary"; // "Floor" 카테고리(바닥 변형)만 쓴다
     public const string WallAutoTile = "Tile/WallAutoTile";           // 유니티 AutoTile(3×3 마스크) — Tools(new)/맵/벽 오토타일 생성
+
+    // ── 머티리얼 (Art/Materials) — 코드로 만든 스프라이트·타일맵용 2D 조명 머티리얼(SpriteLit). Shader.Find로 만들면 빌드에서 셰이더가 빠져 null이 된다.
+    public const string SpriteLitMaterial = "Materials/SpriteLit";
 
     // ── 오브젝트 스프라이트 (Art/Sprites/Objects) ──
     public const string CoreSprite = "obj/core";

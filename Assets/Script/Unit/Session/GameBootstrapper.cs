@@ -50,6 +50,7 @@ public class GameBootstrapper : IAsyncStartable
 
         // 6단계: GameSession Initialize 완료 대기 (맵 로드 + 렌더링 + 웨이브 스폰 포함)
         await UniTask.WaitUntil(() => gameSession.isInitialized, cancellationToken: cancellation);
+        humanWaveMgr.OnSessionReady(); // 맵·방이 준비된 뒤에 웨이브 타이머를 시작한다
 
         LogHelper.Log(LogHelper.FRAMEWORK, $"GameBootstrapper: All systems ready. GameSession: {gameSession != null}, MapManager: {mapManager != null}");
     }

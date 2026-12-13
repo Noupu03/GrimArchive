@@ -28,7 +28,7 @@ public sealed class FrontZoneRenderer
 		{
 			var go = new GameObject("Tile");
 			go.transform.SetParent(_root.transform, false);
-			var sr = go.AddComponent<SpriteRenderer>();
+			var sr = go.AddSpriteRenderer();
 			sr.sprite = WorldWhiteSprite.Get();
 			sr.sortingOrder = UnitVisualSorting.FrontZone;
 			_tiles.Add(sr);

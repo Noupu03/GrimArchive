@@ -29,7 +29,7 @@ public static class UnitGroundShadow
         shadow.transform.localPosition = new Vector3(offset.x * invX, offset.y * invY, 0f);
         shadow.transform.localScale = new Vector3(width * invX, height * invY, 1f);
 
-        var renderer = shadow.AddComponent<SpriteRenderer>();
+        var renderer = shadow.AddSpriteRenderer();
         renderer.sprite = GetSprite();
         renderer.color = new Color(0f, 0f, 0f, Mathf.Clamp01(opacity));
         renderer.sortingLayerID = 0;

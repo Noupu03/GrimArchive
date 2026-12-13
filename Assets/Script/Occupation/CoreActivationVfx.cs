@@ -66,7 +66,7 @@ public sealed class CoreActivationVfx : MonoBehaviour
 		{
 			var ringGo = new GameObject("Ring" + i);
 			ringGo.transform.SetParent(transform, false);
-			var sr = ringGo.AddComponent<SpriteRenderer>();
+			var sr = ringGo.AddSpriteRenderer();
 			sr.sprite = GetRingSprite();
 			sr.sortingLayerID = sortingLayerId;
 			sr.sortingOrder = sortingOrder;

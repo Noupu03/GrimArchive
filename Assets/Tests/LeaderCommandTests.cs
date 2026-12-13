@@ -1,3 +1,4 @@
+#if UNITY_INCLUDE_TESTS || LEADER_HARNESS
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
@@ -466,4 +467,5 @@ public class LeaderCommandTableTests
 		Assert.IsFalse(LeaderCommandTable.TryGetRank("없는 스킬", TacticalCommand.Suppress, out _));
 	}
 }
+#endif
 #endif

@@ -1,15 +1,13 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using Haare.Util.Logger;
 
-// 리더 명령 콘텐츠 데이터 — 유닛 종류별 기본 통솔력·보유 명령, 스킬별 명령 연결(명령 + 순위). Assets/Data/leader_commands.json에서 로드한다(WeightEventTable과 같은 File.ReadAllText 방식).
+// 리더 명령 콘텐츠 데이터 — 유닛 종류별 기본 통솔력·보유 명령, 스킬별 명령 연결(명령 + 순위). Data/leader_commands.json — GameSession.Initialize가 미리 적재한다(LoadAsync).
 // 문서(21·22장)가 이 값들을 후속 콘텐츠로 미뤘기 때문에 json의 모든 값은 자리표시자다 — 코드는 값을 모르고 이 표만 읽는다. 프리팹이 아니라 json에 둔 이유: 프리팹은 Unity 에디터 없이 못 고치고 컨버터 재실행이 보스 골렘 손 오브젝트를 지운다.
 public static class LeaderCommandTable
 {
-	private const string JsonPath = "Assets/Data/leader_commands.json";
-
 	public readonly struct SkillLink
 	{
 		public readonly TacticalCommand Command;
@@ -36,15 +34,15 @@ public static class LeaderCommandTable
 
 	private static void EnsureLoaded()
 	{
-		if (_units != null) return;
-		if (!File.Exists(JsonPath))
-		{
-			_units = new Dictionary<string, UnitEntry>();
-			_skills = new Dictionary<string, List<SkillLink>>();
-			LogHelper.Error(LogHelper.GAME, $"[LeaderCommandTable] {JsonPath} 파일을 찾을 수 없습니다 — 모든 유닛의 기본 통솔력이 0이라 리더 명령이 동작하지 않습니다.");
-			return;
-		}
-		LoadFromJson(File.ReadAllText(JsonPath));
+		if (_units == null) Apply(DataTableSource.ReadInEditMode(AssetKeys.LeaderCommands));
+	}
+
+	public static async UniTask LoadAsync() => Apply(await DataTableSource.LoadTextAsync(AssetKeys.LeaderCommands));
+
+	private static void Apply(string json)
+	{
+		if (json == null) LogHelper.Error(LogHelper.GAME, $"[LeaderCommandTable] '{AssetKeys.LeaderCommands}'를 읽지 못했습니다 — 모든 유닛의 기본 통솔력이 0이라 리더 명령이 동작하지 않습니다.");
+		LoadFromJson(json ?? "{}");
 	}
 
 	// 테스트와 로드가 함께 쓴다. 파싱에 실패한 항목은 건너뛰고 경고만 남긴다.

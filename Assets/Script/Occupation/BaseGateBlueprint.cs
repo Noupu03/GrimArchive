@@ -56,7 +56,7 @@ public sealed class BaseGateBlueprint : MonoBehaviour
 		var go = new GameObject(childName);
 		go.transform.SetParent(parent, false);
 		go.transform.localPosition = localPosition;
-		var sr = go.AddComponent<SpriteRenderer>();
+		var sr = go.AddSpriteRenderer();
 		sr.sprite = sprite;
 		sr.sortingOrder = sortingOrder;
 		return sr;
