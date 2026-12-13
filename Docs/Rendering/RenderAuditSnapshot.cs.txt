@@ -1,0 +1,50 @@
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+public static class RenderAuditSnapshot {
+ static StreamWriter w;
+ static string ObjPath(Object x)=>x?AssetDatabase.GetAssetPath(x)+"#"+x.name:"";
+ static void Inspect(string file,GameObject root){
+ foreach(var c in root.GetComponentsInChildren<Component>(true)){
+ if(!c)continue;
+ var r=c as Renderer;var a=c as Canvas;var g=c as SortingGroup;
+ bool light=c.GetType().Name=="Light2D";
+ var ui=c as UnityEngine.UI.Graphic;
+ if(!r&&!a&&!g&&!light&&!(c is Camera)&&!ui)continue;
+ var path=root.name+(root.transform==c.transform?"":"/"+AnimationUtility.CalculateTransformPath(c.transform,root.transform));
+ var mats=r?r.sharedMaterials.Where(m=>m).ToArray():new Material[0];
+ var sr=r as SpriteRenderer;var pr=r as ParticleSystemRenderer;var ps=c.GetComponent<ParticleSystem>();
+ var info=new List<string>();var frames=new List<string>();
+ if(ui)info.Add("UI "+(ui.canvas?ui.canvas.name:"noCanvas")+" raycast="+ui.raycastTarget+" mask="+(ui.GetComponentInParent<UnityEngine.UI.Mask>(true)!=null));
+ if(pr && ps){var em=ps.emission;info.Add($"emission={em.enabled} rate={em.rateOverTime.constantMax} bursts={em.burstCount}");}
+ if(sr)info.Add(sr.spriteSortPoint.ToString());
+ if(pr && ps){
+ var sheet=ps.textureSheetAnimation;
+ info.Add($"{pr.renderMode} {pr.sortMode} fudge={pr.sortingFudge} loop={ps.main.loop} delay={ps.main.startDelay.constantMax} duration={ps.main.duration} lifetimeMax={ps.main.startLifetime.constantMax} trail={ps.trails.enabled}");
+ if(sheet.enabled){
+ info.Add($"{sheet.mode} {sheet.numTilesX}x{sheet.numTilesY} {sheet.animation} {sheet.timeMode} cycles={sheet.cycleCount} start={sheet.startFrame.mode} {sheet.startFrame.constantMin}~{sheet.startFrame.constantMax} frame={sheet.frameOverTime.mode}");
+ if(sheet.frameOverTime.curve!=null)info.Add(string.Join(";",sheet.frameOverTime.curve.keys.Select(k=>k.time+"="+k.value)));
+ for(int i=0;i<sheet.spriteCount;i++)frames.Add(i+":"+ObjPath(sheet.GetSprite(i)));
+ }}
+ if(a)info.Add($"{a.renderMode} override={a.overrideSorting} root={a.isRootCanvas}");
+ if(c is Camera cam)info.Add($"ortho={cam.orthographic} mask={cam.cullingMask} depth={cam.depth} sort={cam.transparencySortMode} axis={cam.transparencySortAxis}");
+ if(light){var l=new SerializedObject(c).FindProperty("m_ApplyToSortingLayers");if(l!=null)for(int i=0;i<l.arraySize;i++)info.Add("layerID="+l.GetArrayElementAtIndex(i).intValue);}
+ var chain=new List<int>();
+ for(Transform t=c.transform;t!=null;t=t.parent)chain.Insert(0,t.GetSiblingIndex());
+ var data=new object[]{file,path,c.GetType().Name,r?r.sortingLayerName:a?a.sortingLayerName:g?g.sortingLayerName:"",r?r.sortingOrder:a?a.sortingOrder:g?g.sortingOrder:0,c.gameObject.activeSelf,r?r.enabled:c is Behaviour b&&b.enabled,c.gameObject.layer,sr?ObjPath(sr.sprite):ui is UnityEngine.UI.Image im?ObjPath(im.overrideSprite):ui is UnityEngine.UI.RawImage ri?ObjPath(ri.texture):"",string.Join("|",mats.Select(m=>ObjPath(m))),string.Join("|",mats.Select(m=>m.shader.name+"@"+m.renderQueue)),string.Join("|",mats.SelectMany(m=>m.GetTexturePropertyNames().Where(n=>m.GetTexture(n)).Select(n=>n+"="+ObjPath(m.GetTexture(n))))),string.Join(" ",info),string.Join("|",frames),c.transform.localPosition.ToString("F3"),PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(c.gameObject),string.Join(".",chain),r?r.sortingLayerID:a?a.sortingLayerID:0,string.Join("|",mats.Select(m=>string.Join(" ",new[]{"_ZWrite","_ZTest","_SrcBlend","_DstBlend","_Surface"}.Where(m.HasProperty).Select(n=>n+"="+m.GetFloat(n))))),c.GetComponentInParent<ParticleLifetimeController>(true)!=null,ps?string.Join(";",Enumerable.Range(0,ps.emission.burstCount).Select(i=>ps.emission.GetBurst(i).time)):""};
+ w.WriteLine(string.Join("\t",data.Select(o=>(o??"").ToString().Replace("\t"," ").Replace("\n"," "))));
+ }}
+ public static void Run(){
+ using(w=new StreamWriter("Library/RenderAudit/raw.tsv")){
+ foreach(var f in Directory.GetFiles("Assets","*.prefab",SearchOption.AllDirectories).OrderBy(x=>x)){
+ var p=f.Replace('\\','/');var obj=AssetDatabase.LoadAssetAtPath<GameObject>(p);if(obj)Inspect(p,obj);else Debug.LogError("Unreadable "+p);}
+ foreach(var f in Directory.GetFiles("Assets","*.unity",SearchOption.AllDirectories).OrderBy(x=>x)){
+ var p=f.Replace('\\','/');var scene=EditorSceneManager.OpenPreviewScene(p);
+ try{foreach(var obj in scene.GetRootGameObjects())Inspect(p,obj);}finally{EditorSceneManager.ClosePreviewScene(scene);}
+ }}
+ Debug.Log("RENDER AUDIT OK");
+ }}

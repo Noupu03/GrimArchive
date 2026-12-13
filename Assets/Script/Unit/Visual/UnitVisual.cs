@@ -38,16 +38,16 @@ public class UnitVisual : MonoBehaviour
 		Color perceptionColor = isHuman ? HumanPerceptionColor : MonsterPerceptionColor;
 		Color circularColor = isHuman ? HumanCircularColor : MonsterCircularColor;
 
-		_visionRangeLine = CreateRangeLine("VisionRangeLine", visionColor, VisionLineWidth, 8);
-		_perceptionRangeLine = CreateRangeLine("PerceptionRangeLine", perceptionColor, PerceptionLineWidth, 10);
-		_circularPerceptionLine = CreateRangeLine("CircularPerceptionLine", circularColor, CircularLineWidth, 9);
+		_visionRangeLine = CreateRangeLine("VisionRangeLine", visionColor, VisionLineWidth, UnitVisualSorting.Vision);
+		_perceptionRangeLine = CreateRangeLine("PerceptionRangeLine", perceptionColor, PerceptionLineWidth, UnitVisualSorting.Perception);
+		_circularPerceptionLine = CreateRangeLine("CircularPerceptionLine", circularColor, CircularLineWidth, UnitVisualSorting.CircularPerception);
 	}
 
 	// ─────────────────────────── GOAP 상태 라벨 (머리 위, 월드 고정) ───────────────────────────
 	// GoapBrain이 세운 계획을 유닛 머리 위에 표시한다. 카메라와 무관하게 유닛을 따라야 해서
 	// Screen Space Canvas 대신 world-space TextMesh를 쓴다.
 	private TextMesh _statusLabel;
-	private const int StatusLabelSortingOrder = 20; // 시야/인지선(8~10)보다 위, 선택 마커보다도 위
+	private const int StatusLabelSortingOrder = UnitVisualSorting.Status;
 	// 체력바(아래 EnsureHealthBar) 바로 위로 올라오도록 맞춘 값.
 	private const float StatusLabelWorldOffsetAboveTop = 0.55f; // 유닛 스프라이트 상단에서 얼마나 띄울지(월드 단위)
 
@@ -106,9 +106,6 @@ public class UnitVisual : MonoBehaviour
 	private SpriteRenderer _healthBarBg;
 	private SpriteRenderer _healthBarFill;
 	private float _healthBarFillBaseScaleX;
-	// 대부분의 이펙트보다는 위, 위협타일(999)/안개(1000~)보다는 아래여야 한다(VFXManager가 이펙트
-	// sortingOrder를 "대상 스프라이트+10"으로 매겨 너무 낮으면 쉽게 역전됨).
-	private const int HealthBarSortingOrder = 101;
 	private const float HealthBarWidth = 0.8f;
 	private const float HealthBarHeight = 0.12f;
 	private const float HealthBarWorldOffsetAboveTop = 0.2f; // 유닛 스프라이트 상단에서 띄우는 높이(월드 단위)
@@ -184,11 +181,11 @@ public class UnitVisual : MonoBehaviour
 		Vector3 anchor = new Vector3(0f,
 			(footprint.y + HealthBarWorldOffsetAboveTop + PpuOverheadOffset(transform, footprint)) * invY, 0f);
 
-		_healthBarBg = CreateHealthBarSprite("HealthBarBg", new Color(0f, 0f, 0f, 0.6f), centerPivot: true);
+		_healthBarBg = CreateHealthBarSprite("HealthBarBg", new Color(0f, 0f, 0f, 0.6f), UnitVisualSorting.Health, centerPivot: true);
 		_healthBarBg.transform.localPosition = anchor;
 		_healthBarBg.transform.localScale = new Vector3(HealthBarWidth * invX, HealthBarHeight * invY, 1f);
 
-		_healthBarFill = CreateHealthBarSprite("HealthBarFill", HealthBarFillColor, centerPivot: false);
+		_healthBarFill = CreateHealthBarSprite("HealthBarFill", HealthBarFillColor, UnitVisualSorting.Health + 1, centerPivot: false);
 		_healthBarFillBaseScaleX = HealthBarWidth * invX;
 		_healthBarFill.transform.localPosition = anchor + new Vector3(-HealthBarWidth * invX / 2f, 0f, 0f);
 		_healthBarFill.transform.localScale = new Vector3(_healthBarFillBaseScaleX, HealthBarHeight * invY, 1f);
@@ -197,7 +194,7 @@ public class UnitVisual : MonoBehaviour
 		_healthBarFill.enabled = false;
 	}
 
-	private SpriteRenderer CreateHealthBarSprite(string name, Color color, bool centerPivot)
+	private SpriteRenderer CreateHealthBarSprite(string name, Color color, int order, bool centerPivot)
 	{
 		GameObject go = new GameObject(name);
 		go.transform.SetParent(transform, false);
@@ -206,7 +203,7 @@ public class UnitVisual : MonoBehaviour
 			? (_sharedHealthBarCenterSprite ??= CreateWhiteSprite(new Vector2(0.5f, 0.5f)))
 			: (_sharedHealthBarLeftSprite ??= CreateWhiteSprite(new Vector2(0f, 0.5f)));
 		sr.color = color;
-		sr.sortingOrder = HealthBarSortingOrder;
+		sr.sortingOrder = order;
 		return sr;
 	}
 
@@ -224,7 +221,7 @@ public class UnitVisual : MonoBehaviour
 	// StatusLabel과 완전히 같은 world-space TextMesh 방식이고, 유닛 풋프린트 "하단 - 여백" 쪽에
 	// 붙는다는 것만 다르다.
 	private TextMesh _belowLabel;
-	private const int BelowLabelSortingOrder = 20;
+	private const int BelowLabelSortingOrder = UnitVisualSorting.BelowLabel;
 	private const float BelowLabelWorldOffsetBelowBottom = 0.35f;
 
 	public void UpdateBelowLabel(string text)
@@ -368,9 +365,9 @@ public class UnitVisual : MonoBehaviour
 	private static readonly Color CommandDestColor = new Color(0.2f, 0.9f, 0.2f, 0.95f); // 확정된 목적지: 녹색
 	private static readonly Color HoverMarkerColor = new Color(0.3f, 0.8f, 1f, 0.8f); // 포인터 호버 타일: 하늘색
 	private const float CommandPathLineWidth = 0.06f;
-	private const int CommandPathSortingOrder = 12;
-	private const int CommandDestMarkerSortingOrder = 13;
-	private const int HoverMarkerSortingOrder = 14;
+	private const int CommandPathSortingOrder = UnitVisualSorting.CommandPath;
+	private const int CommandDestMarkerSortingOrder = UnitVisualSorting.Destination;
+	private const int HoverMarkerSortingOrder = UnitVisualSorting.Hover;
 
 	// floorOffset — unit.position은 층별 로컬 그리드 좌표라 타일맵 오프셋을 더해야 실제 월드 좌표가
 	// 된다(안 더하면 여러 층이 나란히 배치될 때 화면 밖에 그려짐).

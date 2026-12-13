@@ -33,7 +33,7 @@ public class UnitGenerate
 	private const float SelectionRingDiameterRatio = 1.15f; // 풋프린트 대비 링 지름 배율
 	private const float SelectionRingFlatten       = 0.5f;  // 세로로 납작하게 누르는 비율(원→타원)
 	private const float SelectionRingFootOffset    = 0.06f; // 발밑에서 살짝 띄우는 정도(월드 유닛)
-	private const int   SelectionMarkerSortingOrder = 9;    // 캐릭터(보통 100)보다 아래(발밑에 깔림)
+	private const int   SelectionMarkerSortingOrder = UnitVisualSorting.Selection;
 	private const int   SelectionRingTextureSize   = 64;
 	private const float SelectionRingInnerRatio    = 0.62f; // 안쪽 반지름 비율(0~1) — 클수록 얇은 링
 	private const float SelectionRingOuterRatio    = 0.95f; // 바깥쪽 반지름 비율(0~1)
@@ -222,7 +222,8 @@ public class UnitGenerate
 		visual.transform.localPosition = Vector3.zero;
 
 		SpriteRenderer sr = visual.AddComponent<SpriteRenderer>();
-		sr.sortingOrder = 100;
+		sr.sortingOrder = UnitVisualSorting.Body;
+		visual.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = UnitVisualSorting.Body;
 		if (unit is Human)        sr.sprite = humanSprite;
 		else if (unit is Monster) sr.sprite = monsterSprite;
 
@@ -483,17 +484,27 @@ public class UnitGenerate
 		if (weapon != null) weapon.enabled = false;
 		foreach (ShadowCaster2D shadow in go.GetComponentsInChildren<ShadowCaster2D>(true)) shadow.enabled = false;
 
-		// 보이는 부위만 골라 상대 순서를 유지한 채 산 유닛 아래로 내린다(숨겨진 UI의 정렬값이 기준을 흔들지 않게).
-		SpriteRenderer[] renderers = go.GetComponentsInChildren<SpriteRenderer>(false);
-		int lowest = int.MaxValue;
-		foreach (SpriteRenderer r in renderers)
-			if (r.enabled && r.sprite != null && r.sortingOrder < lowest) lowest = r.sortingOrder;
-		foreach (SpriteRenderer r in renderers)
-			if (r.enabled && r.sprite != null) r.sortingOrder = CorpseVisualMath.RemapSortingOrder(r.sortingOrder, lowest);
+		// Keep the body, hands and LineRenderer strings together. HUD and pooled effects stay outside.
+		if (vt != null && vt.TryGetComponent<UnityEngine.Rendering.SortingGroup>(out var group))
+			group.sortingOrder = UnitVisualSorting.Corpse;
+		else
+		{
+			// Older visuals may not have a group.
+			var parts = (vt != null ? vt : go.transform).GetComponentsInChildren<Renderer>();
+			int lowest = int.MaxValue;
+			foreach (var part in parts)
+				if (IsVisibleCorpsePart(part)) lowest = Mathf.Min(lowest, part.sortingOrder);
+			foreach (var part in parts)
+				if (IsVisibleCorpsePart(part))
+					part.sortingOrder = CorpseVisualMath.RemapSortingOrder(part.sortingOrder, lowest);
+		}
 
 		go.transform.SetParent(corpseVisual.transform, true);
 		_cacheMap.Remove(go); // 더는 산 유닛 비주얼이 아니다 — 파괴는 시체 비주얼과 함께
 	}
+
+	private static bool IsVisibleCorpsePart(Renderer part) =>
+		part.enabled && (part is LineRenderer || (part is SpriteRenderer sr && sr.sprite != null));
 
 	// 사망 연출 중에는 체력바·상태 라벨·선택 링·시야선처럼 유닛에 붙은 UI를 숨긴다(SyncVisual 대상에서도 빠진 상태).
 	private void HideVisualUiForDeath(GameObject go)

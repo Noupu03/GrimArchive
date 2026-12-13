@@ -4,7 +4,7 @@ using Haare.Util.Logger;
 
 // 유닛 타입별 프리팹의 루트에 붙는 컴포넌트.
 // 스탯/스킬/이펙트를 인스펙터에서 직접 편집한다 (스프라이트/애니메이션은 프리팹 자식 계층의
-// SpriteLibrary/SpriteResolver/UnitAnimationController 컴포넌트에서 직접 편집).
+// SpriteLibrary/SpriteResolver/UnitAnimationDriver 컴포넌트에서 직접 편집).
 public class UnitVisualDefinition : MonoBehaviour
 {
     [Header("유닛 식별")]

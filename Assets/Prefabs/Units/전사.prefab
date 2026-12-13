@@ -80,7 +80,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 98
   m_MaskInteraction: 0
   m_Sprite: {fileID: 6784780834613251090, guid: 4396acf6a07487e47a2ff8efd8bbade3, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -109,23 +109,23 @@ MonoBehaviour:
   - direction: 0
     offset: {x: 0, y: 0.7}
     targetAngle: 90
-    sortingOrder: 8
+    sortingOrder: 98
   - direction: 7
     offset: {x: -0.32, y: 0.32}
     targetAngle: 135
-    sortingOrder: 8
+    sortingOrder: 98
   - direction: 6
     offset: {x: -0.15, y: 0.35}
     targetAngle: 180
-    sortingOrder: 11
+    sortingOrder: 102
   - direction: 5
     offset: {x: -0.2, y: -0.42}
     targetAngle: -135
-    sortingOrder: 11
+    sortingOrder: 102
   - direction: 4
     offset: {x: 0, y: 0.25}
     targetAngle: -90
-    sortingOrder: 11
+    sortingOrder: 102
 --- !u!1 &5780764361686825177
 GameObject:
   m_ObjectHideFlags: 0
@@ -139,6 +139,7 @@ GameObject:
   - component: {fileID: 8462755996199058862}
   - component: {fileID: 3756860635528672718}
   - component: {fileID: 3747062111703733975}
+  - component: {fileID: 1223424225743096288}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -273,6 +274,19 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!210 &1223424225743096288
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5780764361686825177}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 100
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &7557316305232995494
 GameObject:
   m_ObjectHideFlags: 0
@@ -424,30 +438,37 @@ MonoBehaviour:
     skillName: 
     clip: {fileID: 7400000, guid: b7714640af7ba2240946c36366904b77, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 1
     skillName: 
     clip: {fileID: 7400000, guid: 0446fb5460a9ec34aa4ce11bf6017753, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 3
     skillName: 
     clip: {fileID: 7400000, guid: 9438840d1b6a95643a39533da8b4e844, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 4
     skillName: 
     clip: {fileID: 7400000, guid: 9438840d1b6a95643a39533da8b4e844, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 5
     skillName: 
     clip: {fileID: 7400000, guid: 4e8edd22ecb04254d8ee0ce5fe86d0e8, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 6
     skillName: 
     clip: {fileID: 7400000, guid: d9ea08c85cc9bc34e94f48c3bfb7a049, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 7
     skillName: 
     clip: {fileID: 7400000, guid: d9ea08c85cc9bc34e94f48c3bfb7a049, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 16
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
@@ -459,34 +480,42 @@ MonoBehaviour:
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 11
     skillName: 
     clip: {fileID: 7400000, guid: f89a1c5dd04a3644f879b3a19d72fb4f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 9
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 10
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 12
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 13
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 14
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 15
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 2
     skillName: "\uAC15\uD0C0"
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}

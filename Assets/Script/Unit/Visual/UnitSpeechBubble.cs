@@ -4,14 +4,14 @@ using UnityEngine;
 // 표시·순위 덮어쓰기·페이드·안개 숨김만 맡고, 무엇을 언제 말할지는 SpeechSystem이 정한다.
 public class UnitSpeechBubble : MonoBehaviour
 {
-	const int BgSortingOrder = 121;    // 체력바(101)보다 위, 위협타일(999)·안개(1000~)보다 아래
-	const int TextSortingOrder = 122;
+	const int BgSortingOrder = UnitVisualSorting.Speech;
+	const int TextSortingOrder = UnitVisualSorting.SpeechText;
 	const float OffsetAboveTop = 1.0f; // 유닛 스프라이트 상단 기준 — 체력바(0.2)·상태 라벨(0.55) 위
 	const float FadeSeconds = 0.4f;
 	const float PadX = 0.28f, PadY = 0.12f;
 	const float BgAlpha = 0.72f;
 	const int LayoutFrames = 3;        // TextMesh 경계가 갱신되길 기다리며 배경 크기를 맞추는 프레임 수
-	const int CrownSortingOrder = 123; // 배경(121)·글자(122)보다 위
+	const int CrownSortingOrder = UnitVisualSorting.Crown;
 	const float CrownScale = 0.42f;    // 왕관 너비(16px 스프라이트 = 1단위이므로 곧 월드 너비) — 리더 명령 배율이 곱해진다
 	const float CrownOverlap = 0.04f;  // 테두리 윗변에 살짝 걸쳐 "붙어 있게" 한다
 
@@ -76,7 +76,7 @@ public class UnitSpeechBubble : MonoBehaviour
 			barGo.transform.SetParent(transform, false);
 			_border[i] = barGo.AddComponent<SpriteRenderer>();
 			_border[i].sprite = _sharedBgSprite;
-			_border[i].sortingOrder = BgSortingOrder;
+			_border[i].sortingOrder = UnitVisualSorting.SpeechBorder;
 		}
 
 		var crownGo = new GameObject("Crown");

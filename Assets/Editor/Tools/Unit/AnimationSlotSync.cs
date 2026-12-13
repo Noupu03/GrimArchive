@@ -14,7 +14,6 @@ public static class AnimationSlotSync
 {
 	private const string UnitsJsonPath   = "Assets/Data/units.json";
 	private const string PrefabFolder    = "Assets/Prefabs/Units";
-	private const string OldControllerPath = "Assets/Art/Animations/Char.controller";
 
 #pragma warning disable 0649
 	[Serializable] private class JsonUnit     { public string typeName; public string unitClass; public string[] skills; }
@@ -68,16 +67,6 @@ public static class AnimationSlotSync
 
 		var driver = root.GetComponent<UnitAnimationDriver>();
 		if (driver == null) { driver = root.AddComponent<UnitAnimationDriver>(); changed = true; }
-
-		// 옛 Char 컨트롤러는 한 번도 Walk를 재생한 적이 없다 — 드라이버가 Animator를 전담하므로 참조를 끊는다.
-		foreach (Animator a in root.GetComponentsInChildren<Animator>(true))
-		{
-			if (a.runtimeAnimatorController != null && AssetDatabase.GetAssetPath(a.runtimeAnimatorController) == OldControllerPath)
-			{
-				a.runtimeAnimatorController = null;
-				changed = true;
-			}
-		}
 
 		var so  = new SerializedObject(driver);
 		var arr = so.FindProperty("slots");

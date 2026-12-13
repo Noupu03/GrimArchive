@@ -1,0 +1,206 @@
+﻿VFX 원본,직접 참조 파일,출현 수
+Assets/Prefabs/VFX/Torch.prefab,Assets/AddressableAssetsData/AssetGroups/Default Local Group.asset,1
+Assets/Prefabs/VFX/VFX_BlockBreaking.prefab,Assets/AddressableAssetsData/AssetGroups/Default Local Group.asset,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/고블린 후드.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/곡도 용병.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/구슬 망루.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/근접 탱커.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/기사형.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/꼬마 영주.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/나무 방패잡이.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/놀.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/누더기 골렘.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/도끼잡이 두목.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/도망자.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/도적.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/마법사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/마트료시카.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/몽둥이잡이.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/무도가.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/반창고 구급차.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/발레리나 인형.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/보스 골렘.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/블록 신호수.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/사냥활 산적.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/사제.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/산채 약초꾼.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/성기사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/쇠뇌 용병.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/수습 기사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/아처형.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/야생 몬스터 A.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/오뚜기 근위병.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/음유시인.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/인형 기사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/장난감 왕.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/전사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/주술사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/지방 호송병.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/초보 검사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/초보 궁수.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/호두까기 인형.prefab,1
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,Assets/Prefabs/Units/힐러 용병.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/고블린 후드.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/근접 탱커.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/기사형.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/놀.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/도적.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/마법사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/무도가.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/사제.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/성기사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/아처형.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/야생 몬스터 A.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/음유시인.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/인형 기사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/전사.prefab,1
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,Assets/Prefabs/Units/주술사.prefab,1
+Assets/Prefabs/VFX/VFX_Burst.prefab,Assets/Prefabs/VFX/VFX_CoreBoomHuman Variant.prefab,144
+Assets/Prefabs/VFX/VFX_Burst.prefab,Assets/Prefabs/VFX/VFX_CoreBoomMonster Variant.prefab,151
+Assets/Prefabs/VFX/VFX_Burst.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_CoreBoomHuman Variant.prefab,Assets/AddressableAssetsData/AssetGroups/Default Local Group.asset,1
+Assets/Prefabs/VFX/VFX_CoreBoomMonster Variant.prefab,Assets/AddressableAssetsData/AssetGroups/Default Local Group.asset,1
+Assets/Prefabs/VFX/VFX_Curse.prefab,Assets/Prefabs/Units/주술사.prefab,1
+Assets/Prefabs/VFX/VFX_Curse.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_ElectricSpark.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_Fire.prefab,Assets/Prefabs/VFX/Torch.prefab,18
+Assets/Prefabs/VFX/VFX_FireBall.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/고블린 후드.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/곡도 용병.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/구슬 망루.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/근접 탱커.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/기사형.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/꼬마 영주.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/나무 방패잡이.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/놀.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/누더기 골렘.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/도끼잡이 두목.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/도망자.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/도적.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/마법사.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/마트료시카.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/몽둥이잡이.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/무도가.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/반창고 구급차.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/발레리나 인형.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/보스 골렘.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/블록 신호수.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/사냥활 산적.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/사제.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/산채 약초꾼.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/성기사.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/쇠뇌 용병.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/수습 기사.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/아처형.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/야생 몬스터 A.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/오뚜기 근위병.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/음유시인.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/인형 기사.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/장난감 왕.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/전사.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/주술사.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/지방 호송병.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/초보 검사.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/초보 궁수.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/호두까기 인형.prefab,1
+Assets/Prefabs/VFX/VFX_Guard.prefab,Assets/Prefabs/Units/힐러 용병.prefab,1
+Assets/Prefabs/VFX/VFX_Heal.prefab,Assets/Prefabs/Units/사제.prefab,1
+Assets/Prefabs/VFX/VFX_Heal.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/고블린 후드.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/곡도 용병.prefab,3
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/구슬 망루.prefab,2
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/근접 탱커.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/기사형.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/꼬마 영주.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/나무 방패잡이.prefab,3
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/놀.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/누더기 골렘.prefab,2
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/도끼잡이 두목.prefab,3
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/도망자.prefab,2
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/도적.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/마법사.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/마트료시카.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/몽둥이잡이.prefab,2
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/무도가.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/반창고 구급차.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/발레리나 인형.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/보스 골렘.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/블록 신호수.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/사냥활 산적.prefab,3
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/사제.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/산채 약초꾼.prefab,3
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/성기사.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/쇠뇌 용병.prefab,3
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/수습 기사.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/아처형.prefab,2
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/야생 몬스터 A.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/오뚜기 근위병.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/음유시인.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/인형 기사.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/장난감 왕.prefab,7
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/전사.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/주술사.prefab,1
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/지방 호송병.prefab,3
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/초보 검사.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/초보 궁수.prefab,3
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/호두까기 인형.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/Units/힐러 용병.prefab,4
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Prefabs/VFX/VFX_MultiHit.prefab,128
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_IceCloud.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_Lightning.prefab,Assets/Prefabs/Units/마법사.prefab,1
+Assets/Prefabs/VFX/VFX_Lightning.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_MultiHit.prefab,Assets/Prefabs/Units/무도가.prefab,1
+Assets/Prefabs/VFX/VFX_MultiHit.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_NailedCurse.prefab,Assets/Prefabs/Units/근접 탱커.prefab,1
+Assets/Prefabs/VFX/VFX_NailedCurse.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/고블린 후드.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/곡도 용병.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/구슬 망루.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/근접 탱커.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/기사형.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/꼬마 영주.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/나무 방패잡이.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/놀.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/누더기 골렘.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/도끼잡이 두목.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/도망자.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/도적.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/마법사.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/마트료시카.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/몽둥이잡이.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/무도가.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/반창고 구급차.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/발레리나 인형.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/보스 골렘.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/블록 신호수.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/사냥활 산적.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/사제.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/산채 약초꾼.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/성기사.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/쇠뇌 용병.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/수습 기사.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/아처형.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/야생 몬스터 A.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/오뚜기 근위병.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/음유시인.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/인형 기사.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/장난감 왕.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/전사.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/주술사.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/지방 호송병.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/초보 검사.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/초보 궁수.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/호두까기 인형.prefab,1
+Assets/Prefabs/VFX/VFX_Parry.prefab,Assets/Prefabs/Units/힐러 용병.prefab,1
+Assets/Prefabs/VFX/VFX_PillarsOfLight.prefab,Assets/Prefabs/Units/성기사.prefab,1
+Assets/Prefabs/VFX/VFX_PillarsOfLight.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_Smash.prefab,Assets/Prefabs/Units/전사.prefab,1
+Assets/Prefabs/VFX/VFX_Smash.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_SongOfWarrior.prefab,Assets/Prefabs/Units/음유시인.prefab,1
+Assets/Prefabs/VFX/VFX_SongOfWarrior.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_SurpriseAttack.prefab,Assets/Prefabs/Units/도적.prefab,1
+Assets/Prefabs/VFX/VFX_SurpriseAttack.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/VFX_SwordStorm.prefab,Assets/Prefabs/Units/기사형.prefab,1
+Assets/Prefabs/VFX/VFX_SwordStorm.prefab,Assets/Scenes/LJR.unity,12
+Assets/Prefabs/VFX/정밀사격_투사체.prefab,Assets/Prefabs/Units/아처형.prefab,1

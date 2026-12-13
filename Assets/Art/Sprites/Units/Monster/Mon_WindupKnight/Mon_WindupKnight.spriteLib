@@ -13,37 +13,62 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Unity.2D.Animation.Runtime::UnityEngine.U2D.Animation.SpriteLibrarySourceAsset
   m_Library:
-  - m_Name: A
-    m_Hash: 333029003
+  - m_Name: Local
+    m_Hash: 169322476
     m_CategoryList: []
     m_OverrideEntries:
-    - m_Name: Down
-      m_Hash: 1020083973
-      m_Sprite: {fileID: -956343663, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
+    - m_Name: Idle
+      m_Hash: 1008081451
+      m_Sprite: {fileID: -1216551407, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
       m_FromMain: 0
-      m_SpriteOverride: {fileID: -956343663, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
-    - m_Name: DownLeft
-      m_Hash: 1044335725
-      m_Sprite: {fileID: 1111767792, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
+      m_SpriteOverride: {fileID: -1216551407, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+    - m_Name: Walk1
+      m_Hash: 428995762
+      m_Sprite: {fileID: 1673165554, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
       m_FromMain: 0
-      m_SpriteOverride: {fileID: 1111767792, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
-    - m_Name: Left
-      m_Hash: 441796694
-      m_Sprite: {fileID: 478481280, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
+      m_SpriteOverride: {fileID: 1673165554, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+    - m_Name: Walk2
+      m_Hash: 10003720
+      m_Sprite: {fileID: 25607978, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
       m_FromMain: 0
-      m_SpriteOverride: {fileID: 478481280, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
-    - m_Name: UpLeft
-      m_Hash: 792874850
-      m_Sprite: {fileID: -542226383, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
+      m_SpriteOverride: {fileID: 25607978, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+    - m_Name: Ready
+      m_Hash: 693414571
+      m_Sprite: {fileID: 1780907674, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
       m_FromMain: 0
-      m_SpriteOverride: {fileID: -542226383, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
-    - m_Name: Up
-      m_Hash: 370199250
-      m_Sprite: {fileID: -1342971888, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
+      m_SpriteOverride: {fileID: 1780907674, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+    - m_Name: Evade
+      m_Hash: 758727943
+      m_Sprite: {fileID: -173798056, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
       m_FromMain: 0
-      m_SpriteOverride: {fileID: -1342971888, guid: 00f66674dfda7ee40b51c2394d4dd94d, type: 3}
+      m_SpriteOverride: {fileID: -173798056, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+    - m_Name: Fight
+      m_Hash: 543910738
+      m_Sprite: {fileID: 154358768, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: 154358768, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+    - m_Name: Hit
+      m_Hash: 580870305
+      m_Sprite: {fileID: -970835386, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: -970835386, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+    - m_Name: Death
+      m_Hash: 646380074
+      m_Sprite: {fileID: -1513673993, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: -1513673993, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+    - m_Name: Ready2
+      m_Hash: 456691911
+      m_Sprite: {fileID: 889249430, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: 889249430, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+    - m_Name: Ready3
+      m_Hash: 742367313
+      m_Sprite: {fileID: -838701107, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
+      m_FromMain: 0
+      m_SpriteOverride: {fileID: -838701107, guid: c6ac7c1204950d243b2f373cb430b435, type: 3}
     m_FromMain: 0
-    m_EntryOverrideCount: 5
+    m_EntryOverrideCount: 10
   m_PrimaryLibraryGUID: 
-  m_ModificationHash: 639231692756581679
+  m_ModificationHash: 639327455741003039
   m_Version: 1

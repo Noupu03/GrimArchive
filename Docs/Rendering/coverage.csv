@@ -1,0 +1,99 @@
+﻿파일,구분,기록 수,미등록 레이어,구성
+Assets/_Recovery/0.unity,비빌드 씬·데모·기타 / 일괄 변경 제외,2,0,"{'Camera': 1, 'Light2D': 1}"
+Assets/Editor/0 (7).unity,비빌드 씬·데모·기타 / 일괄 변경 제외,2,0,"{'Camera': 1, 'Light2D': 1}"
+Assets/Haare/CoreLifeTimeScope.prefab,비빌드 씬·데모·기타 / 일괄 변경 제외,0,0,{}
+Assets/Haare/Demo/Asset/Resources_moved/Prefabs/CoreCanvas.prefab,비빌드 씬·데모·기타 / 일괄 변경 제외,2,0,"{'Canvas': 1, 'TextMeshProUGUI': 1}"
+Assets/Haare/Demo/Asset/Resources_moved/Prefabs/Demo_LoadingFadePanel.prefab,비빌드 씬·데모·기타 / 일괄 변경 제외,1,0,{'Image': 1}
+Assets/Haare/Demo/Asset/Resources_moved/Prefabs/Demo_LoadingPanel.prefab,비빌드 씬·데모·기타 / 일괄 변경 제외,7,0,"{'Image': 5, 'TextMeshProUGUI': 2}"
+Assets/Haare/Demo/Asset/Resources_moved/Prefabs/Demo_NoticePanel.prefab,비빌드 씬·데모·기타 / 일괄 변경 제외,6,0,"{'Image': 3, 'TextMeshProUGUI': 3}"
+Assets/Haare/Demo/Asset/Resources_moved/Prefabs/Demo_PanelBackground.prefab,비빌드 씬·데모·기타 / 일괄 변경 제외,1,0,{'Image': 1}
+Assets/Haare/Demo/Asset/Resources_moved/Prefabs/Demo_TitlePanel.prefab,비빌드 씬·데모·기타 / 일괄 변경 제외,2,0,"{'Image': 1, 'TextMeshProUGUI': 1}"
+Assets/Haare/Demo/Asset/Resources_moved/Prefabs/HaareDebugPannel.prefab,비빌드 씬·데모·기타 / 일괄 변경 제외,5,0,"{'Image': 2, 'TextMeshProUGUI': 3}"
+Assets/Haare/Demo/Scene/DemoLoadScene.unity,비빌드 씬·데모·기타 / 일괄 변경 제외,3,0,"{'Camera': 1, 'Canvas': 1, 'Image': 1}"
+Assets/Haare/Demo/Scene/DemoLobbyScene.unity,비빌드 씬·데모·기타 / 일괄 변경 제외,4,0,"{'Camera': 1, 'Canvas': 1, 'MeshRenderer': 2}"
+Assets/Haare/Demo/Scene/DemoTitleScene.unity,비빌드 씬·데모·기타 / 일괄 변경 제외,7,0,"{'Camera': 1, 'Canvas': 1, 'Image': 4, 'TextMeshProUGUI': 1}"
+Assets/Prefabs/UI/BottomMenuBar.prefab,게임 프리팹,0,0,{}
+Assets/Prefabs/UI/BuildingControlPanel.prefab,게임 프리팹,0,0,{}
+Assets/Prefabs/UI/CoreCanvas.prefab,게임 프리팹,2,0,"{'Canvas': 1, 'TextMeshProUGUI': 1}"
+Assets/Prefabs/UI/DebugInfoPanel.prefab,게임 프리팹,2,0,"{'Image': 1, 'TextMeshProUGUI': 1}"
+Assets/Prefabs/UI/EncyclopediaPanel.prefab,게임 프리팹,1,0,{'Image': 1}
+Assets/Prefabs/UI/GrimArchive_KeyGuidePanel.prefab,게임 프리팹,6,0,"{'Image': 3, 'TextMeshProUGUI': 3}"
+Assets/Prefabs/UI/GrimArchive_SettingsPanel.prefab,게임 프리팹,10,0,"{'Image': 5, 'TextMeshProUGUI': 5}"
+Assets/Prefabs/UI/GrimArchive_TitlePanel.prefab,게임 프리팹,12,0,"{'Image': 6, 'TextMeshProUGUI': 6}"
+Assets/Prefabs/UI/LoadingFadePanel.prefab,게임 프리팹,1,0,{'Image': 1}
+Assets/Prefabs/UI/NoticeCenter.prefab,게임 프리팹,0,0,{}
+Assets/Prefabs/UI/StatusInfoPanel.prefab,게임 프리팹,0,0,{}
+Assets/Prefabs/UI/UI_EncyclopediaSlot .prefab,게임 프리팹,2,0,"{'Image': 1, 'TextMeshProUGUI': 1}"
+Assets/Prefabs/UI/UIManager.prefab,게임 프리팹,0,0,{}
+Assets/Prefabs/UI/WaveGaugePanel.prefab,게임 프리팹,0,0,{}
+Assets/Prefabs/Units/고블린 후드.prefab,게임 프리팹,1,0,{'SpriteRenderer': 1}
+Assets/Prefabs/Units/곡도 용병.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/구슬 망루.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/근접 탱커.prefab,게임 프리팹,3,0,{'SpriteRenderer': 3}
+Assets/Prefabs/Units/기사형.prefab,게임 프리팹,3,0,{'SpriteRenderer': 3}
+Assets/Prefabs/Units/꼬마 영주.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/나무 방패잡이.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/놀.prefab,게임 프리팹,1,0,{'SpriteRenderer': 1}
+Assets/Prefabs/Units/누더기 골렘.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/도끼잡이 두목.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/도망자.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/도적.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/마법사.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/마트료시카.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/몽둥이잡이.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/무도가.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/반창고 구급차.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/발레리나 인형.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/보스 골렘.prefab,게임 프리팹,4,0,{'SpriteRenderer': 4}
+Assets/Prefabs/Units/블록 신호수.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/사냥활 산적.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/사제.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/산채 약초꾼.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/성기사.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/쇠뇌 용병.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/수습 기사.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/아처형.prefab,게임 프리팹,3,0,{'SpriteRenderer': 3}
+Assets/Prefabs/Units/야생 몬스터 A.prefab,게임 프리팹,7,0,"{'SpriteRenderer': 3, 'LineRenderer': 4}"
+Assets/Prefabs/Units/오뚜기 근위병.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/음유시인.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/인형 기사.prefab,게임 프리팹,6,0,"{'SpriteRenderer': 2, 'LineRenderer': 4}"
+Assets/Prefabs/Units/장난감 왕.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/전사.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/주술사.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/지방 호송병.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/초보 검사.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/초보 궁수.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/호두까기 인형.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/Units/힐러 용병.prefab,게임 프리팹,2,0,{'SpriteRenderer': 2}
+Assets/Prefabs/VFX/Torch.prefab,게임 프리팹,4,0,"{'SpriteRenderer': 1, 'ParticleSystemRenderer': 2, 'Light2D': 1}"
+Assets/Prefabs/VFX/VFX_Bang.prefab,게임 프리팹,1,0,{'ParticleSystemRenderer': 1}
+Assets/Prefabs/VFX/VFX_BlockBreaking.prefab,게임 프리팹,1,0,{'ParticleSystemRenderer': 1}
+Assets/Prefabs/VFX/VFX_BloodDrip.prefab,게임 프리팹,1,0,{'ParticleSystemRenderer': 1}
+Assets/Prefabs/VFX/VFX_BloodSplash.prefab,게임 프리팹,3,0,{'ParticleSystemRenderer': 3}
+Assets/Prefabs/VFX/VFX_Burst.prefab,게임 프리팹,3,3,{'ParticleSystemRenderer': 3}
+Assets/Prefabs/VFX/VFX_CoreBoomHuman Variant.prefab,게임 프리팹,1,1,{'ParticleSystemRenderer': 1}
+Assets/Prefabs/VFX/VFX_CoreBoomMonster Variant.prefab,게임 프리팹,1,1,{'ParticleSystemRenderer': 1}
+Assets/Prefabs/VFX/VFX_Curse.prefab,게임 프리팹,3,0,{'ParticleSystemRenderer': 3}
+Assets/Prefabs/VFX/VFX_ElectricSpark.prefab,게임 프리팹,4,0,{'ParticleSystemRenderer': 4}
+Assets/Prefabs/VFX/VFX_Fire.prefab,게임 프리팹,2,0,{'ParticleSystemRenderer': 2}
+Assets/Prefabs/VFX/VFX_FireBall.prefab,게임 프리팹,4,0,{'ParticleSystemRenderer': 4}
+Assets/Prefabs/VFX/VFX_Guard.prefab,게임 프리팹,2,0,{'ParticleSystemRenderer': 2}
+Assets/Prefabs/VFX/VFX_GuardBreak.prefab,게임 프리팹,1,1,{'ParticleSystemRenderer': 1}
+Assets/Prefabs/VFX/VFX_Heal.prefab,게임 프리팹,3,0,{'ParticleSystemRenderer': 3}
+Assets/Prefabs/VFX/VFX_HitSpark.prefab,게임 프리팹,4,0,{'ParticleSystemRenderer': 4}
+Assets/Prefabs/VFX/VFX_IceCloud.prefab,게임 프리팹,3,0,"{'ParticleSystemRenderer': 2, 'TrailRenderer': 1}"
+Assets/Prefabs/VFX/VFX_Lightning.prefab,게임 프리팹,9,0,{'ParticleSystemRenderer': 9}
+Assets/Prefabs/VFX/VFX_MultiHit.prefab,게임 프리팹,20,0,{'ParticleSystemRenderer': 20}
+Assets/Prefabs/VFX/VFX_NailedCurse.prefab,게임 프리팹,5,0,{'ParticleSystemRenderer': 5}
+Assets/Prefabs/VFX/VFX_Parry.prefab,게임 프리팹,2,0,{'ParticleSystemRenderer': 2}
+Assets/Prefabs/VFX/VFX_PillarsOfLight.prefab,게임 프리팹,7,0,{'ParticleSystemRenderer': 7}
+Assets/Prefabs/VFX/VFX_Smash.prefab,게임 프리팹,7,0,{'ParticleSystemRenderer': 7}
+Assets/Prefabs/VFX/VFX_SongOfWarrior.prefab,게임 프리팹,2,0,{'ParticleSystemRenderer': 2}
+Assets/Prefabs/VFX/VFX_SurpriseAttack.prefab,게임 프리팹,4,0,{'ParticleSystemRenderer': 4}
+Assets/Prefabs/VFX/VFX_SwordStorm.prefab,게임 프리팹,3,0,{'ParticleSystemRenderer': 3}
+Assets/Prefabs/VFX/정밀사격_투사체.prefab,게임 프리팹,1,0,{'SpriteRenderer': 1}
+Assets/Scenes/LJR.unity,비빌드 씬·데모·기타 / 일괄 변경 제외,87,3,"{'Camera': 1, 'SpriteRenderer': 2, 'ParticleSystemRenderer': 83, 'TrailRenderer': 1}"
+Assets/Scenes/SampleScene.unity,비빌드 씬·데모·기타 / 일괄 변경 제외,3,0,"{'Camera': 1, 'Light2D': 1, 'Canvas': 1}"
+Assets/Scenes/ssh.unity,빌드 씬,2,0,"{'Camera': 1, 'Light2D': 1}"
+Assets/Scenes/Title.unity,빌드 씬,2,0,"{'Camera': 1, 'Canvas': 1}"
+Assets/Settings/Scenes/URP2DSceneTemplate.unity,비빌드 씬·데모·기타 / 일괄 변경 제외,2,0,"{'Camera': 1, 'Light2D': 1}"

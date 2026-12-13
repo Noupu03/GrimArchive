@@ -41,8 +41,8 @@ public class ObjectProgressBarVisual : MonoBehaviour
 		float invX = parentScale.x != 0f ? 1f / parentScale.x : 1f;
 		float invY = parentScale.y != 0f ? 1f / parentScale.y : 1f;
 
-		_bg = CreateBarSprite("ProgressBarBg", new Color(0f, 0f, 0f, 0.6f), 29, GetSharedSprite(centerPivot: true));
-		_fill = CreateBarSprite("ProgressBarFill", new Color(1f, 0.85f, 0.1f, 0.95f), 30, GetSharedSprite(centerPivot: false));
+		_bg = CreateBarSprite("ProgressBarBg", new Color(0f, 0f, 0f, 0.6f), UnitVisualSorting.ObjectProgress, GetSharedSprite(centerPivot: true));
+		_fill = CreateBarSprite("ProgressBarFill", new Color(1f, 0.85f, 0.1f, 0.95f), UnitVisualSorting.ObjectProgress + 1, GetSharedSprite(centerPivot: false));
 
 		Vector3 belowCenter = new Vector3(0f, -BarWorldOffsetBelowBottom * invY, 0f);
 

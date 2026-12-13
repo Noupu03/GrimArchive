@@ -7,11 +7,11 @@ using UnityEngine;
 public sealed class BaseSiteVisual : MonoBehaviour
 {
 	private const int PixelsPerTile = 16;
-	private const int BlueprintOrder = 3;   // 바닥 장식 — 방 윤곽선(1) 위, 오브젝트(5) 아래
-	private const int FillOrder = 4;
-	private const int StructureOrder = 5;   // 유닛(10)보다 아래라 일꾼이 건설물 앞을 지나도 가리지 않는다
-	private const int DustOrder = 9;        // 일꾼 발치 먼지는 유닛 스프라이트 바로 아래
-	private const int SparkOrder = 12;      // 망치 불꽃은 항상 보이게
+	private const int BlueprintOrder = UnitVisualSorting.Blueprint;
+	private const int FillOrder = UnitVisualSorting.BlueprintFill;
+	private const int StructureOrder = UnitVisualSorting.WorldObject;
+	private const int DustOrder = UnitVisualSorting.Dust;
+	private const int SparkOrder = UnitVisualSorting.ConstructionSpark;
 	private const int MaxParticles = 48;
 	private const float StagePopSeconds = 0.28f;
 	private const float CompletionSeconds = 0.7f;

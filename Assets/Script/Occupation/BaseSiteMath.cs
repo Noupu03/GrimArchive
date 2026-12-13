@@ -29,7 +29,7 @@ public static class BaseSiteMath
 	public const float BlueprintStructureScale = 2.4f;
 	public static float StructureScale(int radius) => radius >= BlueprintRadius ? BlueprintStructureScale : 1f;
 
-	// 방 인원 라벨("N/M" TextMesh, GameSession.CreateRoomPopulationLabel)이 방 중심(Room.Bounds.center)에 놓이고 글자가 오브젝트 위(정렬 50)에 그려진다 — 그 아래에 건설물을 세우면 글자가 건설물을 덮는다.
+	// 방 인원 라벨("N/M" TextMesh, GameSession.CreateRoomPopulationLabel)이 방 중심(Room.Bounds.center)에 놓이고 글자가 오브젝트 위(UnitVisualSorting.Population)에 그려진다 — 그 아래에 건설물을 세우면 글자가 건설물을 덮는다.
 	// 라벨이 차지하는 대략의 반폭·반높이(월드 단위, 글자 크기 48 × 0.11 기준으로 넉넉하게)이고, 이 직사각형에 닿는 칸은 현장 영역에서 뺀다.
 	public const float RoomLabelHalfWidth = 1f;
 	public const float RoomLabelHalfHeight = 0.4f;

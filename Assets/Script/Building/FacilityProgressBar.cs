@@ -40,10 +40,10 @@ public sealed class FacilityProgressBar
 		if (_root == null)
 		{
 			_root = new GameObject(_name);
-			_bg = MakeRenderer("Bg", 60);
-			_fill = MakeRenderer("Fill", 61);
-			_bg2 = MakeRenderer("Bg2", 60);
-			_fill2 = MakeRenderer("Fill2", 61);
+			_bg = MakeRenderer("Bg", UnitVisualSorting.FacilityProgress);
+			_fill = MakeRenderer("Fill", UnitVisualSorting.FacilityProgress + 1);
+			_bg2 = MakeRenderer("Bg2", UnitVisualSorting.FacilityProgress);
+			_fill2 = MakeRenderer("Fill2", UnitVisualSorting.FacilityProgress + 1);
 		}
 		if (!_root.activeSelf) _root.SetActive(true);
 

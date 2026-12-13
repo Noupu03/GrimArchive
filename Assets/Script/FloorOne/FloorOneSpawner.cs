@@ -67,7 +67,7 @@ public static class FloorOneSpawner
 		var bsr = body.AddComponent<SpriteRenderer>();
 		bsr.sprite = _placeholderSprite;
 		bsr.color = new Color(0.55f, 0.8f, 0.95f, 1f);
-		bsr.sortingOrder = 10;
+		bsr.sortingOrder = UnitVisualSorting.Body;
 	}
 
 	// 왕의 일반 소환 — 왕 곁 가장 가까운 빈 칸(같은 방), 정원 제외, 존속 시간 뒤 시체 없이 사라진다.

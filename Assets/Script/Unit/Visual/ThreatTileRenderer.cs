@@ -129,7 +129,7 @@ public class ThreatTileRenderer
 		go.transform.SetParent(tv.root);
 
 		SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
-		sr.sortingOrder = 999;
+		sr.sortingOrder = UnitVisualSorting.Threat;
 
 		tv.cellSprites.Add(sr);
 		return sr;

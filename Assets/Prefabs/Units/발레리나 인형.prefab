@@ -80,7 +80,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 98
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -109,23 +109,23 @@ MonoBehaviour:
   - direction: 0
     offset: {x: 0, y: 0.7}
     targetAngle: 90
-    sortingOrder: 8
+    sortingOrder: 98
   - direction: 7
     offset: {x: -0.32, y: 0.32}
     targetAngle: 135
-    sortingOrder: 8
+    sortingOrder: 98
   - direction: 6
     offset: {x: -0.15, y: 0.35}
     targetAngle: 180
-    sortingOrder: 11
+    sortingOrder: 102
   - direction: 5
     offset: {x: -0.2, y: -0.42}
     targetAngle: -135
-    sortingOrder: 11
+    sortingOrder: 102
   - direction: 4
     offset: {x: 0, y: 0.25}
     targetAngle: -90
-    sortingOrder: 11
+    sortingOrder: 102
 --- !u!1 &6251535048235112112
 GameObject:
   m_ObjectHideFlags: 0
@@ -410,6 +410,7 @@ GameObject:
   - component: {fileID: 5621555125375989673}
   - component: {fileID: 6969175256976370796}
   - component: {fileID: 136119336904674042}
+  - component: {fileID: 4295878637906487772}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -480,7 +481,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 10
+  m_SortingOrder: 100
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -522,3 +523,16 @@ MonoBehaviour:
   m_labelHash: 0
   m_SpriteKey: 0
   m_SpriteHash: 0
+--- !u!210 &4295878637906487772
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6826508748770523108}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 100
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0

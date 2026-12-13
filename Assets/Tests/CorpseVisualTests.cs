@@ -43,6 +43,22 @@ public class CorpseVisualTests
 	}
 
 	[Test]
+	public void WorldBands_AreStrictlyOrdered()
+	{
+		int[] bands = {
+			UnitVisualSorting.Floor, UnitVisualSorting.Building, UnitVisualSorting.BlockBreaking,
+			UnitVisualSorting.GroundShadow, UnitVisualSorting.GroundBlood, UnitVisualSorting.Corpse,
+			UnitVisualSorting.Selection, UnitVisualSorting.BackWeapon, UnitVisualSorting.Body,
+			UnitVisualSorting.FrontWeapon, UnitVisualSorting.AirborneBlood, UnitVisualSorting.Projectile,
+			UnitVisualSorting.Placement, UnitVisualSorting.Threat, UnitVisualSorting.Health,
+			UnitVisualSorting.Health + 1, UnitVisualSorting.Speech, UnitVisualSorting.SpeechBorder,
+			UnitVisualSorting.SpeechText, UnitVisualSorting.Crown, UnitVisualSorting.TextOutline,
+			UnitVisualSorting.Text, UnitVisualSorting.Fog
+		};
+		for (int i = 1; i < bands.Length; i++) Assert.Less(bands[i - 1], bands[i]);
+	}
+
+	[Test]
 	public void SameTile_NoShift()
 	{
 		Assert.AreEqual(Vector3.zero, CorpseVisualMath.TileShift(new Vector2Int(7, 4), new Vector3Int(7, 4, 1)));

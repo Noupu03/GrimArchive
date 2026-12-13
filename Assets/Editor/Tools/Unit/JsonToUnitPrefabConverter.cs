@@ -64,7 +64,6 @@ public static class JsonToUnitPrefabConverter
     private class JsonVisualData
     {
         public string          spriteLibrary;
-        public string          animatorController;
         public JsonWeaponData  weapon;
         public JsonEffectsData effects;
     }
@@ -236,7 +235,8 @@ public static class JsonToUnitPrefabConverter
             GameObject visual = new GameObject("Visual");
             visual.transform.SetParent(root.transform);
             visual.transform.localPosition = Vector3.zero;
-            visual.AddComponent<SpriteRenderer>().sortingOrder = 10;
+            visual.AddComponent<SpriteRenderer>().sortingOrder = UnitVisualSorting.Body;
+            visual.AddComponent<UnityEngine.Rendering.SortingGroup>().sortingOrder = UnitVisualSorting.Body;
 
 #if UNITY_2022_2_OR_NEWER
             if (!string.IsNullOrEmpty(u.visual?.spriteLibrary))
@@ -255,7 +255,9 @@ public static class JsonToUnitPrefabConverter
                 GameObject socket = new GameObject("WeaponSocket");
                 socket.transform.SetParent(visual.transform);
                 socket.transform.localPosition = Vector3.zero;
-                socket.AddComponent<SpriteRenderer>().sprite = FindAssetByName<Sprite>(u.visual.weapon.sprite);
+                var weaponRenderer = socket.AddComponent<SpriteRenderer>();
+                weaponRenderer.sprite = FindAssetByName<Sprite>(u.visual.weapon.sprite);
+                weaponRenderer.sortingOrder = UnitVisualSorting.BackWeapon;
 
                 var attachment = socket.AddComponent<WeaponAttachment>();
                 var so = new SerializedObject(attachment);

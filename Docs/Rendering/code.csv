@@ -1,0 +1,132 @@
+﻿파일,행,확인 위치 (주석 포함)
+Assets/Script/Building/BuildingGroundShadow.cs,44,_shadow.sortingLayerID = _building.sortingLayerID;
+Assets/Script/Building/BuildingGroundShadow.cs,45,_shadow.sortingOrder = _building.sortingOrder - 1;
+Assets/Script/Building/BuildingManager.cs,2492,sr.sortingOrder = 6;
+Assets/Script/Building/FacilityProgressBar.cs,18,sr.sortingOrder = order;
+Assets/Script/Building/FacilityProgressBar.cs,43,"_bg = MakeRenderer(""Bg"", 60);"
+Assets/Script/Building/FacilityProgressBar.cs,44,"_fill = MakeRenderer(""Fill"", 61);"
+Assets/Script/Building/FacilityProgressBar.cs,45,"_bg2 = MakeRenderer(""Bg2"", 60);"
+Assets/Script/Building/FacilityProgressBar.cs,46,"_fill2 = MakeRenderer(""Fill2"", 61);"
+Assets/Script/Building/FrontZoneRenderer.cs,33,"sr.sortingOrder = 4; // 시설(6) 아래, 바닥 위"
+Assets/Script/FloorOne/FloorOneSpawner.cs,70,bsr.sortingOrder = 10;
+Assets/Script/Map/ObjectProgressBarVisual.cs,44,"_bg = CreateBarSprite(""ProgressBarBg"", new Color(0f, 0f, 0f, 0.6f), 29, GetSharedSprite(centerPivot: true));"
+Assets/Script/Map/ObjectProgressBarVisual.cs,45,"_fill = CreateBarSprite(""ProgressBarFill"", new Color(1f, 0.85f, 0.1f, 0.95f), 30, GetSharedSprite(centerPivot: false));"
+Assets/Script/Map/ObjectProgressBarVisual.cs,61,"private SpriteRenderer CreateBarSprite(string name, Color color, int sortingOrder, Sprite sprite)"
+Assets/Script/Map/ObjectProgressBarVisual.cs,68,sr.sortingOrder = sortingOrder;
+Assets/Script/Occupation/BaseGateBlueprint.cs,8,"private const int OutlineOrder = 3;     // 바닥 장식 — 방 윤곽선(1) 위, 오브젝트(5) 아래 (BaseSiteVisual 청사진과 같다)"
+Assets/Script/Occupation/BaseGateBlueprint.cs,9,private const int FillOrder = 4;
+Assets/Script/Occupation/BaseGateBlueprint.cs,44,"var outline = CreateChild(cell.transform, ""Outline"", OutlineOrder, BaseSiteVisual.GetBlueprintSprite(0), Vector3.zero);"
+Assets/Script/Occupation/BaseGateBlueprint.cs,47,"var fill = CreateChild(cell.transform, ""Fill"", FillOrder, BaseSiteVisual.GetFillSprite(), new Vector3(0f, -0.5f, 0f));"
+Assets/Script/Occupation/BaseGateBlueprint.cs,54,"private static SpriteRenderer CreateChild(Transform parent, string childName, int sortingOrder, Sprite sprite, Vector3 localPosition)"
+Assets/Script/Occupation/BaseGateBlueprint.cs,61,sr.sortingOrder = sortingOrder;
+Assets/Script/Occupation/BaseSiteVisual.cs,10,"private const int BlueprintOrder = 3;   // 바닥 장식 — 방 윤곽선(1) 위, 오브젝트(5) 아래"
+Assets/Script/Occupation/BaseSiteVisual.cs,11,private const int FillOrder = 4;
+Assets/Script/Occupation/BaseSiteVisual.cs,12,private const int StructureOrder = 5;   // 유닛(10)보다 아래라 일꾼이 건설물 앞을 지나도 가리지 않는다
+Assets/Script/Occupation/BaseSiteVisual.cs,13,private const int DustOrder = 9;        // 일꾼 발치 먼지는 유닛 스프라이트 바로 아래
+Assets/Script/Occupation/BaseSiteVisual.cs,14,private const int SparkOrder = 12;      // 망치 불꽃은 항상 보이게
+Assets/Script/Occupation/BaseSiteVisual.cs,80,"_blueprint = CreateChild(""Blueprint"", BlueprintOrder, GetBlueprintSprite(layout.Radius), Vector3.zero);"
+Assets/Script/Occupation/BaseSiteVisual.cs,83,"_fill = CreateChild(""BlueprintFill"", FillOrder, GetFillSprite(), new Vector3(0f, -size / 2f, 0f));"
+Assets/Script/Occupation/BaseSiteVisual.cs,87,"_structure = CreateChild(""Structure"", StructureOrder, null, new Vector3(0f, StructureBaseY(_structureScale), 0f));"
+Assets/Script/Occupation/BaseSiteVisual.cs,95,"private SpriteRenderer CreateChild(string childName, int sortingOrder, Sprite sprite, Vector3 localPosition)"
+Assets/Script/Occupation/BaseSiteVisual.cs,102,sr.sortingOrder = sortingOrder;
+Assets/Script/Occupation/BaseSiteVisual.cs,139,"Emit(workerWorld + new Vector3(Random.Range(-0.15f, 0.15f), -0.25f, 0f), velocity, DustColor, Random.Range(0.5f, 0.85f), 0.14f, 0.34f, DustOrder);"
+Assets/Script/Occupation/BaseSiteVisual.cs,155,"Emit(origin + new Vector3(Random.Range(-spread, spread), Random.Range(-spread, spread), 0f) * _structureScale, velocity, spark, Random.Range(0.25f, 0.45f), 0.16f, 0.03f, SparkOrder);"
+Assets/Script/Occupation/BaseSiteVisual.cs,159,"private void Emit(Vector3 position, Vector3 velocity, Color color, float life, float startScale, float endScale, int sortingOrder)"
+Assets/Script/Occupation/BaseSiteVisual.cs,181,p.Renderer.sortingOrder = sortingOrder;
+Assets/Script/Occupation/CoreActivationVfx.cs,34,"public static void Play(Transform parent, Vector3 centerWorld, Rect roomWorldRect, Color tint, int sortingLayerId, int sortingOrder)"
+Assets/Script/Occupation/CoreActivationVfx.cs,39,"go.AddComponent<CoreActivationVfx>().Init(roomWorldRect, tint, sortingLayerId, sortingOrder);"
+Assets/Script/Occupation/CoreActivationVfx.cs,42,"private void Init(Rect roomWorldRect, Color tint, int sortingLayerId, int sortingOrder)"
+Assets/Script/Occupation/CoreActivationVfx.cs,71,sr.sortingLayerID = sortingLayerId;
+Assets/Script/Occupation/CoreActivationVfx.cs,72,sr.sortingOrder = sortingOrder;
+Assets/Script/Occupation/CoreSystem.cs,441,"sr != null ? sr.sortingLayerID : 0, (sr != null ? sr.sortingOrder : 5) + 1);"
+Assets/Script/Randering/MapRandering.cs,331,renderer.sortingOrder = f;
+Assets/Script/Randering/MapRandering.cs,409,private const int StairOverlaySortingOrder = 5; // GameSession.SpawnObject의 오브젝트 오버레이와 동일한 관례
+Assets/Script/Randering/MapRandering.cs,430,iconSr.sortingOrder = StairOverlaySortingOrder;
+Assets/Script/Randering/MapRandering.cs,468,sr.sortingOrder = StairOverlaySortingOrder;
+Assets/Script/Randering/MapRandering.cs,984,"private const int RoomOutlineSortingOrder = 1; // 타일맵(0) 위, 계단 아이콘(5) 아래"
+Assets/Script/Randering/MapRandering.cs,1026,lr.sortingOrder = RoomOutlineSortingOrder;
+Assets/Script/UI/SceneTransitionFade.cs,35,canvas.sortingOrder = 10000; // 전환 중엔 항상 최상단에 그려져야 한다
+Assets/Script/Unit/Session/FloatingTextPool.cs,107,"entry.WhiteOutline = CreateText(""WhiteOutline"", _whiteMaterial, 9997, entry.Root.transform);"
+Assets/Script/Unit/Session/FloatingTextPool.cs,108,"entry.Front = CreateText(""Front"", _frontMaterial, 9998, entry.Root.transform);"
+Assets/Script/Unit/Session/FloatingTextPool.cs,113,"private TextMeshPro CreateText(string objectName, Material material, int sortingOrder, Transform parent)"
+Assets/Script/Unit/Session/FloatingTextPool.cs,129,text.GetComponent<MeshRenderer>().sortingOrder = sortingOrder;
+Assets/Script/Unit/Session/FogOfWarSystem.cs,37,private const int FogSortingOrder = 1000;
+Assets/Script/Unit/Session/FogOfWarSystem.cs,227,backingRenderer.sortingOrder = FogSortingOrder;
+Assets/Script/Unit/Session/FogOfWarSystem.cs,236,patternRenderer.sortingOrder = FogSortingOrder + 1;
+Assets/Script/Unit/Session/GameSession.cs,852,"mr.sortingOrder = 50; // 바닥/오브젝트(5)보다 위, 위협타일 셀(999)보다는 아래"
+Assets/Script/Unit/Session/GameSession.cs,1401,sr.sortingOrder = isCorpse ? CorpseVisualMath.CorpseSortingBase : 5;
+Assets/Script/Unit/Session/GameSession.cs,1460,segmentSr.sortingOrder = 5;
+Assets/Script/Unit/Session/GameSession.cs,1479,leafSr.sortingOrder = 5;
+Assets/Script/Unit/Session/PlacementGhost.cs,14,private readonly int _sortingOrder;
+Assets/Script/Unit/Session/PlacementGhost.cs,18,"public PlacementGhost(string name, int sortingOrder = 10)"
+Assets/Script/Unit/Session/PlacementGhost.cs,21,_sortingOrder = sortingOrder;
+Assets/Script/Unit/Session/PlacementGhost.cs,33,_renderer.sortingOrder = _sortingOrder;
+Assets/Script/Unit/Session/PlacementGhost.cs,84,sr.sortingOrder = _sortingOrder;
+Assets/Script/Unit/Skills/SkillAction_Projectile.cs,120,sr.sortingOrder = 15;
+Assets/Script/Unit/Visual/BloodVfxSorting.cs,26,if (renderer != null) renderer.sortingOrder = UnitVisualSorting.GroundBlood;
+Assets/Script/Unit/Visual/BloodVfxSorting.cs,30,if (renderer != null) renderer.sortingOrder = UnitVisualSorting.AirborneBlood;
+Assets/Script/Unit/Visual/CorpseVisualMath.cs,9,public const int CorpseSortingBase = UnitVisualSorting.Corpse;
+Assets/Script/Unit/Visual/CorpseVisualMath.cs,12,"public static int RemapSortingOrder(int order, int lowestVisibleOrder)"
+Assets/Script/Unit/Visual/PropagationDebugVisualizer.cs,158,sr.sortingOrder = 998;
+Assets/Script/Unit/Visual/ThreatTileRenderer.cs,132,sr.sortingOrder = 999;
+Assets/Script/Unit/Visual/UnitGenerate.cs,36,private const int   SelectionMarkerSortingOrder = 9;    // 캐릭터(보통 100)보다 아래(발밑에 깔림)
+Assets/Script/Unit/Visual/UnitGenerate.cs,225,sr.sortingOrder = 100;
+Assets/Script/Unit/Visual/UnitGenerate.cs,490,if (r.enabled && r.sprite != null && r.sortingOrder < lowest) lowest = r.sortingOrder;
+Assets/Script/Unit/Visual/UnitGenerate.cs,492,"if (r.enabled && r.sprite != null) r.sortingOrder = CorpseVisualMath.RemapSortingOrder(r.sortingOrder, lowest);"
+Assets/Script/Unit/Visual/UnitGenerate.cs,799,sr.sortingOrder = SelectionMarkerSortingOrder;
+Assets/Script/Unit/Visual/UnitGroundShadow.cs,8,public const int SortingOrder = 7;
+Assets/Script/Unit/Visual/UnitGroundShadow.cs,35,renderer.sortingLayerID = 0;
+Assets/Script/Unit/Visual/UnitGroundShadow.cs,36,renderer.sortingOrder = SortingOrder;
+Assets/Script/Unit/Visual/UnitSpeechBubble.cs,7,"const int BgSortingOrder = 121;    // 체력바(101)보다 위, 위협타일(999)·안개(1000~)보다 아래"
+Assets/Script/Unit/Visual/UnitSpeechBubble.cs,8,const int TextSortingOrder = 122;
+Assets/Script/Unit/Visual/UnitSpeechBubble.cs,14,const int CrownSortingOrder = 123; // 배경(121)·글자(122)보다 위
+Assets/Script/Unit/Visual/UnitSpeechBubble.cs,60,_bg.sortingOrder = BgSortingOrder;
+Assets/Script/Unit/Visual/UnitSpeechBubble.cs,70,_textRenderer.sortingOrder = TextSortingOrder;
+Assets/Script/Unit/Visual/UnitSpeechBubble.cs,79,_border[i].sortingOrder = BgSortingOrder;
+Assets/Script/Unit/Visual/UnitSpeechBubble.cs,86,_crown.sortingOrder = CrownSortingOrder;
+Assets/Script/Unit/Visual/UnitVisual.cs,41,"_visionRangeLine = CreateRangeLine(""VisionRangeLine"", visionColor, VisionLineWidth, 8);"
+Assets/Script/Unit/Visual/UnitVisual.cs,42,"_perceptionRangeLine = CreateRangeLine(""PerceptionRangeLine"", perceptionColor, PerceptionLineWidth, 10);"
+Assets/Script/Unit/Visual/UnitVisual.cs,43,"_circularPerceptionLine = CreateRangeLine(""CircularPerceptionLine"", circularColor, CircularLineWidth, 9);"
+Assets/Script/Unit/Visual/UnitVisual.cs,50,"private const int StatusLabelSortingOrder = 20; // 시야/인지선(8~10)보다 위, 선택 마커보다도 위"
+Assets/Script/Unit/Visual/UnitVisual.cs,91,mr.sortingOrder = StatusLabelSortingOrder;
+Assets/Script/Unit/Visual/UnitVisual.cs,110,"// sortingOrder를 ""대상 스프라이트+10""으로 매겨 너무 낮으면 쉽게 역전됨)."
+Assets/Script/Unit/Visual/UnitVisual.cs,111,private const int HealthBarSortingOrder = 101;
+Assets/Script/Unit/Visual/UnitVisual.cs,209,sr.sortingOrder = HealthBarSortingOrder;
+Assets/Script/Unit/Visual/UnitVisual.cs,227,private const int BelowLabelSortingOrder = 20;
+Assets/Script/Unit/Visual/UnitVisual.cs,263,mr.sortingOrder = BelowLabelSortingOrder;
+Assets/Script/Unit/Visual/UnitVisual.cs,289,"private LineRenderer CreateRangeLine(string name, Color color, float width, int sortingOrder)"
+Assets/Script/Unit/Visual/UnitVisual.cs,301,line.sortingOrder = sortingOrder;
+Assets/Script/Unit/Visual/UnitVisual.cs,371,private const int CommandPathSortingOrder = 12;
+Assets/Script/Unit/Visual/UnitVisual.cs,372,private const int CommandDestMarkerSortingOrder = 13;
+Assets/Script/Unit/Visual/UnitVisual.cs,373,private const int HoverMarkerSortingOrder = 14;
+Assets/Script/Unit/Visual/UnitVisual.cs,431,"_commandPathLine = CreateWorldLine(""CommandPathLine"", CommandPathColor, CommandPathLineWidth, CommandPathSortingOrder);"
+Assets/Script/Unit/Visual/UnitVisual.cs,432,"_commandDestMarker = CreateWorldLine(""CommandDestMarker"", CommandDestColor, CommandPathLineWidth, CommandDestMarkerSortingOrder);"
+Assets/Script/Unit/Visual/UnitVisual.cs,434,"_hoverMarker = CreateWorldLine(""HoverMarker"", HoverMarkerColor, CommandPathLineWidth, HoverMarkerSortingOrder);"
+Assets/Script/Unit/Visual/UnitVisual.cs,438,"private LineRenderer CreateWorldLine(string name, Color color, float width, int sortingOrder)"
+Assets/Script/Unit/Visual/UnitVisual.cs,450,line.sortingOrder = sortingOrder;
+Assets/Script/Unit/Visual/UnitVisualSorting.cs,3,public static class UnitVisualSorting
+Assets/Script/Unit/Visual/VFXManager.cs,172,"// 스프라이트(sortingOrder=5)에 가려 안 보이므로, 대상과 같은 정렬 레이어에 그보다 위로 맞춘다."
+Assets/Script/Unit/Visual/VFXManager.cs,183,if (targetSr != null) psr.sortingLayerID = targetSr.sortingLayerID;
+Assets/Script/Unit/Visual/VFXManager.cs,184,psr.sortingOrder = (targetSr != null ? targetSr.sortingOrder : 5) + 10;
+Assets/Script/Unit/Visual/WeaponAttachment.cs,20,public int sortingOrder = 10;
+Assets/Script/Unit/Visual/WeaponAttachment.cs,31,"new DirectionalPose { direction = Dir.UP,        offset = new Vector2(0f,     0.7f),  targetAngle = 90f,   sortingOrder = 8  },"
+Assets/Script/Unit/Visual/WeaponAttachment.cs,32,"new DirectionalPose { direction = Dir.UP_LEFT,   offset = new Vector2(-0.32f, 0.32f), targetAngle = 135f,  sortingOrder = 8  },"
+Assets/Script/Unit/Visual/WeaponAttachment.cs,33,"new DirectionalPose { direction = Dir.LEFT,      offset = new Vector2(-0.15f,  0.35f),  targetAngle = 180f,  sortingOrder = 11 },"
+Assets/Script/Unit/Visual/WeaponAttachment.cs,34,"new DirectionalPose { direction = Dir.DOWN_LEFT, offset = new Vector2(-0.2f, -0.42f),targetAngle = -135f, sortingOrder = 11 },"
+Assets/Script/Unit/Visual/WeaponAttachment.cs,35,"new DirectionalPose { direction = Dir.DOWN,      offset = new Vector2(0f,    0.25f),  targetAngle = -90f,  sortingOrder = 11 },"
+Assets/Script/Unit/Visual/WeaponAttachment.cs,68,_sr.sortingOrder = pose.sortingOrder;
+Assets/Editor/Disposable/Unit/BossGolemHandSetupTool.cs,72,go.AddComponent<SpriteRenderer>().sortingOrder = 11; // 몸통(10)보다 위에 그려지도록
+Assets/Editor/Disposable/VFX/BloodVfxSortingSetup.cs,24,ParticleSystemRenderer[] airborne = renderers.Where(r => r.sortingOrder >= 100).ToArray();
+Assets/Editor/Disposable/VFX/BloodVfxSortingSetup.cs,32,"+ $""{renderers.Count(r => r.sortingOrder == UnitVisualSorting.AirborneBlood)} airborne."");"
+Assets/Editor/Disposable/VFX/ProjectileSetupTool.cs,84,if (sr.sortingOrder < 15)
+Assets/Editor/Disposable/VFX/ProjectileSetupTool.cs,86,sr.sortingOrder = 15;
+Assets/Editor/Disposable/VFX/ProjectileSetupTool.cs,88,"Debug.Log(""[투사체 세팅] SpriteRenderer SortingOrder 15로 변경됨."");"
+Assets/Editor/Tools/UI/UIPrefabReskinTool.cs,216,frame.SetSiblingIndex(bg != null ? bg.GetSiblingIndex() + 1 : 0);
+Assets/Editor/Tools/Unit/JsonToUnitPrefabConverter.cs,238,visual.AddComponent<SpriteRenderer>().sortingOrder = 10;
+Assets/Tests/CorpseVisualTests.cs,16,"Assert.AreEqual(CorpseVisualMath.CorpseSortingBase, CorpseVisualMath.RemapSortingOrder(100, 100));"
+Assets/Tests/CorpseVisualTests.cs,23,"int body = CorpseVisualMath.RemapSortingOrder(100, 100);"
+Assets/Tests/CorpseVisualTests.cs,24,"int front = CorpseVisualMath.RemapSortingOrder(101, 100);"
+Assets/Tests/CorpseVisualTests.cs,25,"int back = CorpseVisualMath.RemapSortingOrder(99, 99);"
+Assets/Tests/CorpseVisualTests.cs,34,"Assert.Less(CorpseVisualMath.RemapSortingOrder(100, 100), 100);"
+Assets/Tests/CorpseVisualTests.cs,40,"Assert.Less(UnitVisualSorting.GroundBlood, CorpseVisualMath.CorpseSortingBase);"
+Assets/Tests/CorpseVisualTests.cs,42,"Assert.Greater(UnitVisualSorting.AirborneBlood, 100);"

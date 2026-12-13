@@ -80,7 +80,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 98
   m_MaskInteraction: 0
   m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -109,23 +109,23 @@ MonoBehaviour:
   - direction: 0
     offset: {x: 0, y: 0.7}
     targetAngle: 90
-    sortingOrder: 8
+    sortingOrder: 98
   - direction: 7
     offset: {x: -0.32, y: 0.32}
     targetAngle: 135
-    sortingOrder: 8
+    sortingOrder: 98
   - direction: 6
     offset: {x: -0.15, y: 0.35}
     targetAngle: 180
-    sortingOrder: 11
+    sortingOrder: 102
   - direction: 5
     offset: {x: -0.2, y: -0.42}
     targetAngle: -135
-    sortingOrder: 11
+    sortingOrder: 102
   - direction: 4
     offset: {x: 0, y: 0.25}
     targetAngle: -90
-    sortingOrder: 11
+    sortingOrder: 102
 --- !u!1 &4182488941372059003
 GameObject:
   m_ObjectHideFlags: 0
@@ -277,70 +277,87 @@ MonoBehaviour:
     skillName: 
     clip: {fileID: 7400000, guid: b7714640af7ba2240946c36366904b77, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 1
     skillName: 
     clip: {fileID: 7400000, guid: 0446fb5460a9ec34aa4ce11bf6017753, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 3
     skillName: 
     clip: {fileID: 7400000, guid: 9438840d1b6a95643a39533da8b4e844, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 4
     skillName: 
     clip: {fileID: 7400000, guid: 9438840d1b6a95643a39533da8b4e844, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 5
     skillName: 
     clip: {fileID: 7400000, guid: 4e8edd22ecb04254d8ee0ce5fe86d0e8, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 6
     skillName: 
     clip: {fileID: 7400000, guid: d9ea08c85cc9bc34e94f48c3bfb7a049, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 7
     skillName: 
     clip: {fileID: 7400000, guid: d9ea08c85cc9bc34e94f48c3bfb7a049, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 16
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 8
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 11
     skillName: 
     clip: {fileID: 7400000, guid: f89a1c5dd04a3644f879b3a19d72fb4f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 9
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 10
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 12
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 13
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 14
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 15
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 2
     skillName: "\uCE58\uC720"
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 7400000, guid: 14309ba3c4962f24fbc9661726f70610, type: 2}
+    readyVariants: []
   fadeSeconds: 0.1
   mirrorRoot: {fileID: 0}
 --- !u!1 &4513022440805841478
@@ -356,6 +373,7 @@ GameObject:
   - component: {fileID: 1863798163696214685}
   - component: {fileID: 1462582313674343389}
   - component: {fileID: 7160016743312225908}
+  - component: {fileID: 2655589757692325768}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -490,3 +508,16 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!210 &2655589757692325768
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4513022440805841478}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 100
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0

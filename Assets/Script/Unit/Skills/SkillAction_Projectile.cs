@@ -117,7 +117,7 @@ public class SkillAction_Projectile : SkillAction
         var sr = _fallbackPrefab.AddComponent<SpriteRenderer>();
         sr.sprite = CreateFallbackSprite();
         sr.color = Color.yellow;
-        sr.sortingOrder = 15;
+        sr.sortingOrder = UnitVisualSorting.Projectile;
         _fallbackPrefab.AddComponent<Projectile>();
         UnityEngine.Object.DontDestroyOnLoad(_fallbackPrefab);
         _fallbackPrefab.SetActive(false);

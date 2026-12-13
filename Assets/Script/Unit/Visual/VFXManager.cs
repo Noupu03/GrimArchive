@@ -168,21 +168,9 @@ public class VFXManager
             instance.transform.localScale = ToLocalScale(prefab.transform.localScale, parent);
         }
 
-        // 정렬 순서 — 프리팹 기본값(Sorting Layer "Default"/Order 0)이면 같은 자리의 문/코어
-        // 스프라이트(sortingOrder=5)에 가려 안 보이므로, 대상과 같은 정렬 레이어에 그보다 위로 맞춘다.
-        var psr = instance.GetComponent<ParticleSystemRenderer>();
-        if (psr != null)
-        {
-            SpriteRenderer targetSr = targetVisual != null ? targetVisual.GetComponent<SpriteRenderer>() : null;
-            // 문 묶음은 루트에 스프라이트가 없고 짝(DoorLeafVisual)마다 자식으로 있다 — 첫 짝을 정렬 기준으로 쓴다.
-            if (targetSr == null && targetVisual != null)
-            {
-                var leaf = targetVisual.GetComponentInChildren<DoorLeafVisual>();
-                if (leaf != null) targetSr = leaf.Renderer;
-            }
-            if (targetSr != null) psr.sortingLayerID = targetSr.sortingLayerID;
-            psr.sortingOrder = (targetSr != null ? targetSr.sortingOrder : 5) + 10;
-        }
+        // Keep the channel effect above the structure but below actors, even for split doors.
+        foreach (var renderer in instance.GetComponentsInChildren<ParticleSystemRenderer>(true))
+            renderer.sortingOrder = UnitVisualSorting.BlockBreaking;
 
         var ps = instance.GetComponent<ParticleSystem>();
         if (ps != null) ps.Play();

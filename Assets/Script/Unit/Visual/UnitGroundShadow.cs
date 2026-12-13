@@ -3,9 +3,9 @@ using UnityEngine;
 // 유닛 루트의 발밑에 붙는 타원 그림자. 공유 스프라이트 한 장을 쓰며 Visual 애니메이션과 분리한다.
 public static class UnitGroundShadow
 {
-    // 현재 정렬: 시설 6 < 그림자 7 < 뒤쪽 무기 8 / 선택 링 9 < 몸체 10 또는 100.
-    // 렌더 정렬 배정안은 아직 미적용이므로 현재 프로젝트 값에 맞춘다.
-    public const int SortingOrder = 7;
+    // 그림자는 Visual 정렬 그룹 바깥에서 시설 위, 혈흔 아래에 그린다.
+
+    public const int SortingOrder = UnitVisualSorting.GroundShadow;
     private const int TextureSize = 64;
     private static Sprite _sprite;
 

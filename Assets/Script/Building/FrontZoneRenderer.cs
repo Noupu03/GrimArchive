@@ -30,7 +30,7 @@ public sealed class FrontZoneRenderer
 			go.transform.SetParent(_root.transform, false);
 			var sr = go.AddComponent<SpriteRenderer>();
 			sr.sprite = WorldWhiteSprite.Get();
-			sr.sortingOrder = 4; // 시설(6) 아래, 바닥 위
+			sr.sortingOrder = UnitVisualSorting.FrontZone;
 			_tiles.Add(sr);
 		}
 

@@ -69,9 +69,10 @@ public static class BossGolemHandSetupTool
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent);
-            go.AddComponent<SpriteRenderer>().sortingOrder = 11; // 몸통(10)보다 위에 그려지도록
+            go.AddComponent<SpriteRenderer>();
             hand = go.transform;
         }
+        hand.GetComponent<SpriteRenderer>().sortingOrder = mirrored ? UnitVisualSorting.RightHand : UnitVisualSorting.LeftHand;
         hand.localPosition = restLocalPos;
         hand.localScale = new Vector3(mirrored ? -1f : 1f, 1f, 1f);
         return hand;

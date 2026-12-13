@@ -123,14 +123,14 @@ public class UIManager : MonoRoutine, ICustomPanel
     }
 
 	// 함정 해제 성공/실패 결과 문구용. 유닛이 아니라 임의의 월드 좌표(함정 위치 등)에 띄워야 해서 별도 오버로드로 뒀다.
-	public void ShowFloatingTextAt(Vector3 worldPos, string message, Color color, float duration = 0.5f, float characterSize = 0.049f, bool impact = false)
+	public void ShowFloatingTextAt(Vector3 worldPos, string message, Color color, float duration = 0.5f, float characterSize = 0.049f, bool impact = false, Room sourceRoom = null)
 	{
 		duration = Mathf.Max(0.1f, duration);
 		FloatingTextPool pool = GetFloatingTextPool(impact);
 		Color.RGBToHSV(color, out float hue, out float saturation, out float value);
 		Color fill = Color.HSVToRGB(hue, saturation, Mathf.Clamp(value, 0.68f, 1f));
 		fill.a = color.a;
-		pool.Show(worldPos, FormatDecimalFractions(message), fill, duration, characterSize);
+		pool.Show(worldPos, FormatDecimalFractions(message), fill, duration, characterSize, sourceRoom);
 	}
 
 	private FloatingTextPool GetFloatingTextPool(bool impact)
@@ -168,12 +168,17 @@ public class UIManager : MonoRoutine, ICustomPanel
 	public void ShowUnitCombatText(Unit unit, string message, Color color, bool defense)
 	{
 		if (unit == null) return;
+		var grid = unit.Session?.roomGrid;
+		var cell = new Vector3Int(unit.position.x, unit.position.y, unit.currentFloor);
+		Room room = null;
+		grid?.TryGetValue(cell, out room);
+		if (room != null && !room.FogRevealed) return;
 		Vector3 pos = VFXManager.GetWorldPos(unit);
 		pos.y += defense ? 0.75f : 0.48f;
 		int lane = _combatTextLane++ % 3;
 		pos.x += (lane - 1) * 0.12f;
 		pos.y += lane * (defense ? 0.1f : 0.07f);
-		ShowFloatingTextAt(pos, message, color, 0.85f, defense ? 0.036f : 0.046f, true);
+		ShowFloatingTextAt(pos, message, color, 0.85f, defense ? 0.036f : 0.046f, true, room);
 	}
 
 }

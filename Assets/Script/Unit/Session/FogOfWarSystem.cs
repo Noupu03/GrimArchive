@@ -34,7 +34,7 @@ public class FogOfWarSystem
 	private Material _fogMaterial;
     private const float FogFadeOutSeconds = 0.6f;
     // 위협타일(ThreatTileRenderer)보다 확실히 위여야 유닛/오브젝트/라벨이 안개 아래로 실제로 안 보인다. 배경+무늬 2겹이라 배경=이 값, 무늬=+1.
-    private const int FogSortingOrder = 1000;
+    private const int FogSortingOrder = UnitVisualSorting.Fog;
     // obj/fog.png 단독으로는 줄무늬 틈으로 안이 비쳐서, 뒤에 불투명에 가까운 단색 배경을 깔고 위에 무늬를 얹는 2겹 구조로 바꿨다.
     private static readonly Color FogBackingColor = new Color(0.05f, 0.05f, 0.08f, 0.95f);
 

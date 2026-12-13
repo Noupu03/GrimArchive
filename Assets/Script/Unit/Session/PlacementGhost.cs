@@ -15,7 +15,7 @@ public class PlacementGhost
     private GameObject _go;
     private SpriteRenderer _renderer;
 
-    public PlacementGhost(string name, int sortingOrder = 10)
+    public PlacementGhost(string name, int sortingOrder = UnitVisualSorting.Placement)
     {
         _name = name;
         _sortingOrder = sortingOrder;

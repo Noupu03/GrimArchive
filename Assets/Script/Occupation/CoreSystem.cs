@@ -438,7 +438,7 @@ public class CoreSystem
 
 		var sr = visual != null ? visual.GetComponent<SpriteRenderer>() : null;
 		CoreActivationVfx.Play(Session.GetFloorCategoryGroup(room.Floor, "Objects"), center, roomRect, ActivatedTint,
-			sr != null ? sr.sortingLayerID : 0, (sr != null ? sr.sortingOrder : 5) + 1);
+			sr != null ? sr.sortingLayerID : 0, UnitVisualSorting.CoreActivation);
 	}
 
 	private void ApplyTint(InteractableObject core)

@@ -849,7 +849,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         tm.color = DefaultRoomPopulationLabelColor;
 
         MeshRenderer mr = go.GetComponent<MeshRenderer>();
-        mr.sortingOrder = 50; // 바닥/오브젝트(5)보다 위, 위협타일 셀(999)보다는 아래
+        mr.sortingOrder = UnitVisualSorting.Population;
 
         return tm;
     }
@@ -1398,7 +1398,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
         if (sr != null)
         {
             sr.sprite = sprite;
-            sr.sortingOrder = isCorpse ? CorpseVisualMath.CorpseSortingBase : 5;
+            sr.sortingOrder = isCorpse ? CorpseVisualMath.CorpseSortingBase : UnitVisualSorting.WorldObject;
             if (isSalvage) sr.color = new Color(0.55f, 1f, 1f, 1f);
             if (isFacilityLoot) sr.color = CarrySystem.SalvageTint; // 통행을 막는 회수물을 일반 전리품과 구분
             if (isDefenseFacility) sr.color = new Color(1f, 0.6f, 0.2f, 1f); // 방어 시설 자리표시자 — 전용 아트가 생기면 교체
@@ -1457,7 +1457,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
 
             var segmentSr = segment.AddComponent<SpriteRenderer>();
             segmentSr.sprite = sprite;
-            segmentSr.sortingOrder = 5;
+            segmentSr.sortingOrder = UnitVisualSorting.WorldObject;
         }
     }
 
@@ -1476,7 +1476,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
 
             var leafSr = leaf.AddComponent<SpriteRenderer>();
             leafSr.sprite = sprite;
-            leafSr.sortingOrder = 5;
+            leafSr.sortingOrder = UnitVisualSorting.WorldObject;
             leaf.AddComponent<ShadowCaster2D>(); // 짝마다 빛을 막는다 — sprite가 바뀌면 SpriteRenderer 프로바이더가 셰이프를 따라 바꾼다
             leaf.AddComponent<DoorLeafVisual>().Renderer = leafSr;
         }

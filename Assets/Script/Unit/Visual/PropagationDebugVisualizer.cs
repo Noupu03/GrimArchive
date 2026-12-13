@@ -155,7 +155,7 @@ public class PropagationDebugVisualizer
 		go.transform.SetParent(_root);
 		SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
 		sr.sprite = GetOrCreateRingSprite();
-		sr.sortingOrder = 998;
+		sr.sortingOrder = UnitVisualSorting.Propagation;
 		return new CircleVisual { Renderer = sr };
 	}
 

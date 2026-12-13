@@ -5,8 +5,8 @@ using UnityEngine;
 // 오브젝트 로직이 없는 순수 비주얼이라 이동·인지에 영향을 주지 않는다. 스프라이트는 BaseSiteVisual의 청사진 자리표시자를 공유한다. 문은 인류 파랑, 목책은 나무색이다.
 public sealed class BaseGateBlueprint : MonoBehaviour
 {
-	private const int OutlineOrder = 3;     // 바닥 장식 — 방 윤곽선(1) 위, 오브젝트(5) 아래 (BaseSiteVisual 청사진과 같다)
-	private const int FillOrder = 4;
+	private const int OutlineOrder = UnitVisualSorting.Blueprint;
+	private const int FillOrder = UnitVisualSorting.BlueprintFill;
 	private const float FinishSeconds = 0.5f;
 
 	private static readonly Color DoorTint = new Color(0.45f, 0.75f, 1f, 1f);

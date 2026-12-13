@@ -17,7 +17,7 @@ public class WeaponAttachment : MonoBehaviour
         // "스프라이트가 시각적으로 향해야 할 각도" (0=오른쪽, 90=위, 반시계 +) — SkillAction.GetRotationForDirection과
         // 동일한 각도 컨벤션. 실제 적용 회전값은 nativeSpriteAngle을 빼서 자동 보정된다.
         [Range(-180f, 180f)] public float targetAngle;
-        public int sortingOrder = 10;
+        public int sortingOrder = UnitVisualSorting.FrontWeapon;
     }
 
     [Header("스프라이트 자체 방향 보정")]
@@ -28,11 +28,11 @@ public class WeaponAttachment : MonoBehaviour
     [SerializeField]
     private DirectionalPose[] poses = new DirectionalPose[]
     {
-        new DirectionalPose { direction = Dir.UP,        offset = new Vector2(0f,     0.7f),  targetAngle = 90f,   sortingOrder = 8  },
-        new DirectionalPose { direction = Dir.UP_LEFT,   offset = new Vector2(-0.32f, 0.32f), targetAngle = 135f,  sortingOrder = 8  },
-        new DirectionalPose { direction = Dir.LEFT,      offset = new Vector2(-0.15f,  0.35f),  targetAngle = 180f,  sortingOrder = 11 },
-        new DirectionalPose { direction = Dir.DOWN_LEFT, offset = new Vector2(-0.2f, -0.42f),targetAngle = -135f, sortingOrder = 11 },
-        new DirectionalPose { direction = Dir.DOWN,      offset = new Vector2(0f,    0.25f),  targetAngle = -90f,  sortingOrder = 11 },
+        new DirectionalPose { direction = Dir.UP,        offset = new Vector2(0f,     0.7f),  targetAngle = 90f,   sortingOrder = UnitVisualSorting.BackWeapon },
+        new DirectionalPose { direction = Dir.UP_LEFT,   offset = new Vector2(-0.32f, 0.32f), targetAngle = 135f,  sortingOrder = UnitVisualSorting.BackWeapon },
+        new DirectionalPose { direction = Dir.LEFT,      offset = new Vector2(-0.15f,  0.35f),  targetAngle = 180f,  sortingOrder = UnitVisualSorting.FrontWeapon },
+        new DirectionalPose { direction = Dir.DOWN_LEFT, offset = new Vector2(-0.2f, -0.42f),targetAngle = -135f, sortingOrder = UnitVisualSorting.FrontWeapon },
+        new DirectionalPose { direction = Dir.DOWN,      offset = new Vector2(0f,    0.25f),  targetAngle = -90f,  sortingOrder = UnitVisualSorting.FrontWeapon },
     };
 
     private SpriteRenderer _sr;

@@ -59,7 +59,7 @@ public sealed class FloatingTextPool : MonoBehaviour
         _sizeScale = _font.faceInfo.pointSize / Mathf.Max(1f, _font.faceInfo.capLine * _font.faceInfo.scale);
     }
 
-    public void Show(Vector3 worldPos, string message, Color color, float duration, float characterSize)
+    public void Show(Vector3 worldPos, string message, Color color, float duration, float characterSize, Room sourceRoom = null)
     {
         if (_font == null) return;
 
@@ -86,6 +86,13 @@ public sealed class FloatingTextPool : MonoBehaviour
                 entry.Front.color = fading;
             }))
             .OnComplete(() => Release(entry));
+
+        // Text can rise above the tile it came from. Keep its original room as the visibility gate.
+        if (sourceRoom != null)
+            entry.Animation.OnUpdate(() =>
+            {
+                if (!sourceRoom.FogRevealed) entry.Root.SetActive(false);
+            });
     }
 
     private Material CreateOutlineMaterial(Color outlineColor, float outlineWidth)
@@ -104,8 +111,8 @@ public sealed class FloatingTextPool : MonoBehaviour
         var entry = new Entry();
         entry.Root = new GameObject("FloatingText");
         entry.Root.transform.SetParent(transform, false);
-        entry.WhiteOutline = CreateText("WhiteOutline", _whiteMaterial, 9997, entry.Root.transform);
-        entry.Front = CreateText("Front", _frontMaterial, 9998, entry.Root.transform);
+        entry.WhiteOutline = CreateText("WhiteOutline", _whiteMaterial, UnitVisualSorting.TextOutline, entry.Root.transform);
+        entry.Front = CreateText("Front", _frontMaterial, UnitVisualSorting.Text, entry.Root.transform);
         _entries.Add(entry);
         return entry;
     }

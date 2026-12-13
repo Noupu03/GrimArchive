@@ -81,11 +81,11 @@ public class ProjectileSetupTool : EditorWindow
             Debug.Log("[투사체 세팅] SpriteRenderer 부착됨.");
         }
         
-        if (sr.sortingOrder < 15)
+        if (sr.sortingOrder != UnitVisualSorting.Projectile)
         {
-            sr.sortingOrder = 15;
+            sr.sortingOrder = UnitVisualSorting.Projectile;
             modified = true;
-            Debug.Log("[투사체 세팅] SpriteRenderer SortingOrder 15로 변경됨.");
+            Debug.Log($"[투사체 세팅] SpriteRenderer SortingOrder {sr.sortingOrder}로 변경됨.");
         }
 
         if (modified)

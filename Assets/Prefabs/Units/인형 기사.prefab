@@ -195,54 +195,67 @@ MonoBehaviour:
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 1
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 3
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 4
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 5
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 6
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 7
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 16
     skillName: 
     clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 8
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 11
     skillName: 
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 2
     skillName: "\uC721\uC911\uD55C \uB0B4\uB9AC\uCC0D\uAE30"
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 2
     skillName: "\uAE09\uC2B5 \uD560\uD034\uAE30"
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   - slot: 2
     skillName: "\uBC1C\uD1B1 \uD6C4\uB824\uCE58\uAE30"
     clip: {fileID: 0}
     executionClip: {fileID: 0}
+    readyVariants: []
   fadeSeconds: 0.1
   mirrorRoot: {fileID: 0}
 --- !u!1 &410000000000000004
@@ -257,6 +270,7 @@ GameObject:
   - component: {fileID: 410000000000000006}
   - component: {fileID: 410000000000000007}
   - component: {fileID: 410000000000000008}
+  - component: {fileID: 9020187611598609606}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -369,6 +383,19 @@ MonoBehaviour:
   m_labelHash: 0.025054464
   m_SpriteKey: 0
   m_SpriteHash: 302825577
+--- !u!210 &9020187611598609606
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 410000000000000004}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 100
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &757065258273014880
 GameObject:
   m_ObjectHideFlags: 0
@@ -448,7 +475,7 @@ LineRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 100
+  m_SortingOrder: 97
   m_MaskInteraction: 0
   m_Positions:
   - {x: 0, y: 0, z: 0}
@@ -590,7 +617,7 @@ LineRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 100
+  m_SortingOrder: 97
   m_MaskInteraction: 0
   m_Positions:
   - {x: 0, y: 0, z: 0}
@@ -732,7 +759,7 @@ LineRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 100
+  m_SortingOrder: 97
   m_MaskInteraction: 0
   m_Positions:
   - {x: 0, y: 0, z: 0}
@@ -878,7 +905,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 101
+  m_SortingOrder: 105
   m_MaskInteraction: 0
   m_Sprite: {fileID: 21300000, guid: eb15531b25166e343a5ee0f43ec2b058, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 0.78431374}
@@ -969,7 +996,7 @@ LineRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 100
+  m_SortingOrder: 97
   m_MaskInteraction: 0
   m_Positions:
   - {x: 0, y: 0, z: 0}

@@ -328,7 +328,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
 
             Tilemap tilemap = tilemapObj.AddComponent<Tilemap>();
             TilemapRenderer renderer = tilemapObj.AddComponent<TilemapRenderer>();
-            renderer.sortingOrder = f;
+            renderer.sortingOrder = UnitVisualSorting.Floor;
             renderer.material = _floorLitMaterial;
 
             floorTilemaps[f] = tilemap;
@@ -406,7 +406,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
     // 타일 위에 겹쳐 그린다. stairTargetFloor가 현재 층보다 크면 내려가는 계단, 작으면 올라가는 계단.
     private const int StairBlockSize = 2; // PlaceStairTiles와 동일한 블록 크기
     private const float StairOverlayWorldSize = 2f; // 2x2 타일 블록 전체를 덮는 크기(비율 유지, 큰 쪽 기준)
-    private const int StairOverlaySortingOrder = 5; // GameSession.SpawnObject의 오브젝트 오버레이와 동일한 관례
+    private const int StairOverlaySortingOrder = UnitVisualSorting.Stair;
 
     void RenderStairOverlays(Transform parent, ref Floor floor, int floorIdx)
     {
@@ -981,7 +981,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
     // 방 하나의 바닥 윤곽선을 LineRenderer(들)로 그리거나 갱신한다. 폐곡선이 여러 개면 그만큼 여러 개
     // 쓰고, 같은 (층, roomId) 키에 이미 만든 게 있으면 재사용, 이번에 불필요한 나머지는 비활성화만
     // 한다(다음 소유권 전환 때 재사용).
-    private const int RoomOutlineSortingOrder = 1; // 타일맵(0) 위, 계단 아이콘(5) 아래
+    private const int RoomOutlineSortingOrder = UnitVisualSorting.RoomOutline;
     private const float RoomOutlineWidth = 0.12f;
 
     private void SetRoomOutline(int floorIdx, int roomId, ref Floor floor, Color color, Transform parent)

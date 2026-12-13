@@ -40,7 +40,6 @@
       },
       "visual": {
         "spriteLibrary": "Char_Knight",
-        "animatorController": "Char",
         "weapon": {
           "sprite": "Weapon_LongSwordA_0",
           "nativeSpriteAngle": 135
@@ -234,7 +233,6 @@
       },
       "visual": {
         "spriteLibrary": "Char_Warrior",
-        "animatorController": "Char",
         "weapon": {
           "sprite": "Weapon_LongSwordA_0",
           "nativeSpriteAngle": 135
@@ -287,7 +285,6 @@
       },
       "visual": {
         "spriteLibrary": "Char_NinjaA",
-        "animatorController": "Char",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -336,7 +333,6 @@
       },
       "visual": {
         "spriteLibrary": "Char_mage",
-        "animatorController": "Char",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -385,7 +381,6 @@
       },
       "visual": {
         "spriteLibrary": "Char_PriestA",
-        "animatorController": "Char",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -434,7 +429,6 @@
       },
       "visual": {
         "spriteLibrary": "Char_Paladin",
-        "animatorController": "Char",
         "weapon": {
           "sprite": "Weapon_LongSwordA_0",
           "nativeSpriteAngle": 135
@@ -487,7 +481,6 @@
       },
       "visual": {
         "spriteLibrary": "Char_Shaman",
-        "animatorController": "Char",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -536,7 +529,6 @@
       },
       "visual": {
         "spriteLibrary": "Char_Knight",
-        "animatorController": "Char",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -585,7 +577,6 @@
       },
       "visual": {
         "spriteLibrary": "Char_ArcherElf",
-        "animatorController": "Char",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",

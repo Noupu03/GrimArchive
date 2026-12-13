@@ -2489,7 +2489,7 @@ public partial class BuildingManager : NativeRoutine
 		SpriteRenderer sr = visual.AddComponent<SpriteRenderer>();
 		sr.sprite = buildingSprite;
 		sr.color = tint;
-		sr.sortingOrder = 6;
+		sr.sortingOrder = UnitVisualSorting.Building;
 
 		Vector3 floorOffset = unitGenerate != null ? unitGenerate.GetFloorOffset(pos.z) : Vector3.zero;
 		visual.transform.position = new Vector3(pos.x + footprint.x / 2f, pos.y + footprint.y / 2f, 0f) + floorOffset;

@@ -21,7 +21,7 @@ public static class BloodVfxSortingSetup
                 if (sorting == null)
                 {
                     // Capture the prefab's existing front emitters before AddComponent invokes OnEnable.
-                    ParticleSystemRenderer[] airborne = renderers.Where(r => r.sortingOrder >= 100).ToArray();
+                    ParticleSystemRenderer[] airborne = renderers.Where(r => r.sortingOrder == UnitVisualSorting.AirborneBlood).ToArray();
                     sorting = root.AddComponent<BloodVfxSorting>();
                     sorting.Configure(airborne);
                 }
