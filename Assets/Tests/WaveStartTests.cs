@@ -59,6 +59,15 @@ public class WaveStartTests
 		finally { SetSession(previous); }
 	}
 
+	// 1층 1차는 게임 시작과 동시에 입구에 나타난다 — 일반 대기(60초)가 아무리 길어도 짧은 여유만 남기고, 더 짧은 대기는 그대로 따른다.
+	[Test]
+	public void FloorOneFirstWave_StartsAlmostImmediately()
+	{
+		Assert.AreEqual(FloorOneWaves.FirstWaveDelaySeconds, FloorOneWaves.FirstWaveCooldown(60f), 0.0001f);
+		Assert.AreEqual(0.2f, FloorOneWaves.FirstWaveCooldown(0.2f), 0.0001f);
+		Assert.Less(FloorOneWaves.FirstWaveDelaySeconds, 2f, "0층을 걷는 시간을 기다리지 않는다");
+	}
+
 	// 타이틀로 나가면(컨테이너 해제) 이전 판의 웨이브 루프가 멈추고, 다음 판의 화면이 이전 판을 읽지 않는다.
 	[Test]
 	public void Dispose_StopsTheWaveLoop_AndClearsInstance()

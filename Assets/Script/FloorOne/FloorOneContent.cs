@@ -11,6 +11,7 @@ public static class FloorOneContent
 	public const string RelicTag = "Object/Passable/Loot/Relic";
 	public const string RelicItemId = "f1_kingdom_relic";
 	public const float WildSignalerProductionSeconds = 90f; // 2번 방 시계탑의 야생 신호수 생산 시간(자리표시자)
+	private static readonly Color WildSpawnBurstTint = new Color(0.8f, 0.6f, 1f, 1f);
 
 	private static BuildingData _wildClock;
 	private static Room _clockRoom;
@@ -135,7 +136,11 @@ public static class FloorOneContent
 		Vector2Int? spot = FloorOneSpawner.IsFreeArea(s, front, Vector2Int.one, f, _clockRoom) ? front : FloorOneSpawner.FindFreeNear(s, front, Vector2Int.one, f, _clockRoom, 3);
 		if (!spot.HasValue) { LogHelper.Warning(LogHelper.GAME, "[1층] 시계탑 정면에 신호수가 나올 자리가 없습니다."); return; }
 		var m = FloorOneSpawner.Spawn(s, new ToyBlockSignaler(), spot.Value, f, new WildMonsterBehavior());
-		if (m != null) LogHelper.Log(LogHelper.GAME, $"[1층] 행진 시계탑에서 블록 신호수가 나왔다 {spot.Value}");
+		if (m != null)
+		{
+			s.unitGenerate?.PlaySpawnBurst(m, WildSpawnBurstTint); // 야생 시설에서 나오는 것도 같은 연출(보라빛)
+			LogHelper.Log(LogHelper.GAME, $"[1층] 행진 시계탑에서 블록 신호수가 나왔다 {spot.Value}");
+		}
 	}
 
 	// 방 확보: 남은 던전 함정·망루의 통제권이 플레이어에게 넘어온다(방별설계 1-2-표1, 3-표1). 시설은 BuildingManager가 넘긴다.

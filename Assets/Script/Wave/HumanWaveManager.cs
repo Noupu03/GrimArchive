@@ -236,6 +236,8 @@ namespace GrimArchive.Wave
         private const float StairForceCrossTimeoutSeconds = 15f;
         private float runningStateTimer = 0f;
         private bool _floorOneFirstWaveAdjusted;
+        // 1층 1차는 0층 입구 연출 없이 1층 입구에 곧바로 나타난다(방별설계 2-1·5장) — 사전 스폰을 건너뛰고 StartWave가 입구 계단 도착 지점에 세운다.
+        private bool _entryWavePending;
 
         public override async UniTask Initialize(System.Threading.CancellationToken cts)
         {
@@ -271,12 +273,13 @@ namespace GrimArchive.Wave
                 {
                     if (!_floorOneFirstWaveAdjusted && WaveNumber == 0 && FloorOneWaves.Active)
                     {
-                        _floorOneFirstWaveAdjusted = true; // 1층 1차는 게임 시작 직후 들어온다(방별설계 5장)
-                        cooldownTimer = FloorOneWaves.FirstWaveCooldown(cooldownTimer, ComputePreSpawnTriggerSeconds());
+                        _floorOneFirstWaveAdjusted = true; // 1층 1차는 게임 시작과 동시에 입구로 들어온다(방별설계 5장)
+                        _entryWavePending = true;
+                        cooldownTimer = FloorOneWaves.FirstWaveCooldown(cooldownTimer);
                     }
                     cooldownTimer -= Time.deltaTime;
                     float preSpawnAt = ComputePreSpawnTriggerSeconds();
-                    if (!preSpawnTriggered && cooldownTimer <= preSpawnAt)
+                    if (!_entryWavePending && !preSpawnTriggered && cooldownTimer <= preSpawnAt)
                     {
                         if (IsWaitingForPlan())
                         {
@@ -297,7 +300,9 @@ namespace GrimArchive.Wave
                     }
                     if (cooldownTimer <= 0f)
                     {
-                        StartWave();
+                        // 입구 등장은 사전 스폰(편성 계획 대기)을 거치지 않으므로 여기서 계획이 나올 때까지 기다린다 — 옛 수동 명단으로 대신하지 않는다.
+                        if (_entryWavePending && IsWaitingForPlan()) cooldownTimer = 0f;
+                        else StartWave();
                     }
                 }
                 else if (currentState == WaveState.Running)
@@ -742,6 +747,44 @@ namespace GrimArchive.Wave
             return result;
         }
 
+        // 편성 계획의 파티를 목표 층 입구 계단 도착 지점에 곧바로 세운다 — 0층 숨은 청크를 걷는 입구 연출(DungeonEntranceSystem)을 거치지 않는다. 하나도 못 세우면 false(호출부가 즉시 스폰 폴백으로 넘어간다).
+        private bool TrySpawnWaveAtEntrance()
+        {
+            var session = GameSession.Instance;
+            WavePlan plan = NextPlan;
+            if (session == null || targetSpawner == null || plan == null || plan.Parties.Count == 0 || !ResolveStairPositions()) return false;
+
+            int floor = targetSpawner.waveData.targetFloor;
+            int created = 0;
+            foreach (var partyPlan in plan.Parties)
+            {
+                var members = new List<Human>();
+                foreach (var group in partyPlan.Members)
+                {
+                    for (int i = 0; i < group.Count; i++)
+                    {
+                        // 먼저 선 유닛이 칸을 차지하므로(스폰이 위치를 등록한다) 다음 유닛은 비어 있는 도착 칸을 다시 구한다.
+                        if (!AIMovementHelper.TryResolveUnoccupiedStairArrival(session, floor, 0, out Vector2Int pos)) pos = floor1StairPos;
+                        Human human = targetSpawner.InstantiatePreSpawnHumanAt(group.UnitType, pos, floor);
+                        if (human != null) members.Add(human);
+                    }
+                }
+                if (members.Count == 0) continue;
+
+                Party party = session.CreateParty(partyPlan, members);
+                GetOrCreateRun(party, partyPlan);
+                MapSortieSystem.DepartParty(session.MapSettlement, party, WaveNumber); // 입구 연출이 없어도 출정 지도 지급은 같은 경로를 지난다
+                SpeechSystem.Say(party.Leader, SpeechId.WaveStart);
+                created++;
+            }
+            if (created == 0) return false;
+
+            _departedWaveNumber = WaveNumber; // 출정이 끝났으니 인류 방해를 더 쓸 수 없다(OnDungeonEntranceArrivedAtStairs와 같은 표식)
+            exitAreaPos = floor1StairPos;
+            LogHelper.Log(LogHelper.GAME, $"[HumanWaveManager] 웨이브 {WaveNumber} 파티 {created}개가 0층 연출 없이 1층 입구에 등장했습니다(1층 1차).");
+            return true;
+        }
+
         private void StartWave()
         {
             if (targetSpawner == null)
@@ -765,6 +808,9 @@ namespace GrimArchive.Wave
             // UpdateProcess) 웨이브 시작 시점에 별도로 잠글 필요가 없다.
             runningStateTimer = 0f;
 
+            bool entryWave = _entryWavePending;
+            _entryWavePending = false;
+
             if (_preSpawnedParties.Count > 0)
             {
                 // 0층에 대기시켜 둔 파티들을 그대로 쓴다 — pendingStairTargetFloor는 OnDungeonEntranceArrivedAtStairs가 세팅해야 개인 계단이동이 그 전에 끼어들지 않는다.
@@ -775,6 +821,10 @@ namespace GrimArchive.Wave
                 }
                 SpeechSystem.Say(_preSpawnedParties[0].Leader, SpeechId.WaveStart); // 연출 — 사전 스폰된 파티가 침공을 개시한다
                 exitAreaPos = floor1StairPos; // 목표 층 진입 지점을 그대로 탈출 지점으로도 사용
+            }
+            else if (entryWave && TrySpawnWaveAtEntrance())
+            {
+                // 1층 1차 — 0층 입구 연출 없이 1층 입구에 곧바로 나타났다(실패하면 아래 즉시 스폰 폴백이 받는다).
             }
             else if (monstersSummonedThisCycle)
             {

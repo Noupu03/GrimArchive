@@ -2086,6 +2086,8 @@ public partial class BuildingManager : NativeRoutine
 		return true;
 	}
 
+	private static readonly Color PlayerSpawnBurstTint = new Color(0.55f, 0.95f, 1f, 1f); // 플레이어 쪽 생산 — 코어 활성화와 같은 청록빛
+
 	private void SpawnUnitAtExactOrigin(BuildingData b, UnitProductionSpec spec, Vector2Int spawnOrigin, RectInt? leaveZone = null)
 	{
 		GameSession gameSession = GameSession.Instance;
@@ -2111,6 +2113,7 @@ public partial class BuildingManager : NativeRoutine
 		gameSession.units.Add(m);
 		gameSession.RegisterUnitPos(m, m.position);
 		if (leaveZone.HasValue) LeaveFrontZoneAfterSpawn(m, leaveZone.Value); // 출현 직후 정면 구역 밖으로 걸어 나간다(건설 명세 2-10-표1)
+		unitGenerate.PlaySpawnBurst(m, PlayerSpawnBurstTint); // 건물에서 나오는 순간의 가벼운 연출
 		LogHelper.Log(LogHelper.GAME, $"[유닛 출현] {spec.DisplayName} 출현 완료: ({spawnOrigin.x},{spawnOrigin.y},F{b.Position.z})");
 	}
 

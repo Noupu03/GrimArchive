@@ -4,7 +4,7 @@ public static class UnitVisualSorting
 {
     public const int Wall = -1, Floor = 0, RoomOutline = 1, Blueprint = 3, BlueprintFill = 4, FrontZone = 6;
     public const int Stair = 10, WorldObject = 12, DoorFrame = 13, Building = 15, CoreActivation = 18;
-    public const int BlockBreaking = 55, GroundShadow = 60, Dust = 62, GroundBlood = 70;
+    public const int BlockBreaking = 55, GroundShadow = 60, Dust = 62, SpawnBurst = 63, GroundBlood = 70;
     public const int Corpse = 80, Selection = 89;
 
     // The group and body share the same baseline. Internal offsets never move the group.

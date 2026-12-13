@@ -236,6 +236,14 @@ public class UnitGenerate
 	// 외부(SkillAction 등)에서 유닛 타입별 이펙트/시체 스프라이트를 조회할 공개 창구 — GetVisualDef는 private 유지.
 	public UnitVisualDefinition GetVisualDefinition(Unit u) => GetVisualDef(u);
 
+	// 건물에서 만들어져 나온 유닛 발밑에 소환 연출을 띄운다 — 순수 비주얼(UnitSpawnVfx). 유닛이 서 있는 층의 유닛 그룹 아래에 둬서 그 층이 가려지면 같이 가려진다.
+	public void PlaySpawnBurst(Unit unit, Color tint)
+	{
+		if (unit == null || unit.unitType == null) return;
+		Vector3 origin = new Vector3(unit.position.x, unit.position.y, 0f) + GetFloorOffset(unit.currentFloor);
+		UnitSpawnVfx.Play(GetFloorTilemapTransform(unit.currentFloor), origin, unit.unitType.footprint, tint);
+	}
+
 	public void SpawnGuardVFX(Unit defender, Unit attacker = null)
 	{
 		if (defender == null) return;
