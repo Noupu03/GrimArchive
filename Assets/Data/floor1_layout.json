@@ -29,7 +29,7 @@
       { "type": "obj_wall", "x": 4, "y": 3, "dir": 0 }
     ] } ] },
     { "id": 4, "cx": 2, "cy": 3, "ox": 3, "oy": 1, "active": "default", "presets": [ { "id": "default", "name": "문턱 차폐", "items": [
-      { "type": "obj_tower", "x": 10, "y": 0, "dir": 2 },
+      { "type": "obj_tower", "x": 11, "y": 0, "dir": 2 },
       { "type": "trap_book", "x": 6, "y": 3, "dir": 1 },
       { "type": "toy_guard", "x": 5, "y": 4, "dir": 2, "faction": "wild" },
       { "type": "toy_nutcracker", "x": 9, "y": 4, "dir": 3, "faction": "wild" },
@@ -41,8 +41,8 @@
       { "type": "obj_wall", "x": 5, "y": 3, "dir": 0 }
     ] } ] },
     { "id": 5, "cx": 4, "cy": 3, "ox": 0, "oy": 1, "active": "default", "presets": [ { "id": "default", "name": "유물 수비", "items": [
-      { "type": "mark_relic", "x": 5, "y": 0, "dir": 3 },
-      { "type": "obj_tower", "x": 4, "y": 0, "dir": 0 },
+      { "type": "mark_relic", "x": 4, "y": 0, "dir": 3 },
+      { "type": "obj_tower", "x": 5, "y": 0, "dir": 0 },
       { "type": "toy_ambulance", "x": 5, "y": 2, "dir": 3, "faction": "wild" },
       { "type": "toy_nutcracker", "x": 5, "y": 4, "dir": 3, "faction": "wild" },
       { "type": "toy_nutcracker", "x": 3, "y": 0, "dir": 3, "faction": "wild" },
