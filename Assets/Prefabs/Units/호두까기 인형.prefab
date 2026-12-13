@@ -83,7 +83,7 @@ MonoBehaviour:
     baseCooldown: 1.6
     cooldownSlot: 0
     isProjectile: 1
-    projectilePrefab: {fileID: 0}
+    projectilePrefab: {fileID: 6690980501516144671, guid: 9922a0bdd5a52d84aaa64040483f4aa4, type: 3}
     projectileSpeed: 8
     isPiercing: 0
     hitEffectPrefab: {fileID: 4579157290242841367, guid: b898327d904bead468e541af7c39770d, type: 3}
@@ -112,7 +112,7 @@ MonoBehaviour:
     baseCooldown: 6
     cooldownSlot: 1
     isProjectile: 1
-    projectilePrefab: {fileID: 0}
+    projectilePrefab: {fileID: 6690980501516144671, guid: 9922a0bdd5a52d84aaa64040483f4aa4, type: 3}
     projectileSpeed: 8
     isPiercing: 0
     hitEffectPrefab: {fileID: 4579157290242841367, guid: b898327d904bead468e541af7c39770d, type: 3}
