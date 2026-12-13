@@ -67,17 +67,19 @@ public class GameSession : NativeRoutine, IOffenseQuery
     private Sprite _corpseSprite;
     private Sprite _coreSprite;
     private Sprite _doorOpenSprite;
+    private Sprite _doorFrameSprite;
     private Sprite _lootSprite;
     private Sprite _resourceBuildingSprite;
     private Sprite _unitBuildingSprite;
 
     private async UniTask LoadObjectSpritesAsync()
     {
-        (_trapSprite, _corpseSprite, _coreSprite, _doorOpenSprite, _lootSprite, _resourceBuildingSprite, _unitBuildingSprite) = await UniTask.WhenAll(
+        (_trapSprite, _corpseSprite, _coreSprite, _doorOpenSprite, _doorFrameSprite, _lootSprite, _resourceBuildingSprite, _unitBuildingSprite) = await UniTask.WhenAll(
             GameAssets.LoadSpriteAsync(AssetKeys.TrapSprite),
             GameAssets.LoadSpriteAsync(AssetKeys.CorpseSprite),
             GameAssets.LoadSpriteAsync(AssetKeys.CoreSprite),
             GameAssets.LoadSpriteAsync(AssetKeys.DoorOpenSprite),
+            GameAssets.LoadSpriteAsync(AssetKeys.DoorFrameSprite),
             GameAssets.LoadSpriteAsync(AssetKeys.LootSprite),
             GameAssets.LoadSpriteAsync(AssetKeys.ResourceBuildingSprite),
             GameAssets.LoadSpriteAsync(AssetKeys.UnitBuildingSprite));
@@ -1439,7 +1441,11 @@ public class GameSession : NativeRoutine, IOffenseQuery
         // 실제 렌더 크기가 제각각이어도 그대로 둔다.
         visual.transform.localScale = Vector3.one;
 
-        if (splitLeaves) CreateDoorLeaves(obj, visual, sprite, offset, rotationZDegrees);
+        if (splitLeaves)
+        {
+            CreateDoorLeaves(obj, visual, sprite, offset, rotationZDegrees);
+            CreateDoorFrame(obj, visual, offset, rotationZDegrees);
+        }
         if (splitFence) CreateFenceSegments(obj, visual, sprite, offset);
 
         objectVisuals[obj] = visual;
@@ -1479,6 +1485,29 @@ public class GameSession : NativeRoutine, IOffenseQuery
             leafSr.sortingOrder = UnitVisualSorting.WorldObject;
             leaf.AddComponent<ShadowCaster2D>(); // 짝마다 빛을 막는다 — sprite가 바뀌면 SpriteRenderer 프로바이더가 셰이프를 따라 바꾼다
             leaf.AddComponent<DoorLeafVisual>().Renderer = leafSr;
+        }
+    }
+
+    // 문 묶음의 양 끝에 벽과 같은 색의 얇은 문틀을 하나씩 세운다 — 문짝과 벽이 맞닿는 선을 가린다. 문의 자식이라 열려도 남고 문이 파괴되면 함께 사라진다.
+    private const float DoorFrameOutset = 1f / 32f; // 폭 6px 중 4px은 벽, 2px은 문짝에 걸친다
+    private void CreateDoorFrame(InteractableObject obj, GameObject root, Vector3 floorOffset, float rotationZDegrees)
+    {
+        if (_doorFrameSprite == null) return;
+        Quaternion rotation = Quaternion.Euler(0f, 0f, rotationZDegrees);
+        Vector3 toEnd = rotation * Vector3.right * (0.5f + DoorFrameOutset); // 칸 목록이 (x, y) 오름차순이라 첫 칸이 왼쪽·아래 끝이다
+        Color tint = mapRandering != null ? mapRandering.GetWallTint(obj.Position.z) : Color.white;
+        for (int side = 0; side < 2; side++)
+        {
+            Vector3Int tile = side == 0 ? obj.OccupiedTiles[0] : obj.OccupiedTiles[obj.OccupiedTiles.Count - 1];
+            var post = new GameObject($"{obj.Id}_Frame{side}");
+            post.transform.SetParent(root.transform, true);
+            post.transform.position = new Vector3(tile.x + 0.5f, tile.y + 0.5f, 0f) + floorOffset + (side == 0 ? -toEnd : toEnd);
+            post.transform.rotation = rotation;
+
+            var postSr = post.AddComponent<SpriteRenderer>();
+            postSr.sprite = _doorFrameSprite;
+            postSr.color = tint;
+            postSr.sortingOrder = UnitVisualSorting.DoorFrame;
         }
     }
 
@@ -1542,7 +1571,7 @@ public class GameSession : NativeRoutine, IOffenseQuery
     public InteractableObject ApplyDoorExpansion(InteractableObject door, DoorSystem.GateExpansionPlan plan, float hpMultiplier) => _doorSystem.ApplyGateExpansion(door, plan, hpMultiplier);
     public void OpenDoorForWork(InteractableObject door) => _doorSystem.OpenForWork(door);
 
-    // 벽이 바닥으로 바뀐 타일들 - 타일맵 스프라이트·벽 모양·안개 그림자·지식 캐시를 갱신한다(DebugConvertFloorTileToWall의 반대 방향).
+    // 벽이 바닥으로 바뀐 타일들 - 타일맵(이웃 벽 모양은 AutoTile이 갱신)·안개 그림자·지식 캐시를 갱신한다(DebugConvertFloorTileToWall의 반대 방향).
     public void OnGateTilesOpened(int floor, IList<Vector2Int> tiles)
     {
         foreach (Vector2Int t in tiles)
@@ -1550,7 +1579,6 @@ public class GameSession : NativeRoutine, IOffenseQuery
             mapRandering?.SetTileToFloor(floor, new Vector3Int(t.x, t.y, 0));
             _doorSystem?.ClearWallKnowledge(new Vector3Int(t.x, t.y, floor));
         }
-        mapRandering?.RefreshWallShapesAround(floor, tiles);
         _fogOfWarSystem?.NotifyFloorGeometryChanged(floor);
     }
     public bool IsRepairableDoorTile(Vector3Int pos) => _doorSystem.IsRepairableDoorTile(pos);

@@ -289,7 +289,7 @@ Unity 2D 탑다운 던전 크롤러 프로토타입. VContainer(DI) + Haare 프�
 
 ## 비주얼
 
-- **벽 자동 타일**(`벽자동타일_색상테마_구현현황_2026-09-27.txt`): `WallAutoTileMath`. 아트는 `TileSpriteLibrary` "Wall"의 라벨 10개 스프라이트만 교체. 층별 색 테마는 `Tools(new)/맵/타일 색상 테마`.
+- **벽 오토타일**(`벽오토타일_색상테마_구현현황_2026-12-13.txt`): 유니티 기본 AutoTile(`WallAutoTile.asset`)을 층별 벽 전용 Tilemap에 깐다 — 벽 모양 판정 코드를 따로 만들지 않는다. 아트는 `WallAutoTileSheet.png`를 같은 칸에 덮어 그린 뒤 `Tools(new)/맵/벽 오토타일 생성`의 "그림 유지"(`WallSample.png`는 원본이라 고치지 않음). 문 칸에는 바닥 밑에 벽 타일을 숨겨 깔아 벽을 문까지 잇는다(`MapRandering.SetDoorway`) — 문을 만들고 없애는 새 경로는 `DoorSystem.SpawnDoorGroup`/`RemoveDoor`를 거친다. 층별 색 테마는 `Tools(new)/맵/타일 색상 테마`.
 - **애니메이션 슬롯**(`애니메이션슬롯_구현현황_2026-10-09.txt`): 프리팹의 `UnitAnimationDriver` 필드에 클립을 꽂는다. 빈 슬롯은 무동작. 갱신은 `Tools(new)/유닛/애니메이션 슬롯 동기화`(컨버터 아님). 새 슬롯 = enum + `AnimSlotCatalog` + 훅.
 - 스프라이트 방향은 반측면 정면/후면 + 좌우 반전(`SpriteFacingMath`). 논리 방향 `Dir`은 8방향 그대로.
 - **말풍선**(`대사연출_구현현황_2026-11-04.txt`): `SpeechSystem.Say` 단일 진입점, 연출 전용(게임 상태 변경 금지). **리더의 명령, 본인 상태 변화, 승인된 개인 반응 4종(소리·적 발견·조사·줍기)과 임무 대사 3종(대상 발견·사냥·운반) 외의 대사는 만들지 않는다.**

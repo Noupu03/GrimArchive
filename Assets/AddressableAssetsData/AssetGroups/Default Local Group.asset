@@ -192,6 +192,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 68f38238690b9a446b3c30f842880855
+    m_Address: obj/door_frame
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 69d6939607ae67c4d8b78a8632600abf
     m_Address: Data/floor1_layout
     m_ReadOnly: 0
@@ -350,6 +355,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b3e1a3fc193250f46960c02f31f05901
     m_Address: obj/colapse
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bcea0291fd771254b903e1b9adfcdb58
+    m_Address: Tile/WallAutoTile
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

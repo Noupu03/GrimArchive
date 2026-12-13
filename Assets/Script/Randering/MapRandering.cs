@@ -39,28 +39,30 @@ public class MapRandering : NativeRoutine, IMapColorizer
         = new Dictionary<(int, int), int>();
 
     public Tilemap[] floorTilemaps { get; private set; }
+    // 층별 벽 전용 Tilemap(floorTilemaps의 자식 "Walls"). 벽은 유니티 AutoTile 한 종류만 깔고, 층 색은 Tilemap.color로 입힌다.
+    private Tilemap[] _wallTilemaps;
     public Vector3Int[] floorOffsets { get; private set; }
 
-    // ⚠ 임시 기능 — 바닥/벽 스프라이트 바리에이션 소스. Art/Sprites/Tiles/TileSpriteLibrary.spriteLib(주소 "Tile/TileSpriteLibrary")
+    // ⚠ 임시 기능 — 바닥 스프라이트 바리에이션 소스. Art/Sprites/Tiles/TileSpriteLibrary.spriteLib(주소 "Tile/TileSpriteLibrary")
     // (Unity 2D Animation SpriteLibraryAsset — Char_Knight.spriteLib와 동일한 방식, Window > 2D >
-    // Sprite Library Editor로 편집)의 "Floor"/"Wall" 카테고리 라벨을 한 번만 읽어 캐시해둔다. 라이브러리가
+    // Sprite Library Editor로 편집)의 "Floor" 카테고리 라벨을 한 번만 읽어 캐시해둔다. 라이브러리가
     // 없거나 카테고리가 비어있으면 null 그대로(BuildVariantTiles가 원본 스프라이트로 폴백).
-    private SpriteLibraryAsset _spriteLibrary;
     private Sprite[] _floorLabelSprites;
-    private Sprite[] _wallLabelSprites;
     private bool _tileLibraryLoaded;
 
     // 층별 색상 테마 배정표(2026-09-27, 단일 활성 테마에서 층별 배정으로 확장 — 사용자 요청). 배정
     // 내용 자체는 Tools(new)/맵/타일 색상 테마 창이 Data/MapThemes/MapColorTheme_FloorAssignments 에셋에 써넣는다.
     private MapFloorColorThemes _floorColorThemes;
 
-    // 벽 자동 타일 연결 — 층마다 색 테마가 다를 수 있어 Wall/Floor Tile을 층별로 따로 굽는다. WallVariant 라벨(WallAutoTileMath.GetSpriteLibraryLabel)이 비어 있으면(실제 아트 미반영) wallSprite로 폴백해 현재 룩을 유지한다.
+    // 벽 타일 — 유니티 기본 AutoTile(Art/Sprites/Tiles/WallAutoTile.asset). 이웃 8칸을 보고 조각을 고르는 일은 전부 AutoTile이 한다. 에셋이 없으면 wallSprite 한 장짜리 타일로 폴백한다.
+    private TileBase _wallTile;
+
+    // 층마다 색 테마가 다를 수 있어 바닥 Tile을 층별로 따로 굽는다.
     private class FloorTileSet
     {
-        public UnityEngine.Tilemaps.Tile[] wallVariants;
         public UnityEngine.Tilemaps.Tile[] floorVariants;
-        public UnityEngine.Tilemaps.Tile[] wallShapeTiles;
         public UnityEngine.Tilemaps.Tile stairTile;
+        public Color wallTint;
     }
     private readonly Dictionary<int, FloorTileSet> _floorTileSets = new Dictionary<int, FloorTileSet>();
 
@@ -125,6 +127,9 @@ public class MapRandering : NativeRoutine, IMapColorizer
         if (!_tileLibraryLoaded)
             await LoadTileLibraryAsync();
 
+        if (_wallTile == null)
+            _wallTile = await GameAssets.LoadAsync<AutoTile>(AssetKeys.WallAutoTile);
+
         if (_floorColorThemes == null)
             _floorColorThemes = await GameAssets.LoadAsync<MapFloorColorThemes>(AssetKeys.FloorColorThemes);
     }
@@ -139,23 +144,26 @@ public class MapRandering : NativeRoutine, IMapColorizer
             if (floorSprite == null) floorSprite = CreateColorSprite(Color.white);
         }
 
+        if (_wallTile == null)
+        {
+            var single = ScriptableObject.CreateInstance<UnityEngine.Tilemaps.Tile>();
+            single.sprite = wallSprite;
+            _wallTile = single;
+        }
+
         // 맵을 다시 생성할 때마다 배정표를 새로 반영하도록 층별 캐시를 비운다 — 이전 세션 값이 아니라
         // 지금 배정표 내용 그대로 다시 굽는다(2026-09-27, 재생성 시 테마가 안 바뀌어 보이는 문제 방지).
         _floorTileSets.Clear();
     }
 
-    // TileSpriteLibrary.spriteLib의 "Floor"/"Wall" 카테고리 라벨을 한 번만 읽어 캐시한다(테마별로
+    // TileSpriteLibrary.spriteLib의 "Floor" 카테고리 라벨을 한 번만 읽어 캐시한다(테마별로
     // 다시 읽을 필요 없음 — 라벨/스프라이트 자체는 테마와 무관, 색만 GetOrBuildFloorTileSet에서 입힌다).
     async UniTask LoadTileLibraryAsync()
     {
         _tileLibraryLoaded = true;
 #if UNITY_2022_2_OR_NEWER
-        _spriteLibrary = await GameAssets.LoadAsync<SpriteLibraryAsset>(AssetKeys.TileSpriteLibrary);
-        if (_spriteLibrary != null)
-        {
-            _floorLabelSprites = LoadCategorySprites(_spriteLibrary, "Floor");
-            _wallLabelSprites = LoadCategorySprites(_spriteLibrary, "Wall");
-        }
+        var library = await GameAssets.LoadAsync<SpriteLibraryAsset>(AssetKeys.TileSpriteLibrary);
+        if (library != null) _floorLabelSprites = LoadCategorySprites(library, "Floor");
 #endif
     }
 
@@ -172,7 +180,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
     }
 #endif
 
-    // 층 하나의 벽/바닥 Tile 세트를 그 층에 배정된 테마 색으로 구워 캐시한다(층마다 색이 달라 전 층 공유 배열을 못 쓴다).
+    // 층 하나의 바닥 Tile 세트와 벽 색을 그 층에 배정된 테마 색으로 구워 캐시한다(층마다 색이 달라 전 층 공유 배열을 못 쓴다).
     FloorTileSet GetOrBuildFloorTileSet(int floorIndex)
     {
         if (_floorTileSets.TryGetValue(floorIndex, out var cached)) return cached;
@@ -188,57 +196,21 @@ public class MapRandering : NativeRoutine, IMapColorizer
 
         var set = new FloorTileSet
         {
-            wallVariants = BuildVariantTiles(wallSprite, _wallLabelSprites, wallTint),
-            floorVariants = BuildVariantTiles(floorSprite, _floorLabelSprites, floorTint, preferLibraryOnly: true),
-            wallShapeTiles = BuildWallShapeTiles(wallTint),
+            floorVariants = BuildVariantTiles(floorSprite, _floorLabelSprites, floorTint),
             stairTile = stairTile,
+            wallTint = wallTint,
         };
         _floorTileSets[floorIndex] = set;
         return set;
     }
 
-    // WallVariant 12종 각각의 Tile을 만든다 — GetSpriteLibraryLabel 라벨(형태별 4개)로 스프라이트를 찾고, 없으면 wallSprite로 폴백한다. 같은 형태를 공유하는 variant는 스프라이트가 같고 회전(tile.transform)만 다르다.
-    UnityEngine.Tilemaps.Tile[] BuildWallShapeTiles(Color wallTint)
-    {
-        var variantValues = (WallVariant[])System.Enum.GetValues(typeof(WallVariant));
-        var tiles = new UnityEngine.Tilemaps.Tile[variantValues.Length];
-        foreach (WallVariant variant in variantValues)
-        {
-            Sprite sprite = null;
-#if UNITY_2022_2_OR_NEWER
-            if (_spriteLibrary != null)
-                sprite = _spriteLibrary.GetSprite("Wall", WallAutoTileMath.GetSpriteLibraryLabel(variant));
-#endif
-            if (sprite == null) sprite = wallSprite;
-
-            var tile = ScriptableObject.CreateInstance<UnityEngine.Tilemaps.Tile>();
-            tile.sprite = sprite;
-            tile.color = wallTint;
-            // 형태별 기준 스프라이트 1장을 방향마다 회전시켜 재사용한다(회전각은 WallAutoTileMath.GetRotationDegrees, 실물 아트 검증 전). RuleTile 관례대로 LockTransform도 같이 설정한다.
-            tile.transform = Matrix4x4.Rotate(Quaternion.Euler(0f, 0f, WallAutoTileMath.GetRotationDegrees(variant)));
-            tile.flags = UnityEngine.Tilemaps.TileFlags.LockTransform;
-            tiles[(int)variant] = tile;
-        }
-        return tiles;
-    }
-
-    // baseSprite(항상 0번)에 라이브러리 라벨 스프라이트를 이어붙이되 baseSprite와 같은 스프라이트는 제외한다. preferLibraryOnly=true면 라이브러리에 채워진 변형이 있는 한 baseSprite를 완전히 배제한다(바닥 전용 — 안 그러면 라이브러리를 바꿔도 옛 하드코딩 스프라이트가 무작위 풀에 섞인다). 벽 쪽 호출은 기존 동작을 유지해야 해 기본값은 false다.
-    UnityEngine.Tilemaps.Tile[] BuildVariantTiles(Sprite baseSprite, Sprite[] extraVariants, Color tint, bool preferLibraryOnly = false)
+    // 바닥 변형 타일 — 라이브러리에 채워진 변형이 있으면 그것만 쓰고, 비어 있을 때만 baseSprite로 폴백한다(안 그러면 라이브러리를 바꿔도 옛 하드코딩 스프라이트가 무작위 풀에 섞인다).
+    UnityEngine.Tilemaps.Tile[] BuildVariantTiles(Sprite baseSprite, Sprite[] libraryVariants, Color tint)
     {
         var sprites = new List<Sprite>();
-        if (preferLibraryOnly)
-        {
-            if (extraVariants != null)
-                foreach (var s in extraVariants) if (s != null) sprites.Add(s);
-            if (sprites.Count == 0) sprites.Add(baseSprite);
-        }
-        else
-        {
-            sprites.Add(baseSprite);
-            if (extraVariants != null)
-                foreach (var s in extraVariants)
-                    if (s != null && s != baseSprite) sprites.Add(s);
-        }
+        if (libraryVariants != null)
+            foreach (var s in libraryVariants) if (s != null) sprites.Add(s);
+        if (sprites.Count == 0) sprites.Add(baseSprite);
 
         var tiles = new UnityEngine.Tilemaps.Tile[sprites.Count];
         for (int i = 0; i < sprites.Count; i++)
@@ -251,37 +223,13 @@ public class MapRandering : NativeRoutine, IMapColorizer
         return tiles;
     }
 
-    // ⚠ 임시 기능 — 배치 규칙 미정이라 완전 랜덤. 바닥 타일 전용(벽은 아래 GetWallShapeTile이 대체).
+    // ⚠ 임시 기능 — 배치 규칙 미정이라 완전 랜덤. 바닥 타일 전용.
     private static UnityEngine.Tilemaps.Tile PickRandomVariant(UnityEngine.Tilemaps.Tile[] variants)
     {
         if (variants == null || variants.Length == 0) return null;
         if (variants.Length == 1) return variants[0];
         return variants[UnityEngine.Random.Range(0, variants.Length)];
     }
-
-    // (wx,wy) 벽 타일의 8방향 인접 상태를 isWall 격자에서 읽어 WallAutoTileMath로 WallVariant를 판정하고 해당 Tile을 반환한다.
-    private static UnityEngine.Tilemaps.TileBase GetWallShapeTile(bool[,] isWall, bool[,] isFloor, int worldW, int worldH, int wx, int wy, UnityEngine.Tilemaps.Tile[] wallShapeTiles)
-    {
-        bool n = IsSetAt(isWall, worldW, worldH, wx, wy + 1);
-        bool s = IsSetAt(isWall, worldW, worldH, wx, wy - 1);
-        bool e = IsSetAt(isWall, worldW, worldH, wx + 1, wy);
-        bool w = IsSetAt(isWall, worldW, worldH, wx - 1, wy);
-        bool ne = IsSetAt(isWall, worldW, worldH, wx + 1, wy + 1);
-        bool nw = IsSetAt(isWall, worldW, worldH, wx - 1, wy + 1);
-        bool se = IsSetAt(isWall, worldW, worldH, wx + 1, wy - 1);
-        bool sw = IsSetAt(isWall, worldW, worldH, wx - 1, wy - 1);
-
-        bool isFloorN = IsSetAt(isFloor, worldW, worldH, wx, wy + 1);
-        bool isFloorS = IsSetAt(isFloor, worldW, worldH, wx, wy - 1);
-        bool isFloorE = IsSetAt(isFloor, worldW, worldH, wx + 1, wy);
-        bool isFloorW = IsSetAt(isFloor, worldW, worldH, wx - 1, wy);
-
-        WallVariant variant = WallAutoTileMath.SelectVariant(n, s, e, w, ne, nw, se, sw, isFloorN, isFloorS, isFloorE, isFloorW);
-        return wallShapeTiles[(int)variant];
-    }
-
-    private static bool IsSetAt(bool[,] grid, int worldW, int worldH, int x, int y)
-        => x >= 0 && x < worldW && y >= 0 && y < worldH && grid[x, y];
 
     private Sprite CreateColorSprite(Color color)
     {
@@ -313,6 +261,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
         }
 
         floorTilemaps = new Tilemap[floorCount];
+        _wallTilemaps = new Tilemap[floorCount];
 
         if (_floorLitMaterial == null)
             _floorLitMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Lit-Default"));
@@ -332,7 +281,8 @@ public class MapRandering : NativeRoutine, IMapColorizer
             renderer.material = _floorLitMaterial;
 
             floorTilemaps[f] = tilemap;
-            RenderFloor(tilemap, ref floor, f);
+            _wallTilemaps[f] = CreateWallTilemap(tilemapObj.transform, GetOrBuildFloorTileSet(f).wallTint);
+            RenderFloor(tilemap, _wallTilemaps[f], ref floor, f);
             RenderStairOverlays(tilemapObj.transform, ref floor, f);
             ApplyOccupationTint(tilemap, ref floor, f);
             // 1층 이상은 RebuildFloorFogShadowCasters가 벽+안개 통합 캐스터를 구성하므로
@@ -343,24 +293,29 @@ public class MapRandering : NativeRoutine, IMapColorizer
         LogHelper.Log(LogHelper.GAME, $"MapRandering: 전체 {floorCount}개 Floor 렌더링 완료.");
     }
 
-    void RenderFloor(Tilemap tilemap, ref Floor floor, int floorIdx)
+    Tilemap CreateWallTilemap(Transform floorRoot, Color tint)
     {
-        int chunkCountX = floor.config.width;
-        int chunkCountY = floor.config.height;
+        var go = new GameObject("Walls");
+        go.transform.SetParent(floorRoot, false);
+        Tilemap walls = go.AddComponent<Tilemap>();
+        walls.color = tint;
+        TilemapRenderer renderer = go.AddComponent<TilemapRenderer>();
+        renderer.sortingOrder = UnitVisualSorting.Wall; // 바닥보다 아래 — 문 칸에 숨겨 깐 벽(SetDoorway)이 바닥에 가려진다
+        renderer.material = _floorLitMaterial;
+        return walls;
+    }
+
+    void RenderFloor(Tilemap floorTilemap, Tilemap wallTilemap, ref Floor floor, int floorIdx)
+    {
         int chunkSize = floor.config.chunkSize;
-        int totalTiles = chunkCountX * chunkSize * chunkCountY * chunkSize;
-        var positions = new Vector3Int[totalTiles];
-        var tiles = new UnityEngine.Tilemaps.TileBase[totalTiles];
-        int idx = 0;
-
-        // 벽 자동 타일 연결용 — 청크 경계를 넘는 8방향 인접 판정을 위해 층 전체를 미리 평탄화한다(BuildWallMask와 같은 산출물이지만 렌더링 시점에 따로 계산).
-        bool[,] isWall = BuildWallMask(ref floor, out int worldW, out int worldH);
-        bool[,] isFloor = BuildFloorMask(ref floor, worldW, worldH);
         FloorTileSet tileSet = GetOrBuildFloorTileSet(floorIdx);
+        var floorCells = new List<Vector3Int>();
+        var floorTiles = new List<TileBase>();
+        var wallCells = new List<Vector3Int>();
 
-        for (int cx = 0; cx < chunkCountX; cx++)
+        for (int cx = 0; cx < floor.config.width; cx++)
         {
-            for (int cy = 0; cy < chunkCountY; cy++)
+            for (int cy = 0; cy < floor.config.height; cy++)
             {
                 Chunks chunk = floor.chunks[cx, cy];
                 if (chunk.chunk == null) continue;
@@ -370,36 +325,20 @@ public class MapRandering : NativeRoutine, IMapColorizer
                     for (int ty = 0; ty < chunkSize; ty++)
                     {
                         string tileName = chunk.chunk[tx, ty].name;
-                        int wx = cx * chunkSize + tx;
-                        int wy = cy * chunkSize + ty;
-
-                        UnityEngine.Tilemaps.TileBase tileBase;
-                        if (tileName == "Wall") tileBase = GetWallShapeTile(isWall, isFloor, worldW, worldH, wx, wy, tileSet.wallShapeTiles);
-                        else if (tileName == "Stair") tileBase = tileSet.stairTile;
-                        else tileBase = PickRandomVariant(tileSet.floorVariants);
-
-                        positions[idx] = new Vector3Int(wx, wy, 0);
-                        tiles[idx] = tileBase;
-                        idx++;
+                        var cell = new Vector3Int(cx * chunkSize + tx, cy * chunkSize + ty, 0);
+                        if (tileName == "Wall") { wallCells.Add(cell); continue; }
+                        floorCells.Add(cell);
+                        floorTiles.Add(tileName == "Stair" ? tileSet.stairTile : PickRandomVariant(tileSet.floorVariants));
                     }
                 }
             }
         }
 
-        if (idx < totalTiles)
-        {
-            var usedPositions = new Vector3Int[idx];
-            var usedTiles = new UnityEngine.Tilemaps.TileBase[idx];
-            System.Array.Copy(positions, usedPositions, idx);
-            System.Array.Copy(tiles, usedTiles, idx);
-            tilemap.SetTiles(usedPositions, usedTiles);
-            LogHelper.Log(LogHelper.GAME, $"MapRandering: F{floorIdx}에 총 {idx}개의 타일을 배치했습니다. (일부 청크 비어있음)");
-        }
-        else
-        {
-            tilemap.SetTiles(positions, tiles);
-            LogHelper.Log(LogHelper.GAME, $"MapRandering: F{floorIdx}에 총 {idx}개의 타일을 모두 꽉 채워 배치했습니다.");
-        }
+        var wallTiles = new TileBase[wallCells.Count];
+        System.Array.Fill(wallTiles, _wallTile);
+        floorTilemap.SetTiles(floorCells.ToArray(), floorTiles.ToArray());
+        wallTilemap.SetTiles(wallCells.ToArray(), wallTiles);
+        LogHelper.Log(LogHelper.GAME, $"MapRandering: F{floorIdx}에 바닥 {floorCells.Count}개, 벽 {wallCells.Count}개 타일을 배치했습니다.");
     }
 
     // PlaceStairTiles(CreateMap.Stairs.cs)가 찍은 2x2 계단 블록 전체를 덮도록 방향 아이콘을 기존
@@ -553,81 +492,40 @@ public class MapRandering : NativeRoutine, IMapColorizer
         return isWall;
     }
 
-    // 벽 방향(상/하, 좌/우) 판정 전용 — BuildWallMask의 'Wall' 격자와 대칭인 'Floor' 격자. Vertical/Horizontal 선택 조건이 '동서(남북) 둘 다 벽 아님'이라 벽 아님만으로는 어느 쪽이 방 내부인지 못 가르기 때문이며, Stair/미개척은 둘 다 false라 애매하면 WallAutoTileMath가 기본값(Top/Left)으로 폴백한다.
-    static bool[,] BuildFloorMask(ref Floor floor, int worldW, int worldH)
-    {
-        bool[,] isFloor = new bool[worldW, worldH];
-        int chunkCountX = floor.config.width;
-        int chunkCountY = floor.config.height;
-        int chunkSize = floor.config.chunkSize;
-
-        for (int cx = 0; cx < chunkCountX; cx++)
-        {
-            for (int cy = 0; cy < chunkCountY; cy++)
-            {
-                Chunks chunk = floor.chunks[cx, cy];
-                if (chunk.chunk == null) continue;
-
-                for (int tx = 0; tx < chunkSize; tx++)
-                    for (int ty = 0; ty < chunkSize; ty++)
-                        if (chunk.chunk[tx, ty].name == "Floor")
-                            isFloor[cx * chunkSize + tx, cy * chunkSize + ty] = true;
-            }
-        }
-
-        return isFloor;
-    }
-
-    // 2026-08-24 debug 전용(GameSession.DebugConvertFloorTileToWall) — 이미 렌더링된 타일맵의 셀 하나만
-    // 벽 스프라이트로 바꾼다. RenderFloor 전체를 다시 돌리지 않고 그 칸만 갱신.
+    // 이미 렌더링된 칸 하나를 벽으로 바꾼다(2026-08-24 debug 전용 — GameSession.DebugConvertFloorTileToWall). 이웃 벽의 모양은 AutoTile이 스스로 다시 고른다.
     public void SetTileToWall(int floorIndex, Vector3Int localPos)
     {
-        if (floorTilemaps == null || floorIndex < 0 || floorIndex >= floorTilemaps.Length) return;
-        Tilemap tilemap = floorTilemaps[floorIndex];
-        if (tilemap == null) return;
-
-        var tileSet = GetOrBuildFloorTileSet(floorIndex);
-        if (tileSet.wallVariants == null || tileSet.wallVariants.Length == 0) return;
-        tilemap.SetTile(localPos, tileSet.wallVariants[0]);
+        if (!TryGetTilemaps(floorIndex, out Tilemap floorTilemap, out Tilemap wallTilemap)) return;
+        floorTilemap.SetTile(localPos, null);
+        wallTilemap.SetTile(localPos, _wallTile);
     }
 
-    // 건설 명세 2-9 문 확장 — 이미 렌더링된 타일맵의 셀 하나를 바닥 스프라이트로 바꾼다(SetTileToWall의 반대).
+    // 건설 명세 2-9 문 확장 — 이미 렌더링된 칸 하나를 바닥으로 바꾼다(SetTileToWall의 반대).
     public void SetTileToFloor(int floorIndex, Vector3Int localPos)
     {
-        if (floorTilemaps == null || floorIndex < 0 || floorIndex >= floorTilemaps.Length) return;
-        Tilemap tilemap = floorTilemaps[floorIndex];
-        if (tilemap == null) return;
-
-        var tileSet = GetOrBuildFloorTileSet(floorIndex);
-        if (tileSet.floorVariants == null || tileSet.floorVariants.Length == 0) return;
-        tilemap.SetTile(localPos, PickRandomVariant(tileSet.floorVariants));
+        if (!TryGetTilemaps(floorIndex, out Tilemap floorTilemap, out Tilemap wallTilemap)) return;
+        wallTilemap.SetTile(localPos, null);
+        floorTilemap.SetTile(localPos, PickRandomVariant(GetOrBuildFloorTileSet(floorIndex).floorVariants));
     }
 
-    // 바뀐 셀 둘레 3x3의 벽 타일은 이웃이 바뀌었으니 자동 타일 모양(직선·모서리)을 다시 고른다.
-    public void RefreshWallShapesAround(int floorIndex, IList<Vector2Int> changed)
+    // 문이 선 칸에는 바닥 밑에 벽 타일을 숨겨 깐다 — 양옆 벽의 AutoTile이 이어진 것으로 보고 문까지 곧게 닿는다. 문이 없어지면 걷어서 벽이 끝 모양으로 돌아간다.
+    public void SetDoorway(IEnumerable<Vector3Int> doorTiles, bool hasDoor)
     {
-        if (createMap?.map.floors == null || floorTilemaps == null || changed == null || changed.Count == 0) return;
-        if (floorIndex < 0 || floorIndex >= floorTilemaps.Length || floorIndex >= createMap.map.floors.Length) return;
-        Tilemap tilemap = floorTilemaps[floorIndex];
-        if (tilemap == null) return;
+        foreach (Vector3Int t in doorTiles)
+            if (TryGetTilemaps(t.z, out _, out Tilemap wallTilemap))
+                wallTilemap.SetTile(new Vector3Int(t.x, t.y, 0), hasDoor ? _wallTile : null);
+    }
 
-        Floor floor = createMap.map.floors[floorIndex];
-        bool[,] isWall = BuildWallMask(ref floor, out int worldW, out int worldH);
-        bool[,] isFloor = BuildFloorMask(ref floor, worldW, worldH);
-        var tileSet = GetOrBuildFloorTileSet(floorIndex);
-        var done = new HashSet<Vector2Int>();
-        foreach (Vector2Int c in changed)
-        {
-            for (int dx = -1; dx <= 1; dx++)
-            {
-                for (int dy = -1; dy <= 1; dy++)
-                {
-                    var p = new Vector2Int(c.x + dx, c.y + dy);
-                    if (p.x < 0 || p.y < 0 || p.x >= worldW || p.y >= worldH || !isWall[p.x, p.y] || !done.Add(p)) continue;
-                    tilemap.SetTile(new Vector3Int(p.x, p.y, 0), GetWallShapeTile(isWall, isFloor, worldW, worldH, p.x, p.y, tileSet.wallShapeTiles));
-                }
-            }
-        }
+    // 그 층의 벽 색(색 테마) — 벽과 같은 돌로 보여야 하는 문틀이 쓴다.
+    public Color GetWallTint(int floorIndex) => TryGetTilemaps(floorIndex, out _, out Tilemap wallTilemap) ? wallTilemap.color : Color.white;
+
+    private bool TryGetTilemaps(int floorIndex, out Tilemap floorTilemap, out Tilemap wallTilemap)
+    {
+        floorTilemap = wallTilemap = null;
+        if (floorTilemaps == null || _wallTilemaps == null || floorIndex < 0 || floorIndex >= floorTilemaps.Length) return false;
+        floorTilemap = floorTilemaps[floorIndex];
+        wallTilemap = _wallTilemaps[floorIndex];
+        return floorTilemap != null && wallTilemap != null;
     }
 
     // 격자(mask) 위에서 solid(true) 영역의 외곽선을 그대로 추적해 폐곡선 목록으로 뽑아낸다 — 비정형
@@ -735,6 +633,7 @@ public class MapRandering : NativeRoutine, IMapColorizer
     void ClearExistingTilemaps()
     {
         floorTilemaps = null;
+        _wallTilemaps = null;
         // 아래 mapRoot 자식 파괴가 outline GameObject도 함께 정리하므로(_roomOverlays.Clear()와
         // 동일한 관례) 여기서는 딕셔너리만 비운다.
         _roomOutlines.Clear();

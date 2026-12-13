@@ -147,6 +147,7 @@ public partial class DoorSystem
         if (!Session.objectGrid.TryGetValue(primary, out var placed) || placed != door) return; // 자리가 차 있어 놓지 못했다
         _doors.Add(door);
         StateVersion++;
+        Session.mapRandering?.SetDoorway(tiles, true);
 
         // 기본 닫힘 스프라이트를 즉시 적용한다(첫 UpdateProcess를 기다리지 않음) — DoorIsOpenVisual(false)/IsFullyBlocking(true) 기본값과 이미 일치하며, 칸마다 스프라이트 한 장이라 전부에 같이 적용한다.
         var renderers = GetDoorRenderers(door);
@@ -555,6 +556,7 @@ public partial class DoorSystem
         StateVersion++;
         Session.CollectObject(pos); // objectGrid의 별칭 키 전부 제거 + 비주얼 파괴
         foreach (var tile in tiles) ClearStaleWallCache(tile);
+        if (!fence) Session.mapRandering?.SetDoorway(tiles, false);
         LogHelper.Log(LogHelper.GAME, fence
             ? $"RemoveDoor: 목책 {door.Id}({tiles.Count}칸)이 철거됐습니다."
             : $"RemoveDoor: {door.Id}({tiles.Count}칸)이 파괴됐습니다 — 재설치 전까지 아무나 통과 가능.");

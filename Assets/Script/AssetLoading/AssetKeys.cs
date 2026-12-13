@@ -35,7 +35,8 @@ public static class AssetKeys
     // ── 타일 (Art/Sprites/Tiles) ──
     public const string WallSprite = "Tile_StoneWall";
     public const string FloorSprite = "FloorTexture";
-    public const string TileSpriteLibrary = "Tile/TileSpriteLibrary";
+    public const string TileSpriteLibrary = "Tile/TileSpriteLibrary"; // "Floor" 카테고리(바닥 변형)만 쓴다
+    public const string WallAutoTile = "Tile/WallAutoTile";           // 유니티 AutoTile(3×3 마스크) — Tools(new)/맵/벽 오토타일 생성
 
     // ── 오브젝트 스프라이트 (Art/Sprites/Objects) ──
     public const string CoreSprite = "obj/core";
@@ -44,6 +45,7 @@ public static class AssetKeys
     public const string LootSprite = "obj/obj1";
     public const string DoorOpenSprite = "obj/door_open";
     public const string DoorClosedSprite = "obj/door_closed";
+    public const string DoorFrameSprite = "obj/door_frame"; // 회색조 — 층 벽 색을 입혀 쓴다
     public const string FogSprite = "obj/fog";
     // 파일 이름과 실제 그림이 반대다(stair_up2 = 내려가는 계단 그림) — MapRandering이 바꿔 배정한다.
     public const string StairUp2Sprite = "obj/stair_up2";
