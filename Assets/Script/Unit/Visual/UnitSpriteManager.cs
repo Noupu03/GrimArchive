@@ -111,7 +111,10 @@ public class UnitSpriteManager
     {
         if (resolver == null) return;
 
-        resolver.SetCategoryAndLabel(category, label);
+        // 동작형 시트는 방향 라벨이 없다. 이때는 클립이 지정한 현재 동작을 유지하고 좌우만 반전한다.
+        var library = resolver.spriteLibrary;
+        if (library == null || library.GetSprite(category, label) != null)
+            resolver.SetCategoryAndLabel(category, label);
 
         SpriteRenderer sr = resolver.GetComponent<SpriteRenderer>();
         if (sr != null) sr.flipX = flipX;

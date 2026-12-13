@@ -864,7 +864,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_GoblinHoodA",
+        "spriteLibrary": "Mon_BlockSignalman",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -912,7 +912,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_DollKnight",
+        "spriteLibrary": "Mon_Nutcracker",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -960,7 +960,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_DollGothGirl",
+        "spriteLibrary": "Mon_Ballerina",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
