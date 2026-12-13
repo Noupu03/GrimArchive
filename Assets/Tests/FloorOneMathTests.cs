@@ -148,7 +148,19 @@ public class FloorOneMathTests
 		Assert.IsFalse(byClass.ContainsKey(nameof(ToyRagGolem)));
 		Assert.IsFalse(byClass.ContainsKey(nameof(ToyMarbleTower)));
 		Assert.Greater(byClass[nameof(ToyKing)].costs[0].amount, byClass[nameof(ToyTumblerGuard)].costs[0].amount);
-		Assert.AreEqual(new Vector2Int(1, 2), byClass[nameof(ToyBandageAmbulance)].footprint);
+		// 1×2 유닛(반창고 구급차)은 임시 차단 중이면 생산 목록에 없고, 풀리면 1×2 몸체로 돌아온다.
+		if (FloorOneUnitNames.TwoTileUnitSpawnBlocked) Assert.IsFalse(byClass.ContainsKey(nameof(ToyBandageAmbulance)));
+		else Assert.AreEqual(new Vector2Int(1, 2), byClass[nameof(ToyBandageAmbulance)].footprint);
+	}
+
+	[Test]
+	public void TwoTileUnitSpawnBlock_OnlyHitsOneByTwoMobileUnits()
+	{
+		Assert.AreEqual(FloorOneUnitNames.TwoTileUnitSpawnBlocked, FloorOneUnitNames.IsSpawnBlocked(new ToyBandageAmbulance()));
+		Assert.IsFalse(FloorOneUnitNames.IsSpawnBlocked(new ToyMarbleTower()), "구조물인 망루는 1×2여도 대상이 아니다");
+		Assert.IsFalse(FloorOneUnitNames.IsSpawnBlocked(new ToyTumblerGuard()));
+		Assert.IsFalse(FloorOneUnitNames.IsSpawnBlocked(new ToyRagGolem()));
+		Assert.IsFalse(FloorOneUnitNames.IsSpawnBlocked(null));
 	}
 
 	[Test]

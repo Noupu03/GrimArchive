@@ -25,6 +25,13 @@ public class FogOfWarSystem
     private readonly Dictionary<Room, GameObject> _roomFogVisuals = new Dictionary<Room, GameObject>();
     // 문/통로 안개 — 게이트 하나는 두 방을 잇는 통로라 어느 한 쪽 Room에도 배타적으로 속하지 않아 (floorIndex, min, max)로 별도 추적한다.
     private readonly Dictionary<(int floor, int roomA, int roomB), GameObject> _gateFogVisuals = new Dictionary<(int, int, int), GameObject>();
+    // 고정 레이아웃 층(1층) 전용 — 방 안개는 청크가 아니라 실내+벽 한 겹(FogFootprintMath)이다. 칸 → 그 칸을 덮는 방들(방 사이 벽은 둘 이상).
+    private int _layoutFogFloor = -1;
+    private int _layoutWorldW, _layoutWorldH;
+    private readonly Dictionary<Vector2Int, List<Room>> _layoutCover = new Dictionary<Vector2Int, List<Room>>();
+    // 맞닿은 방이 둘 이상인 벽 칸 묶음 — 문 안개처럼 그 방들이 모두 걷혀야 걷힌다.
+    private readonly List<SharedWallFog> _sharedWallFogs = new List<SharedWallFog>();
+    private sealed class SharedWallFog { public List<Room> Rooms; public GameObject Block; }
     private Sprite _fogSprite;
     private Sprite _fogBackingSprite;
     // Tilemap이 공유하는 타일 애셋 2장(배경/무늬) — 모든 안개 스폰이 이 둘만 재사용한다. TryPrepareFogTiles가 지연 생성.
@@ -67,6 +74,8 @@ public class FogOfWarSystem
             if (room != null) room.FogRevealed = room.Floor == 0;
         }
 
+        BuildLayoutFogCover();
+
         // 0층 최좌측 숨은 스폰 청크에 예외적으로 하드코딩 안개를 씌운다 — 어떤 Reveal 트리거에도 등록되지 않아 영원히 안 걷힌다.
         SpawnPermanentFogForFloor0HiddenChunk();
 
@@ -102,6 +111,7 @@ public class FogOfWarSystem
         {
             if (room != null && !room.FogRevealed) SpawnFogForRoom(room);
         }
+        SpawnLayoutSharedWallFog();
 
         // 문/통로 안개 + 빈 청크 안개 처리 — 모든 Room.FogRevealed가 확정된 뒤 실행해야 양옆 판정이 정확하다.
         for (int floorIndex = 1; floorIndex < cmap.map.floors.Length; floorIndex++)
@@ -243,6 +253,13 @@ public class FogOfWarSystem
         HashSet<Vector2Int> doorTiles = CollectDoorTilesForFloor(room.Floor);
         Transform fogGroup = Session.GetFloorCategoryGroup(room.Floor, "Fog");
 
+        if (IsLayoutFogFloor(room.Floor))
+        {
+            GameObject layoutBlock = SpawnFogBlock(CollectLayoutOwnCells(room, doorTiles), fogGroup, room.RoomName);
+            if (layoutBlock != null) _roomFogVisuals[room] = layoutBlock;
+            return;
+        }
+
         var cells = new List<Vector3Int>();
         for (int x = room.Bounds.xMin; x < room.Bounds.xMax; x++)
         {
@@ -289,6 +306,17 @@ public class FogOfWarSystem
 
         int w = floor.config.width, h = floor.config.height, cs = floor.config.chunkSize;
         var cells = new List<Vector3Int>();
+
+        if (IsLayoutFogFloor(floorIndex))
+        {
+            // 방(실내+벽 한 겹)에 안 드는 칸 전부 — 빈 청크와 방 청크 안의 남는 바위. 어떤 방을 걷어도 안 걷힌다.
+            for (int x = 0; x < w * cs; x++)
+                for (int y = 0; y < h * cs; y++)
+                    if (!_layoutCover.ContainsKey(new Vector2Int(x, y))) cells.Add(new Vector3Int(x, y, 0));
+            SpawnFogBlock(cells, fogGroup, "Void");
+            return;
+        }
+
         for (int cx = 0; cx < w; cx++)
         {
             for (int cy = 0; cy < h; cy++)
@@ -334,7 +362,12 @@ public class FogOfWarSystem
         {
             for (int y = 0; y < worldH; y++)
             {
-                if (Session.roomGrid.TryGetValue(new Vector3Int(x, y, floorIndex), out Room owner) && owner != null)
+                if (IsLayoutFogFloor(floorIndex))
+                {
+                    // 실내+벽 한 겹 — 덮는 방이 하나라도 안 걷혔으면 안개, 어느 방에도 안 드는 칸(바위·빈 곳)은 영구 안개.
+                    mask[x, y] = !_layoutCover.TryGetValue(new Vector2Int(x, y), out List<Room> covering) || !AllRevealed(covering);
+                }
+                else if (Session.roomGrid.TryGetValue(new Vector3Int(x, y, floorIndex), out Room owner) && owner != null)
                     mask[x, y] = !owner.FogRevealed;
                 else
                     mask[x, y] = true; // 방이 없는 칸(빈 청크) — 영구 안개
@@ -424,6 +457,7 @@ public class FogOfWarSystem
         // 횃불 지연 스폰 — 이 방을 위해 대기 중이던 횃불이 있으면 지금 배치한다.
         SpawnPendingTorchesForRoom(room);
 
+        TryRevealSharedWalls(room);
         TryRevealAdjacentGates(room);
 
         // 이 방(과 인접 게이트)의 FogRevealed가 방금 바뀌었으니 벽+안개 통합 셰도우도 다시 굽는다.
@@ -449,6 +483,108 @@ public class FogOfWarSystem
             int neighborId = g.roomA == room.RoomId ? g.roomB : g.roomA;
             Room neighbor = FindRoomByFloorAndId(room.Floor, neighborId);
             if (neighbor != null) RevealRoomFog(neighbor);
+        }
+    }
+
+    // ── 고정 레이아웃 층 안개 범위 ─────────────────────────────────────
+    private bool IsLayoutFogFloor(int floorIndex) => _layoutFogFloor >= 0 && floorIndex == _layoutFogFloor;
+
+    private static bool AllRevealed(List<Room> rooms)
+    {
+        foreach (var r in rooms) if (r != null && !r.FogRevealed) return false;
+        return true;
+    }
+
+    // 방 안개 범위 표를 만든다 — GameSession.Initialize가 FixedFloorLayout.Current를 채운 뒤에 부른다. 레이아웃 층이 없으면 비워 둔다(청크 방식 그대로).
+    private void BuildLayoutFogCover()
+    {
+        _layoutFogFloor = -1;
+        _layoutCover.Clear();
+        _sharedWallFogs.Clear();
+
+        FixedFloorLayoutPlan plan = FixedFloorLayout.Current;
+        CreateMap cmap = Session.cmap;
+        if (plan == null || cmap == null || cmap.map.floors == null || plan.FloorIndex <= 0 || plan.FloorIndex >= cmap.map.floors.Length) return;
+
+        Floor floor = cmap.map.floors[plan.FloorIndex];
+        int cs = floor.config.chunkSize;
+        _layoutWorldW = floor.config.width * cs;
+        _layoutWorldH = floor.config.height * cs;
+
+        var interiors = new Dictionary<int, RectInt>();
+        var roomsById = new Dictionary<int, Room>();
+        foreach (var kv in plan.RoomIdByLayoutRoom)
+        {
+            Room room = FindRoomByFloorAndId(plan.FloorIndex, kv.Value);
+            if (room == null || !plan.InteriorByLayoutRoom.TryGetValue(kv.Key, out RectInt interior)) continue;
+            interiors[room.RoomId] = interior;
+            roomsById[room.RoomId] = room;
+        }
+        if (interiors.Count == 0) return;
+
+        foreach (var kv in FogFootprintMath.BuildCover(interiors, _layoutWorldW, _layoutWorldH))
+        {
+            var rooms = new List<Room>(kv.Value.Count);
+            foreach (int id in kv.Value) rooms.Add(roomsById[id]);
+            _layoutCover[kv.Key] = rooms;
+        }
+        _layoutFogFloor = plan.FloorIndex;
+    }
+
+    // 이 방 하나만 덮는 칸(문 타일 제외) — 방 사이 벽은 SpawnLayoutSharedWallFog가 맞닿은 방 모두의 상태를 보고 따로 덮는다.
+    private List<Vector3Int> CollectLayoutOwnCells(Room room, HashSet<Vector2Int> doorTiles)
+    {
+        var cells = new List<Vector3Int>();
+        foreach (var kv in _layoutCover)
+        {
+            if (kv.Value.Count != 1 || kv.Value[0] != room) continue;
+            if (doorTiles.Contains(kv.Key)) continue;
+            cells.Add(new Vector3Int(kv.Key.x, kv.Key.y, 0));
+        }
+        return cells;
+    }
+
+    // 맞닿은 방이 둘 이상인 벽 칸: 그 방들 중 하나라도 안 걷혔으면 방 집합별로 한 블록씩 덮는다(문 타일 제외 — 게이트 안개 담당).
+    private void SpawnLayoutSharedWallFog()
+    {
+        if (_layoutFogFloor < 0) return;
+        HashSet<Vector2Int> doorTiles = CollectDoorTilesForFloor(_layoutFogFloor);
+        Transform fogGroup = Session.GetFloorCategoryGroup(_layoutFogFloor, "Fog");
+
+        var byId = new Dictionary<int, Room>();
+        foreach (var rooms in _layoutCover.Values) foreach (var r in rooms) byId[r.RoomId] = r;
+
+        var cover = new Dictionary<Vector2Int, List<int>>();
+        foreach (var kv in _layoutCover)
+        {
+            if (kv.Value.Count < 2) continue;
+            var ids = new List<int>(kv.Value.Count);
+            foreach (var r in kv.Value) ids.Add(r.RoomId);
+            cover[kv.Key] = ids;
+        }
+
+        foreach (var group in FogFootprintMath.GroupBySet(cover, doorTiles))
+        {
+            var rooms = new List<Room>();
+            foreach (int id in FogFootprintMath.ParseSetKey(group.Key)) rooms.Add(byId[id]);
+            if (AllRevealed(rooms)) continue;
+
+            var cells = new List<Vector3Int>(group.Value.Count);
+            foreach (var p in group.Value) cells.Add(new Vector3Int(p.x, p.y, 0));
+            GameObject block = SpawnFogBlock(cells, fogGroup, $"SharedWall_{group.Key}");
+            if (block != null) _sharedWallFogs.Add(new SharedWallFog { Rooms = rooms, Block = block });
+        }
+    }
+
+    // room이 걷혔을 때 그 방이 낀 공유 벽 중 맞닿은 방이 모두 걷힌 것은 같이 걷는다.
+    private void TryRevealSharedWalls(Room room)
+    {
+        foreach (var shared in _sharedWallFogs)
+        {
+            if (shared.Block == null || !shared.Rooms.Contains(room) || !AllRevealed(shared.Rooms)) continue;
+            GameObject block = shared.Block;
+            shared.Block = null;
+            FadeOutAndDestroyFogAsync(block).Forget();
         }
     }
 

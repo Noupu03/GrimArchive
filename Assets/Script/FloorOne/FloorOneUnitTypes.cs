@@ -55,6 +55,15 @@ public static class FloorOneUnitNames
 		}
 	}
 
+	// [임시 차단 2026-12-13] 1×2 몸체 유닛(지금은 반창고 구급차)의 스폰을 막는다 — 지금 움직임·모양이 부자연스러워 나중에 다시 풀기로 했다.
+	// 다시 풀려면 이 값을 false로. 막히는 곳: 레이아웃 배치·소환 등 FloorOneSpawner.Spawn(null 반환), 시계탑/공방 생산 목록(FloorOneBuildings.CreateToyRules).
+	// 레이아웃 JSON(floor1_layout.json의 toy_ambulance)·유닛 정의·프리팹은 그대로 둔다. 구조물인 구슬 망루는 1×2여도 대상이 아니다.
+	public static bool TwoTileUnitSpawnBlocked = true;
+
+	public static bool IsSpawnBlocked(UnitType type)
+		=> TwoTileUnitSpawnBlocked && type != null && !(type is ToyMarbleTower)
+			&& Mathf.RoundToInt(type.footprint.x) == 1 && Mathf.RoundToInt(type.footprint.y) == 2;
+
 	// 시계탑 일반 생산 목록에서 빠지는 종류(누더기 골렘 — 데이터테이블 3-표1, 구조물인 망루).
 	public static bool IsProductionExcluded(string typeName) => typeName == RagGolem || typeName == Tower;
 

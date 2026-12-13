@@ -9,6 +9,7 @@ public static class FloorOneSpawner
 	public static Monster Spawn(GameSession s, UnitType type, Vector2Int pos, int floor, IFactionBehavior faction)
 	{
 		if (s == null || s.unitGenerate == null || type == null) return null;
+		if (FloorOneUnitNames.IsSpawnBlocked(type)) return null; // 1×2 유닛 임시 차단 — FloorOneUnitNames.TwoTileUnitSpawnBlocked
 		Monster m = s.unitGenerate.GenerateUnitAtPos<Monster>(type, pos, floor);
 		m.FactionBehavior = faction;
 		m.MovementAlgorithm = new RoomConfinedMovement();

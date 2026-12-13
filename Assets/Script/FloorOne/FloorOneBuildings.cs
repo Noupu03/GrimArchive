@@ -43,6 +43,8 @@ public static class FloorOneBuildings
 		var list = new List<ProductionRule>();
 		foreach (var r in ToyRuleTable)
 		{
+			// 1×2 유닛 임시 차단 — 생산 목록에서도 뺀다(FloorOneUnitNames.TwoTileUnitSpawnBlocked를 false로 하면 돌아온다).
+			if (FloorOneUnitNames.IsSpawnBlocked(CreateUnitType(r.cls))) continue;
 			var rule = ScriptableObject.CreateInstance<ProductionRule>();
 			rule.ruleId = "f1_" + r.cls;
 			rule.displayName = r.name;

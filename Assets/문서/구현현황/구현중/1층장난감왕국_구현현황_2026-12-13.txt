@@ -181,3 +181,23 @@
   색은 처음 흰빛에서 진영 색으로: 플레이어 청록(0.55,0.95,1), 야생 보라(0.8,0.6,1). 정렬 순서는 UnitVisualSorting.SpawnBurst(63 — 그림자 60·먼지 62 위, 몸 100 아래).
 - 호출 창구: UnitGenerate.PlaySpawnBurst(unit, tint). 유닛이 선 층의 유닛 그룹 아래에 놓여 그 층이 가려지면 같이 가려진다.
 - 그림은 전용 아트가 생기기 전까지 쓰는 자리표시자다. 수치(0.45초·크기·투명도)는 UnitSpawnVfx 상수. 테스트 UnitSpawnVfxTests 4건(곡선).
+
+[2026-12-13 추가] 1층 안개 범위 = 방 실내 + 벽 한 겹 ✅ (눈 확인 전)
+- 증상: 1층 방 안개가 방보다 크게 깔렸다. 안개가 8×8 청크 단위(`SpawnFogForRoom`이 방이 가진 청크 전체)였는데 1층 방 실내는 6·10·12·14칸이라 청크에 안 맞는다. 방별로 벽 바깥 바위가 1번 8칸·3번 51칸·4번 16칸·5번 8칸·6번 16칸 같이 덮이고, 방을 밝히면 그 바위 덩어리가 방 옆에 드러났다. 또 방 사이 벽이 청크 경계에 걸쳐 한쪽 방 소유가 돼서(1번 위벽·3번 왼벽/위벽·5번 왼벽·6번 아래벽) 내 방을 밝혀도 이웃 방이 밝혀질 때까지 그 벽이 안개로 남았다. 그림자 윤곽(`BuildStillFoggedMask`)도 같은 기준이라 같이 어긋났다.
+- 규칙(고정 레이아웃 층만, 2·3층 map.json 방은 청크=방이라 종전 그대로):
+  · 방 안개 = 실내를 사방 한 칸 넓힌 범위(모서리 포함). 계산은 `FogFootprintMath`(순수 함수, `FogFootprintTests` 8건).
+  · 한 방만 덮는 칸은 그 방 안개 블록(걷히면 서서히 사라짐). 방 사이에 낀 벽 칸은 "공유 벽" 블록 — 문 안개처럼 맞닿은 방이 모두 걷혀야 걷힌다(`TryRevealSharedWalls`).
+  · 문 타일은 이전처럼 게이트 안개 담당(방·공유 벽 블록에서 뺀다).
+  · 어느 방에도 안 드는 칸(벽 바깥 바위·빈 청크)은 상시 안개("Void" 블록, 어떤 방을 걷어도 안 걷힘). 그림자 윤곽도 같은 판정.
+- 코드: `FogOfWarSystem`(`BuildLayoutFogCover`·`CollectLayoutOwnCells`·`SpawnLayoutSharedWallFog`·`TryRevealSharedWalls`, `SpawnFogForRoom`/`SpawnFogForEmptyChunks`/`BuildStillFoggedMask`의 레이아웃 층 분기), `FogFootprintMath.cs`.
+- 결과 차이: 시작 직후 2번 방의 오른쪽 벽 중 문이 아닌 칸은 3번 방이 안 밝혀져 있으므로 안개로 남는다(맞닿은 방이 모두 걷혀야 걷힘 — 보기 어색하면 "하나라도 걷히면 걷힘"으로 바꾸면 된다: `TryRevealSharedWalls`·`SpawnLayoutSharedWallFog`의 `AllRevealed` 판정과 `BuildStillFoggedMask` 한 곳).
+- 검증: 빌드 오류 0·경고 73. 테스트는 에디터가 열려 있어 배치 실행 못 함.
+- 눈 확인: ① 시작 시 1·2번 방 밖으로 바위 안개 덩어리가 방 크기에 맞게 붙는가(청크 격자가 안 보임) ② 3번 방을 밝히면 안개가 방+벽 한 겹만큼만 걷히고 오른쪽 바위는 계속 가려지는가 ③ 이웃 방이 안 밝혀진 공유 벽의 모습 ④ 방을 밝힐 때 공유 벽이 맞닿은 방이 모두 밝혀진 순간 걷히는가 ⑤ 벽 그림자·횃불 빛이 안개 경계에서 새지 않는가.
+
+[2026-12-13 추가] 1×2 유닛 스폰 임시 차단 (나중에 다시 풀기로 함)
+- 이유: 1×2 몸체 유닛(반창고 구급차)이 지금 움직임·모양이 부자연스러워 사용자 요청으로 막았다. 데이터·프리팹·레이아웃 JSON(5번 방 toy_ambulance)·유닛 정의·스킬은 그대로 둔다.
+- 스위치: `FloorOneUnitNames.TwoTileUnitSpawnBlocked`(기본 true). 판정은 `FloorOneUnitNames.IsSpawnBlocked(UnitType)` — 몸체가 1×2이고 구조물이 아닌 유닛(구슬 망루는 1×2여도 제외).
+- 막히는 곳: ① `FloorOneSpawner.Spawn`(레이아웃 고정 배치·왕 소환 등 모든 1층 유닛 생성 — null 반환, 호출부는 모두 null 처리됨) ② `FloorOneBuildings.CreateToyRules`(시계탑/공방 생산 목록에서 구급차 항목 제외).
+- 다시 풀기: 스위치를 false로 — 구급차가 5번 방에 다시 배치되고 생산 목록에도 돌아온다(해금 조건·비용은 그대로).
+- 효과: 5번 방(유물 수비)의 야생 구성에서 구급차가 빠진다. 방 편성표·클리어 조건은 따로 손대지 않았다. 구급차 스킬(범퍼 돌파·보호 반창고)·긴급 출동 코드는 호출만 안 될 뿐 남아 있다.
+- 테스트: `FloorOneMathTests`의 생산 규칙 검증을 스위치에 맞춰 바꾸고, 차단 대상 판정 테스트 1건 추가.
