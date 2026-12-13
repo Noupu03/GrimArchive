@@ -18,7 +18,7 @@ public static class WallAutoTileBuilder
 
     // 이웃 비트(켜짐 = 그 칸도 벽) — AutoTile의 3×3 마스크와 같은 순서.
     const int SW = 1, S = 2, SE = 4, W = 8, E = 32, NW = 64, N = 128, NE = 256, AllWalls = 511;
-    const int TileSize = 32, Half = TileSize / 2, SourceSize = 64, Columns = 12, Rows = 4;
+    const int TileSize = 32, SourceSize = 64, Columns = 12, Rows = 4;
     // 조각 둘레의 여백(px) — 가장자리 색을 그대로 늘려 채운다. 여백이 없으면 카메라 배율에 따라 시트의 옆 조각 색이 1px 선으로 샌다.
     const int Margin = 2, Stride = TileSize + Margin * 2, SheetWidth = Columns * Stride, SheetHeight = Rows * Stride;
 
@@ -70,13 +70,13 @@ public static class WallAutoTileBuilder
 
     // ── 조각 그리기 ──
     // 픽셀 색은 "가장 가까운 바닥까지의 거리"만으로 정한다. 그래서 맞닿은 두 조각의 경계는 어떤 조합에서도 색이 같고, 벽 두께와 무관하게 이어진다.
-    // 거리 0~15px = 원본 경사의 띠를 반 칸으로 압축, 16px = 밝은 능선, 그 안쪽 = 띠 몇 개만 되내려간 평평한 윗면.
+    // 바닥 쪽 SlopeWidth px = 원본 경사(32px)를 압축한 경사 → 밝은 테두리 → 그 안쪽 = 평평한 윗면. 1칸 벽의 윗면 폭은 32 - SlopeWidth × 2다.
 
-    // 거리별로 쓸 원본 띠 번호(원본 32px 경사에서 바닥 쪽이 0) — 색이 다른 띠를 빠뜨리지 않게 골랐다.
-    static readonly int[] SlopeBand = { 0, 2, 3, 5, 7, 8, 10, 12, 14, 16, 19, 22, 25, 27, 28, 30 };
-    const int TopBand = 11; // 윗면이 멈추는 띠(SlopeBand의 번호)
-    // 꺾이는 자리의 대각선 보 — 원본 안쪽 모서리 대각선을 반 칸으로 압축한 위치.
-    static readonly int[] BeamStep = { 0, 1, 3, 4, 6, 7, 9, 10, 12, 13, 15, 16, 18, 19, 19 };
+    // 벽이 얇거나 두꺼워 보이면 이 값만 바꾸고 "다시 그리기"를 누른다 — 작을수록 윗면이 넓어진다(6~14).
+    const int SlopeWidth = 10;
+    const int RimBand = 30; // 원본 경사에서 가장 높은 밝은 띠
+    const int TopBand = 25; // 윗면으로 쓰는 원본 띠
+    const int BeamLength = 19; // 원본 안쪽 모서리의 대각선 보 길이
 
     static Color32[] ComposeTile(Color32[] source, int mask)
     {
@@ -110,16 +110,16 @@ public static class WallAutoTileBuilder
         else if (d == depth) crease = Mathf.Min(crease, c);
     }
 
-    // 보는 능선에 닿기 전에 가늘어지고 윤곽선은 중간에서 끊는다 — 모서리에서 능선끼리 튀어나온 것 없이 바로 이어지게. 바닥과 맞닿은 첫 1px에는 그리지 않는다(옆 조각과 색이 달라진다).
+    // 꺾이는 자리의 대각선 보는 테두리에 닿기 전에 가늘어진다 — 모서리에서 테두리끼리 튀어나온 것 없이 바로 이어지게. 바닥과 맞닿은 첫 1px에는 그리지 않는다(옆 조각과 색이 달라진다).
     static Color32 Shade(Color32[] source, int depth, int crease)
     {
-        if (depth >= Half) return Band(source, Mathf.Max(TopBand, TileSize - 1 - Mathf.Min(depth, TileSize - 1)));
-        Color32 slope = Band(source, depth);
-        if (depth == 0 || depth >= BeamStep.Length) return slope;
-        int k = BeamStep[depth];
+        if (depth >= SlopeWidth) return Band(source, Mathf.Max(TopBand, RimBand - 2 * (depth - SlopeWidth + 1)));
+        Color32 slope = Band(source, DivRound(depth * RimBand, SlopeWidth - 1));
+        if (depth == 0 || depth == SlopeWidth - 1) return slope;
+        int k = Mathf.Min(BeamLength, DivRound(depth * BeamLength, SlopeWidth - 2));
         Color32 beam = source[(SourceSize - 1 - k) * SourceSize + k];
-        if (crease == 0 || (crease == 1 && depth >= 3 && depth <= 11)) return Luma(beam) > Luma(slope) ? beam : slope;
-        if (crease == 2 && depth >= 4 && depth <= 7)
+        if (crease == 0 || (crease == 1 && depth >= 2 && depth <= SlopeWidth / 2)) return Luma(beam) > Luma(slope) ? beam : slope;
+        if (crease == 2 && depth == SlopeWidth / 2 - 1)
         {
             var edge = new Color32((byte)(beam.r * 0.8f), (byte)(beam.g * 0.8f), (byte)(beam.b * 0.8f), beam.a);
             return Luma(edge) < Luma(slope) ? edge : slope;
@@ -127,8 +127,9 @@ public static class WallAutoTileBuilder
         return slope;
     }
 
-    // 원본의 가로 벽(오른쪽 위 조각)을 바닥 쪽부터 세로로 읽은 띠.
-    static Color32 Band(Color32[] source, int index) => source[(TileSize + SlopeBand[index]) * SourceSize + TileSize + 8];
+    // 원본의 가로 벽(오른쪽 위 조각)을 바닥 쪽부터 세로로 읽은 띠(0~31).
+    static Color32 Band(Color32[] source, int index) => source[(TileSize + index) * SourceSize + TileSize + 8];
+    static int DivRound(int a, int b) => (2 * a + b) / (2 * b);
     static int Luma(Color32 c) => c.r * 299 + c.g * 587 + c.b * 114;
 
     // ── 여백 채우기 → 시트 자르기 → AutoTile 마스크 연결 → Addressables 등록 ──

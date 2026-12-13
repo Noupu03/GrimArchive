@@ -189,15 +189,13 @@ public class MapRandering : NativeRoutine, IMapColorizer
         Color wallTint = theme != null ? theme.wallColor : Color.white;
         Color floorTint = theme != null ? theme.floorColor : Color.white;
 
-        // 계단 타일은 바닥과 같은 스프라이트를 쓰므로(아이콘은 RenderStairOverlays 오버레이) floorTint를 똑같이 입혀야 아이콘이 못 덮는 가장자리가 주변 바닥과 이어진다.
-        var stairTile = ScriptableObject.CreateInstance<UnityEngine.Tilemaps.Tile>();
-        stairTile.sprite = floorSprite;
-        stairTile.color = floorTint;
+        var floorVariants = BuildVariantTiles(floorSprite, _floorLabelSprites, floorTint);
 
         var set = new FloorTileSet
         {
-            floorVariants = BuildVariantTiles(floorSprite, _floorLabelSprites, floorTint),
-            stairTile = stairTile,
+            floorVariants = floorVariants,
+            // 계단 칸도 실제 바닥과 같은 타일을 깐다 — 아이콘(RenderStairOverlays)이 못 덮는 칸과 투명한 곳이 주변 바닥과 이어진다.
+            stairTile = floorVariants[0],
             wallTint = wallTint,
         };
         _floorTileSets[floorIndex] = set;
