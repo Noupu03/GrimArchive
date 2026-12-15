@@ -39,7 +39,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Char_Knight",
+        "spriteLibrary": "Char_Paladin",
         "weapon": {
           "sprite": "Weapon_LongSwordA_0",
           "nativeSpriteAngle": 135
@@ -184,7 +184,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_GnoleA",
+        "spriteLibrary": "Mon_DollGothGirl",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -576,7 +576,7 @@
         "baseVisibility": 90
       },
       "visual": {
-        "spriteLibrary": "Char_ArcherElf",
+        "spriteLibrary": "Char_Archer",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -624,7 +624,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_BossGolem",
+        "spriteLibrary": "Mon_RagGolem",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -672,7 +672,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_DollKnight",
+        "spriteLibrary": "Mon_WindupKnight",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -720,7 +720,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_GnoleA",
+        "spriteLibrary": "Char_Warrior",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -768,7 +768,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_GoblinHoodA",
+        "spriteLibrary": "Char_Ninja",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -1008,7 +1008,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Mon_GnoleA",
+        "spriteLibrary": "Mon_DollGothGirl",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -1200,7 +1200,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "",
+        "spriteLibrary": "Mon_Nutcracker",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -1296,7 +1296,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Char_Knight",
+        "spriteLibrary": "Char_Paladin",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -1680,7 +1680,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Char_Bard",
+        "spriteLibrary": "Mon_ToyKing",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",
@@ -1728,7 +1728,7 @@
         "baseVisibility": 100
       },
       "visual": {
-        "spriteLibrary": "Char_Knight",
+        "spriteLibrary": "Char_Paladin",
         "effects": {
           "hitSpark": "VFX_HitSpark",
           "bloodDrip": "VFX_BloodDrip",

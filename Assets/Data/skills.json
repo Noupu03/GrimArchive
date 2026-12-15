@@ -19,7 +19,8 @@
       "priorityKillMultiplier": 1.25,
       "priorityKillBonus": 20,
       "priorityRangeThreshold": 2.0,
-      "priorityRangeBonus": 10
+      "priorityRangeBonus": 10,
+      "hitEffectPrefab": "VFX_SwordStorm"
     },
     {
       "skillName": "방패 타격",
@@ -40,7 +41,8 @@
       "priorityKillMultiplier": 0.9,
       "priorityKillBonus": 20,
       "priorityRangeThreshold": 1.5,
-      "priorityRangeBonus": 10
+      "priorityRangeBonus": 10,
+      "hitEffectPrefab": "VFX_Smash"
     },
     {
       "skillName": "전방 베기",
@@ -61,7 +63,8 @@
       "priorityKillMultiplier": 1.0,
       "priorityKillBonus": 20,
       "priorityRangeThreshold": 1.5,
-      "priorityRangeBonus": 10
+      "priorityRangeBonus": 10,
+      "hitEffectPrefab": "VFX_BladeCut"
     },
     {
       "skillName": "육중한 내리찍기",
@@ -82,7 +85,8 @@
       "priorityKillMultiplier": 1.45,
       "priorityKillBonus": 20,
       "priorityRangeThreshold": 2.5,
-      "priorityRangeBonus": 10
+      "priorityRangeBonus": 10,
+      "hitEffectPrefab": "VFX_Smash"
     },
     {
       "skillName": "급습 할퀴기",
@@ -103,7 +107,8 @@
       "priorityKillMultiplier": 0.65,
       "priorityKillBonus": 20,
       "priorityRangeThreshold": 1.5,
-      "priorityRangeBonus": 10
+      "priorityRangeBonus": 10,
+      "hitEffectPrefab": "VFX_SurpriseAttack"
     },
     {
       "skillName": "발톱 후려치기",
@@ -124,7 +129,8 @@
       "priorityKillMultiplier": 1.0,
       "priorityKillBonus": 20,
       "priorityRangeThreshold": 3.0,
-      "priorityRangeBonus": 10
+      "priorityRangeBonus": 10,
+      "hitEffectPrefab": "VFX_ClawRake"
     },
     {
       "skillName": "정밀 사격",
@@ -149,7 +155,8 @@
       "priorityKillMultiplier": 1.2,
       "priorityKillBonus": 20,
       "priorityRangeThreshold": 7.0,
-      "priorityRangeBonus": 10
+      "priorityRangeBonus": 10,
+      "hitEffectPrefab": "VFX_ArrowImpact"
     },
     {
       "skillName": "강타",
@@ -172,7 +179,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Smash"
     },
     {
       "skillName": "기습",
@@ -196,7 +203,7 @@
       "priorityRangeBonus": 10,
       "skillArchetype": "Backstab",
       "effectAmount": 2.0,
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_SurpriseAttack"
     },
     {
       "skillName": "파이어볼",
@@ -244,7 +251,7 @@
       "priorityRangeBonus": 10,
       "skillArchetype": "Heal",
       "effectAmount": 35.0,
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Heal"
     },
     {
       "skillName": "성스러운 방패",
@@ -294,7 +301,7 @@
       "skillArchetype": "Curse",
       "effectAmount": 14.0,
       "effectDuration": 6.0,
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Curse"
     },
     {
       "skillName": "연격",
@@ -318,7 +325,7 @@
       "priorityRangeBonus": 10,
       "skillArchetype": "MultiHit",
       "multiHitCount": 3,
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_MultiHit"
     },
     {
       "skillName": "전투의 노래",
@@ -343,7 +350,7 @@
       "skillArchetype": "PartyBuff",
       "effectAmount": 12.0,
       "effectDuration": 7.0,
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_SongOfWarrior"
     },
     {
       "skillName": "골렘 내려찍기",
@@ -367,7 +374,7 @@
       "priorityRangeBonus": 10,
       "skillArchetype": "GolemSlam",
       "explosionRadius": 1.0,
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Smash"
     },
     {
       "skillName": "골렘 손쓸기",
@@ -390,7 +397,7 @@
       "priorityRangeThreshold": 4.0,
       "priorityRangeBonus": 15,
       "skillArchetype": "GolemSweep",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_HeavyCleave"
     },
     {
       "skillName": "골렘 박수",
@@ -414,7 +421,7 @@
       "priorityRangeBonus": 10,
       "skillArchetype": "GolemClap",
       "explosionRadius": 0.5,
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Burst"
     },
     {
       "skillName": "전방 타격",
@@ -437,7 +444,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_BluntImpact"
     },
     {
       "skillName": "정면 강공격",
@@ -460,7 +467,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Smash"
     },
     {
       "skillName": "한 바퀴 휘두르기",
@@ -483,7 +490,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Spin",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_WindupSpin"
     },
     {
       "skillName": "형광봉 타격",
@@ -506,7 +513,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_SignalFlash"
     },
     {
       "skillName": "전투 수리",
@@ -529,7 +536,7 @@
       "priorityRangeThreshold": 8.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Repair",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_FieldRepair",
       "effectDuration": 6.0,
       "effectAmount": 15.0
     },
@@ -554,7 +561,7 @@
       "priorityRangeThreshold": 4.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Root",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_ElectricSpark",
       "effectDuration": 5.0
     },
     {
@@ -578,7 +585,7 @@
       "priorityRangeThreshold": 6.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_GunImpact",
       "isProjectile": true,
       "projectilePrefab": "호두까기_투사체",
       "projectileSpeed": 8.0,
@@ -605,7 +612,7 @@
       "priorityRangeThreshold": 6.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_GunImpact",
       "isProjectile": true,
       "projectilePrefab": "호두까기_투사체",
       "projectileSpeed": 8.0,
@@ -633,7 +640,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Kick",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_KickImpact",
       "effectAmount": 0.25,
       "multiHitCount": 2
     },
@@ -658,7 +665,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_KickImpact"
     },
     {
       "skillName": "후방 기습",
@@ -681,7 +688,7 @@
       "priorityRangeThreshold": 3.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1BehindStrike",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_SurpriseAttack",
       "effectAmount": 2.0
     },
     {
@@ -705,7 +712,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1LeapBack",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_DanceStep",
       "multiHitCount": 2
     },
     {
@@ -729,7 +736,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_BluntImpact"
     },
     {
       "skillName": "달그락 도발",
@@ -752,7 +759,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Taunt",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_Bang",
       "effectDuration": 4.0
     },
     {
@@ -776,7 +783,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Lock",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_Guard",
       "effectDuration": 3.0,
       "effectAmount": 0.5
     },
@@ -801,7 +808,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Bumper",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Smash"
     },
     {
       "skillName": "반창고 붙이기",
@@ -824,7 +831,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Heal",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_FieldRepair",
       "effectAmount": 30.0
     },
     {
@@ -848,7 +855,7 @@
       "priorityRangeThreshold": 3.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Barrier",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_Barrier",
       "effectAmount": 40.0,
       "effectDuration": 8.0
     },
@@ -873,7 +880,7 @@
       "priorityRangeThreshold": 4.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_PuppetThread",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -899,7 +906,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Summon",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_ToySummon",
       "effectDuration": 30.0
     },
     {
@@ -923,7 +930,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Summon",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_ToySummon",
       "effectDuration": 30.0
     },
     {
@@ -947,7 +954,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Summon",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_ToySummon",
       "effectDuration": 30.0
     },
     {
@@ -971,7 +978,7 @@
       "priorityRangeThreshold": 10.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1FocusOrder",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Bang"
     },
     {
       "skillName": "누더기 골렘 소환",
@@ -994,7 +1001,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Ultimate",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_RoyalSummon",
       "effectAmount": 0.5
     },
     {
@@ -1018,7 +1025,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1FrontSweep",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Burst"
     },
     {
       "skillName": "구슬 대포",
@@ -1041,7 +1048,7 @@
       "priorityRangeThreshold": 6.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_MarblePop",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -1067,7 +1074,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_BluntImpact"
     },
     {
       "skillName": "창끝 찌르기",
@@ -1090,7 +1097,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Pierce"
     },
     {
       "skillName": "찌르기",
@@ -1113,7 +1120,7 @@
       "priorityRangeThreshold": 2.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Pierce"
     },
     {
       "skillName": "나무 방패 치기",
@@ -1136,7 +1143,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_BluntImpact"
     },
     {
       "skillName": "동료 가리기",
@@ -1159,7 +1166,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Cover",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_Guard",
       "effectDuration": 4.0,
       "effectAmount": 0.7
     },
@@ -1184,7 +1191,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_BladeCut"
     },
     {
       "skillName": "베고 막기",
@@ -1207,7 +1214,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1SlashGuard",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_Guard",
       "effectDuration": 1.5,
       "effectAmount": 0.8
     },
@@ -1232,7 +1239,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "MultiHit",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_TwinSlash",
       "multiHitCount": 2
     },
     {
@@ -1256,7 +1263,7 @@
       "priorityRangeThreshold": 6.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_ArrowImpact",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -1282,7 +1289,7 @@
       "priorityRangeThreshold": 7.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_CriticalShot",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -1308,7 +1315,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_HeavyCleave"
     },
     {
       "skillName": "장작 패기",
@@ -1331,7 +1338,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Smash"
     },
     {
       "skillName": "몽둥이 휘두르기",
@@ -1354,7 +1361,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_BluntImpact"
     },
     {
       "skillName": "사냥활 사격",
@@ -1377,7 +1384,7 @@
       "priorityRangeThreshold": 6.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_ArrowImpact",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -1403,7 +1410,7 @@
       "priorityRangeThreshold": 6.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_CriticalShot",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -1429,7 +1436,7 @@
       "priorityRangeThreshold": 4.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Heal",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_Heal",
       "effectAmount": 25.0
     },
     {
@@ -1453,7 +1460,7 @@
       "priorityRangeThreshold": 5.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_Venom",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -1479,7 +1486,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Pierce"
     },
     {
       "skillName": "마무리는 내가!",
@@ -1502,7 +1509,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_SurpriseAttack"
     },
     {
       "skillName": "뭘 꾸물거려!",
@@ -1525,7 +1532,7 @@
       "priorityRangeThreshold": 4.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1Rally",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_Bang",
       "effectDuration": 8.0,
       "effectAmount": 0.2
     },
@@ -1550,7 +1557,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_BladeCut"
     },
     {
       "skillName": "제 뒤로!",
@@ -1573,7 +1580,7 @@
       "priorityRangeThreshold": 3.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1SwapGuard",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Guard"
     },
     {
       "skillName": "관통 찌르기",
@@ -1596,7 +1603,7 @@
       "priorityRangeThreshold": 2.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_Pierce"
     },
     {
       "skillName": "성표 철퇴",
@@ -1619,7 +1626,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_SacredLight"
     },
     {
       "skillName": "치유의 기도",
@@ -1642,7 +1649,7 @@
       "priorityRangeThreshold": 4.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Heal",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_Heal",
       "effectAmount": 30.0
     },
     {
@@ -1666,7 +1673,7 @@
       "priorityRangeThreshold": 6.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_SacredLight",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -1692,7 +1699,7 @@
       "priorityRangeThreshold": 7.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_ArrowImpact",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -1718,7 +1725,7 @@
       "priorityRangeThreshold": 7.0,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_CriticalShot",
       "isProjectile": true,
       "projectileSpeed": 8.0,
       "isPiercing": false
@@ -1744,7 +1751,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "Generic",
-      "hitEffectPrefab": "VFX_HitSpark"
+      "hitEffectPrefab": "VFX_BladeCut"
     },
     {
       "skillName": "측면 돌파",
@@ -1767,7 +1774,7 @@
       "priorityRangeThreshold": 1.5,
       "priorityRangeBonus": 10,
       "skillArchetype": "F1FlankDash",
-      "hitEffectPrefab": "VFX_HitSpark",
+      "hitEffectPrefab": "VFX_TwinSlash",
       "multiHitCount": 2
     }
   ]

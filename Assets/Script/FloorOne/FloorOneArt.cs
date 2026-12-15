@@ -65,6 +65,9 @@ public static class FloorOneArt
 		if (s == null || visual == null || !visual.TryGetComponent(out SpriteRenderer sr)) return false;
 		sr.sprite = s;
 		sr.color = Color.white;
+		// 그림책은 가로로 두 칸을 점유해도 중앙에 세워 그린다. 위아래 투명 여백까지 포함한 원본은 1×2다.
+		if (layoutType == "trap_book" && cells.x > cells.y)
+			cells = new Vector2Int(cells.y, cells.x);
 		Vector2 b = s.bounds.size;
 		visual.transform.localScale = new Vector3(b.x > 0f ? cells.x / b.x : 1f, b.y > 0f ? cells.y / b.y : 1f, 1f);
 		return true;

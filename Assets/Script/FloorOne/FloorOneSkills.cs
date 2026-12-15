@@ -104,12 +104,21 @@ public abstract class FloorOneSkill : SkillAction
 
 	protected static int CountAdjacentEnemies(Unit u) { int n = 0; foreach (var _ in AdjacentEnemies(u)) n++; return n; }
 
-	protected static void Hit(Unit attacker, Unit target, float multiplier, string skillName)
+	// 일반 피격 스파크는 피해 처리에서 이미 재생한다.
+	protected void PlaySkillEffect(Unit caster, Unit target)
+	{
+		if (D.hitEffectPrefab != null && D.hitEffectPrefab != caster.Generate?.GetVisualDefinition(caster)?.hitSparkPrefab)
+			caster.VFX?.Spawn(D.hitEffectPrefab, target);
+	}
+
+	protected void Hit(Unit attacker, Unit target, float multiplier, string skillName, bool playImpact = true)
 	{
 		if (!Alive(target)) return;
 		float before = target.Health.hp;
 		target.TakePhysicalDamage(Mathf.Max(1f, attacker.CombatStat.physicalAttack * multiplier), attacker);
-		FloorOneCombat.OnSkillHit(attacker, target, skillName, before - target.Health.hp);
+		float damage = before - target.Health.hp;
+		FloorOneCombat.OnSkillHit(attacker, target, skillName, damage);
+		if (playImpact && damage > 0f) PlaySkillEffect(attacker, target);
 	}
 
 	// 한 칸씩 밀거나 옮긴다 — 지형·닫힌 문·다른 유닛에 막히면 그 앞에서 멈춘다.
@@ -152,12 +161,15 @@ public sealed class F1SpinSkill : FloorOneSkill
 
 	private async UniTaskVoid SpinAsync(Unit unit, Vector2Int startDir)
 	{
+		if (!Alive(unit)) return;
+		// 회전 궤적은 시전자 중심으로 한 번만 재생한다. 대상별 기본 피격은 그대로 둔다.
+		PlaySkillEffect(unit, unit);
 		var ring = FloorOneMath.RingAround(unit.position, unit.FootprintSize, startDir);
 		foreach (var cell in ring)
 		{
 			if (!Alive(unit)) return;
 			Unit e = UnitAt(unit, cell);
-			if (Alive(e) && unit.IsEnemy(e)) Hit(unit, e, D.damageMultiplier, SkillName);
+			if (Alive(e) && unit.IsEnemy(e)) Hit(unit, e, D.damageMultiplier, SkillName, playImpact: false);
 			await UniTask.Delay(50);
 		}
 	}
@@ -183,6 +195,7 @@ public sealed class F1RepairSkill : FloorOneSkill
 			s.repairUntil = Time.time + D.effectDuration;
 			s.repairPerTick = D.effectAmount;
 			s.nextRepairTick = Time.time;
+			PlaySkillEffect(unit, target);
 			Float(target, "수리", new Color(1f, 0.85f, 0.3f));
 		});
 	}
@@ -217,6 +230,7 @@ public sealed class F1RootSkill : FloorOneSkill
 		Instant(unit, () =>
 		{
 			target.FloorOne.rootedUntil = Time.time + D.effectDuration;
+			PlaySkillEffect(unit, target);
 			Float(target, "정지!", new Color(1f, 0.6f, 0.2f));
 		});
 	}
@@ -300,7 +314,12 @@ public sealed class F1LeapBackSkill : FloorOneSkill
 		Instant(unit, () =>
 		{
 			Vector2Int dest = FloorOneMath.LeapBack(unit.position, target.position, Mathf.Max(1, D.multiHitCount), p => unit.CanMove(p));
-			if (dest != unit.position) unit.ForceMove(dest);
+			if (dest != unit.position)
+			{
+				Vector2Int start = unit.position;
+				unit.ForceMove(dest);
+				if (unit.position != start) PlaySkillEffect(unit, unit);
+			}
 			Face(unit, target);
 		});
 	}
@@ -327,6 +346,7 @@ public sealed class F1TauntSkill : FloorOneSkill
 				e.FloorOne.tauntUntil = Time.time + D.effectDuration;
 				e.CombatTargeting.AttackTarget = unit;
 			}
+			PlaySkillEffect(unit, unit);
 			Float(unit, "달그락!", new Color(1f, 0.9f, 0.4f));
 		});
 	}
@@ -349,6 +369,7 @@ public sealed class F1LockSkill : FloorOneSkill
 			s.lockedUntil = until;
 			s.guardUntil = until;
 			s.guardMultiplier = D.effectAmount > 0f ? D.effectAmount : FloorOneTuning.LockGuardMultiplier;
+			PlaySkillEffect(unit, unit);
 			Float(unit, "몸통 잠금", new Color(0.7f, 0.8f, 1f));
 		});
 	}
@@ -393,6 +414,7 @@ public sealed class F1BarrierSkill : FloorOneSkill
 		{
 			target.FloorOne.barrierHp = D.effectAmount;
 			target.FloorOne.barrierUntil = Time.time + D.effectDuration;
+			PlaySkillEffect(unit, target);
 			Float(target, $"보호 +{D.effectAmount:0}", new Color(0.6f, 0.9f, 1f));
 		});
 	}
@@ -430,7 +452,9 @@ public sealed class F1SummonSkill : FloorOneSkill
 		{
 			if (!Alive(unit)) return;
 			Unit m = FloorOneSpawner.SpawnSummon(unit, SummonType, D.effectDuration > 0f ? D.effectDuration : FloorOneTuning.SummonLifetime);
-			if (m != null) Float(m, "소환", new Color(0.9f, 0.7f, 1f));
+			if (m == null) return;
+			PlaySkillEffect(unit, m);
+			Float(m, "소환", new Color(0.9f, 0.7f, 1f));
 		});
 	}
 
@@ -457,6 +481,7 @@ public sealed class F1FocusOrderSkill : FloorOneSkill
 			unit.FloorOne.focusTarget = target;
 			foreach (var m in unit.FloorOne.summons)
 				if (Alive(m) && !FloorOneCombat.Is(m, FloorOneUnitNames.RagGolem)) m.FloorOne.focusTarget = target;
+			PlaySkillEffect(unit, target);
 			Float(target, "표적!", new Color(1f, 0.4f, 0.4f));
 		});
 	}
@@ -485,7 +510,9 @@ public sealed class F1UltimateSkill : FloorOneSkill
 		{
 			if (!Alive(unit)) return;
 			Unit g = FloorOneSpawner.SpawnRagGolem(unit);
-			if (g != null) Float(g, "누더기 골렘!", new Color(1f, 0.5f, 0.2f));
+			if (g == null) return;
+			PlaySkillEffect(unit, g);
+			Float(g, "누더기 골렘!", new Color(1f, 0.5f, 0.2f));
 		});
 	}
 }
@@ -557,6 +584,7 @@ public sealed class F1CoverSkill : FloorOneSkill
 			target.FloorOne.coveredBy = unit;
 			target.FloorOne.coveredUntil = Time.time + D.effectDuration;
 			target.FloorOne.coverMultiplier = D.effectAmount > 0f ? D.effectAmount : FloorOneTuning.CoverGuardMultiplier;
+			PlaySkillEffect(unit, target);
 			Float(target, "엄호", new Color(0.8f, 0.7f, 0.5f));
 		});
 	}
@@ -593,6 +621,7 @@ public sealed class F1SlashGuardSkill : FloorOneSkill
 			DamageEnemiesInHitboxWithAreaRatio(unit, threat.hitbox, D.damageMultiplier);
 			unit.FloorOne.guardUntil = Time.time + D.effectDuration;
 			unit.FloorOne.guardMultiplier = D.effectAmount > 0f ? D.effectAmount : FloorOneTuning.SlashGuardMultiplier;
+			PlaySkillEffect(unit, unit);
 		}, () => StartCooldown(unit), skillName: SkillName);
 	}
 }
@@ -611,6 +640,7 @@ public sealed class F1RallySkill : FloorOneSkill
 		Instant(unit, () =>
 		{
 			FloorOneCombat.ApplyRally(target);
+			PlaySkillEffect(unit, target);
 			Float(target, "뭘 꾸물거려!", new Color(1f, 0.7f, 0.3f));
 		});
 	}
@@ -644,7 +674,9 @@ public sealed class F1SwapGuardSkill : FloorOneSkill
 	{
 		Instant(unit, () =>
 		{
-			if (FloorOneSpawner.TrySwap(unit, target)) Float(unit, "제 뒤로!", new Color(0.8f, 0.9f, 1f));
+			if (!FloorOneSpawner.TrySwap(unit, target)) return;
+			PlaySkillEffect(unit, unit);
+			Float(unit, "제 뒤로!", new Color(0.8f, 0.9f, 1f));
 		});
 	}
 

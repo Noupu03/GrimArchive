@@ -212,7 +212,7 @@ MonoBehaviour:
     projectilePrefab: {fileID: 0}
     projectileSpeed: 0
     isPiercing: 0
-    hitEffectPrefab: {fileID: 4579157290242841367, guid: b898327d904bead468e541af7c39770d, type: 3}
+    hitEffectPrefab: {fileID: 6131014693754295691, guid: 34999301cda40c64481344e1590d596a, type: 3}
     hitShape: LINE
     hitRange: 1
     hitWidth: 1
@@ -241,7 +241,7 @@ MonoBehaviour:
     projectilePrefab: {fileID: 0}
     projectileSpeed: 0
     isPiercing: 0
-    hitEffectPrefab: {fileID: 4579157290242841367, guid: b898327d904bead468e541af7c39770d, type: 3}
+    hitEffectPrefab: {fileID: 6516043978518589146, guid: 9d368b2fb4958a84eb1d0e102482ad5d, type: 3}
     hitShape: LINE
     hitRange: 3
     hitWidth: 1
@@ -270,7 +270,7 @@ MonoBehaviour:
     projectilePrefab: {fileID: 0}
     projectileSpeed: 0
     isPiercing: 0
-    hitEffectPrefab: {fileID: 4579157290242841367, guid: b898327d904bead468e541af7c39770d, type: 3}
+    hitEffectPrefab: {fileID: 1988729945798959632, guid: 6a5b8930f290af747bbd75139fa7548b, type: 3}
     hitShape: LINE
     hitRange: 1
     hitWidth: 1

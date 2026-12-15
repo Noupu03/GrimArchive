@@ -212,7 +212,7 @@ MonoBehaviour:
     projectilePrefab: {fileID: 0}
     projectileSpeed: 0
     isPiercing: 0
-    hitEffectPrefab: {fileID: 4579157290242841367, guid: b898327d904bead468e541af7c39770d, type: 3}
+    hitEffectPrefab: {fileID: 477071781210785037, guid: 1dc510a1ed857ec4fa16e49968906255, type: 3}
     hitShape: LINE
     hitRange: 1
     hitWidth: 1

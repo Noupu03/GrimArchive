@@ -11,6 +11,9 @@ GameObject:
   - component: {fileID: 7081590516489649213}
   - component: {fileID: 7180834001115096421}
   - component: {fileID: 5276681936691293162}
+  - component: {fileID: 5581933870258767024}
+  - component: {fileID: 4029614070041102760}
+  - component: {fileID: 8047664814871940739}
   m_Layer: 0
   m_Name: Visual
   m_TagString: Untagged
@@ -83,15 +86,15 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 100
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: -779339576, guid: 0ff969fe1a5a67945b4550599481b49e, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 1, y: 1}
+  m_Size: {x: 1.7066667, y: 1.7066667}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
 --- !u!210 &5276681936691293162
 SortingGroup:
@@ -106,6 +109,58 @@ SortingGroup:
   m_SortingOrder: 100
   m_SortAtRoot: 0
   m_Sort3DAs2D: 0
+--- !u!114 &5581933870258767024
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2093712751020756740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c29cff538c195c249b69c6f2236de67b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.2D.Animation.Runtime::UnityEngine.U2D.Animation.SpriteLibrary
+  m_Library: []
+  m_SpriteLibraryAsset: {fileID: 7108339969198208228, guid: 84e24efa183c74943950ca2ff22e7ce2, type: 3}
+--- !u!114 &4029614070041102760
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2093712751020756740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ed8b1ae4e4e52b34ea557c1c11e076fc, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.2D.Animation.Runtime::UnityEngine.U2D.Animation.SpriteResolver
+  m_CategoryHash: 0
+  m_labelHash: 0
+  m_SpriteKey: 0
+  m_SpriteHash: 257192744
+--- !u!95 &8047664814871940739
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2093712751020756740}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 0}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &2844349402693827184
 GameObject:
   m_ObjectHideFlags: 0
@@ -283,7 +338,7 @@ MonoBehaviour:
   footprint: {x: 1, y: 2}
   engageDistance: 6
   populationCost: 0
-  visualScaleIgnoresFootprint: 0
+  visualScaleIgnoresFootprint: 1
   groundShadowEnabled: 1
   groundShadowSize: {x: 0.85, y: 0.28}
   groundShadowOffset: {x: 0, y: 0.1}
@@ -318,7 +373,7 @@ MonoBehaviour:
     projectilePrefab: {fileID: 0}
     projectileSpeed: 8
     isPiercing: 0
-    hitEffectPrefab: {fileID: 4579157290242841367, guid: b898327d904bead468e541af7c39770d, type: 3}
+    hitEffectPrefab: {fileID: 6443362899806899830, guid: f251318f602ccec4595593fec1e22b66, type: 3}
     hitShape: RECT
     hitRange: 6
     hitWidth: 1
@@ -345,7 +400,7 @@ MonoBehaviour:
   parryPrefab: {fileID: 1930915446082853629, guid: c9ce87865d2552b4992a31fc18b14fae, type: 3}
   attackFailPrefab: {fileID: 0}
   deathVfxPrefab: {fileID: 0}
-  corpseSprite: {fileID: 0}
+  corpseSprite: {fileID: -1285129844, guid: 0ff969fe1a5a67945b4550599481b49e, type: 3}
   isSpecialUnit: 0
   isInterestTarget: 0
   baseInterest: 40
@@ -368,59 +423,63 @@ MonoBehaviour:
   slots:
   - slot: 0
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: b7714640af7ba2240946c36366904b77, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 1
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 0446fb5460a9ec34aa4ce11bf6017753, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 3
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 9438840d1b6a95643a39533da8b4e844, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 4
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 9438840d1b6a95643a39533da8b4e844, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 5
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 4e8edd22ecb04254d8ee0ce5fe86d0e8, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 6
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: d9ea08c85cc9bc34e94f48c3bfb7a049, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 7
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: d9ea08c85cc9bc34e94f48c3bfb7a049, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 16
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
-    readyVariants: []
+    readyVariants:
+    - {fileID: 7400000, guid: d2790dfda47a4daabc1818c88758253b, type: 2}
+    - {fileID: 7400000, guid: baa578bf15fa4ed9870031d26325efec, type: 2}
   - slot: 8
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 11
     skillName: 
-    clip: {fileID: 0}
+    clip: {fileID: 7400000, guid: f89a1c5dd04a3644f879b3a19d72fb4f, type: 2}
     executionClip: {fileID: 0}
     readyVariants: []
   - slot: 2
     skillName: "\uAD6C\uC2AC \uB300\uD3EC"
-    clip: {fileID: 0}
-    executionClip: {fileID: 0}
-    readyVariants: []
+    clip: {fileID: 7400000, guid: 6efa737f4c4f23c4f97a2c1a7577e15f, type: 2}
+    executionClip: {fileID: 7400000, guid: 14309ba3c4962f24fbc9661726f70610, type: 2}
+    readyVariants:
+    - {fileID: 7400000, guid: d2790dfda47a4daabc1818c88758253b, type: 2}
+    - {fileID: 7400000, guid: baa578bf15fa4ed9870031d26325efec, type: 2}
   fadeSeconds: 0.1
   mirrorRoot: {fileID: 0}
 --- !u!114 &8461329963746446941

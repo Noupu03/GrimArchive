@@ -109,6 +109,11 @@ MonoBehaviour:
     m_SerializedLabels:
     - Units
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 382528f029b53f14d8c70e216c317ddb
+    m_Address: obj/f1_popup_studio
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 3a0140a9306e7eb47bbba3c1fc7735e0
     m_Address: MapColorTheme_FloorAssignments
     m_ReadOnly: 0
@@ -207,6 +212,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6ace18569219ba147ba8ea941fcf466b
+    m_Address: obj/f1_trap_box
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6bfeedec30e5f12409df525aa6f0a2f6
     m_Address: obj/building
     m_ReadOnly: 0
@@ -214,6 +224,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6d551ba5e9758374bb785aae140079ba
     m_Address: obj/door_closed
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6d90d2a7e36c03945a0680e7941ba921
+    m_Address: obj/f1_workshop
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -264,6 +279,11 @@ MonoBehaviour:
     m_SerializedLabels:
     - Units
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 847abf1638990d549b008383693f72df
+    m_Address: obj/f1_block_wall
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 84b64a445a4efb741bfd9cdee5fa9c1d
     m_Address: "Units/\uD790\uB7EC \uC6A9\uBCD1"
     m_ReadOnly: 0
@@ -298,6 +318,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 904f881b5f627604b8aec0a8dd9f0c6c
+    m_Address: obj/f1_trap_book
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9140d371c25173f44b5e1f7029598e60
     m_Address: Data/codex_manuscripts
     m_ReadOnly: 0
@@ -310,6 +335,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 9a69ff3207a50504d8c144111aa6c53d
     m_Address: Data/skills
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9a7287db3a095b94c9854fb9ca817694
+    m_Address: obj/f1_carousel
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -373,6 +403,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ba8e201666795b04e8e7b5bd7f827f9a
+    m_Address: obj/f1_relic
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bcea0291fd771254b903e1b9adfcdb58
     m_Address: Tile/WallAutoTile
     m_ReadOnly: 0
@@ -411,6 +446,11 @@ MonoBehaviour:
     m_SerializedLabels:
     - Units
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d9d452d2d400ebd4bb3d05e8b80d1e72
+    m_Address: obj/f1_trap_lego
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: da95f13413a90d84ca0d586cbfeb80b7
     m_Address: "Units/\uAD6C\uC2AC \uB9DD\uB8E8"
     m_ReadOnly: 0
@@ -445,6 +485,11 @@ MonoBehaviour:
     m_SerializedLabels:
     - Units
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e4bb1f86625f94944afea9689c63a377
+    m_Address: obj/f1_clock_tower
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e562f6ee0080fad4fb8a79ea4949a9ee
     m_Address: "Units/\uC1E0\uB1CC \uC6A9\uBCD1"
     m_ReadOnly: 0
@@ -467,6 +512,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels:
     - Units
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e83eacf6b09eed84eb0acff57fa1e8b4
+    m_Address: obj/f1_key_core
+    m_ReadOnly: 0
+    m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e9272930caf06ee41a47d5ba70c66dbb
     m_Address: FloorTexture
